@@ -1,9 +1,10 @@
-import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
 import { LayoutService, NavigationStyle, ThemeColor } from '../../../core/services/layout.service';
+import { ViewTransitionService } from '../../../core/services/view-transition.service';
 import { M3MenuComponent, M3MenuItemComponent } from '../../../shared/ui/m3-menu/m3-menu.component';
 import { M3DividerComponent } from '../../../shared/ui/m3-divider/m3-divider.component';
 
@@ -33,6 +34,7 @@ export class LayoutSidebarComponent {
   private readonly router = inject(Router);
   public readonly tareaService = inject(TareaEnfoqueService);
   public readonly layoutService = inject(LayoutService);
+  private readonly viewTransitionService = inject(ViewTransitionService);
 
   readonly isOptionsOpen = signal(false);
   readonly isAppearanceOpen = signal(false);
@@ -60,6 +62,10 @@ export class LayoutSidebarComponent {
   ];
 
   readonly navStyles: ReadonlyArray<NavigationStyle> = ['Clásica', 'Bonita', 'Dock', 'Guapa', 'Tasks', 'Melon', 'Tunnel'];
+
+  get isDock(): boolean {
+    return this.layoutService.navigationStyle() === 'Dock';
+  }
 
   get isTasksStyle(): boolean {
     return this.layoutService.navigationStyle() === 'Tasks';
@@ -217,58 +223,80 @@ export class LayoutSidebarComponent {
     return '16px';
   }
 
-  private withViewTransition(action: () => void, radiusPair?: [string, string]): void {
-    const doc = typeof document !== 'undefined' ? (document as any) : null;
-    const win = typeof window !== 'undefined' ? window : null;
-    const prefersReducedMotion = win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-
-    if (doc && typeof doc.startViewTransition === 'function' && !prefersReducedMotion) {
-      const vt = doc.startViewTransition(() => {
-        action();
-      });
-
-      if (radiusPair) {
-        vt.ready.then(() => {
-          doc.documentElement.animate(
-            { borderRadius: radiusPair },
-            {
-              duration: 500,
-              easing: 'linear(0, .24 7%, .62 15%, .9 25%, 1.03 36%, 1.02 48%, .995 62%, 1)',
-              pseudoElement: '::view-transition-group(options-container)',
-            }
-          );
-        }).catch(() => {});
-      }
-    } else {
-      action();
+  private getButtonColor(): string {
+    const isDock = this.layoutService.navigationStyle() === 'Dock';
+    const isDark = this.layoutService.isDarkMode();
+    if (isDock) {
+      return isDark ? '#FAF9F5' : '#18181B';
     }
+    return isDark ? '#1C1917' : '#F7F7F6';
+  }
+
+  private getSurfaceColor(role: 'menu' | 'appearance'): string {
+    const isDark = this.layoutService.isDarkMode();
+    if (role === 'menu') {
+      return isDark ? '#1C1917' : '#F2F1EE';
+    }
+    return isDark ? '#23201D' : '#EAE8E4';
   }
 
   toggleOptionsMenu(): void {
-    const btnRadius = this.getButtonRadius();
-    const willOpen = !this.isOptionsOpen();
-    const radiusPair: [string, string] = willOpen
-      ? [btnRadius, '28px']
-      : [this.isAppearanceOpen() ? '32px' : '28px', btnRadius];
+    if (this.isOptionsOpen()) {
+      this.closeOptionsMenu();
+      return;
+    }
 
-    this.withViewTransition(() => {
-      this.isOptionsOpen.set(willOpen);
-      if (!willOpen) {
-        this.isAppearanceOpen.set(false);
-      }
-    }, radiusPair);
+    this.viewTransitionService.startContainerTransform({
+      action: () => this.isOptionsOpen.set(true),
+      transitionName: 'options-container',
+      direction: 'open',
+      borderRadiusPair: [this.getButtonRadius(), '28px'],
+      backgroundColorPair: [this.getButtonColor(), this.getSurfaceColor('menu')],
+    });
   }
 
   openAppearance(): void {
-    this.withViewTransition(() => {
-      this.isAppearanceOpen.set(true);
-    }, ['28px', '32px']);
+    this.viewTransitionService.startContainerTransform({
+      action: () => this.isAppearanceOpen.set(true),
+      transitionName: 'options-container',
+      direction: 'morph',
+      borderRadiusPair: ['28px', '32px'],
+      backgroundColorPair: [this.getSurfaceColor('menu'), this.getSurfaceColor('appearance')],
+    });
   }
 
   closeAppearance(): void {
-    this.withViewTransition(() => {
-      this.isAppearanceOpen.set(false);
-    }, ['32px', '28px']);
+    this.viewTransitionService.startContainerTransform({
+      action: () => this.isAppearanceOpen.set(false),
+      transitionName: 'options-container',
+      direction: 'morph',
+      borderRadiusPair: ['32px', '28px'],
+      backgroundColorPair: [this.getSurfaceColor('appearance'), this.getSurfaceColor('menu')],
+    });
+  }
+
+  closeOptionsMenu(): void {
+    if (!this.isOptionsOpen()) return;
+    const isApp = this.isAppearanceOpen();
+
+    this.viewTransitionService.startContainerTransform({
+      action: () => {
+        this.isOptionsOpen.set(false);
+        this.isAppearanceOpen.set(false);
+      },
+      transitionName: 'options-container',
+      direction: 'close',
+      borderRadiusPair: [isApp ? '32px' : '28px', this.getButtonRadius()],
+      backgroundColorPair: [
+        this.getSurfaceColor(isApp ? 'appearance' : 'menu'),
+        this.getButtonColor()
+      ],
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeOptionsMenu();
   }
 
   logout(): void {

@@ -1,3 +1,8 @@
+<!-- Backdrop Scrim para cerrar al tocar afuera -->
+@if (isOptionsOpen()) {
+<div class="fixed inset-0 z-40 bg-black/10 backdrop-blur-[0.5px]" (click)="closeOptionsMenu()" aria-hidden="true"></div>
+}
+
 @if (layoutService.navigationStyle() === 'Dock') {
 <!-- Dock Wrapper -->
 <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 w-max">
@@ -42,31 +47,25 @@
 
     </nav>
 
-    <!-- Separate Options FAB -->
-    <div class="relative">
+    <!-- Separate Options FAB Slot (Preserves dock footprint) -->
+    <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+        @if (!isOptionsOpen()) {
         <button type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()" aria-label="Opciones"
-            class="flex items-center justify-center w-14 h-14 rounded-[1.25rem] shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) active:scale-95 cursor-pointer focus:outline-none"
-            [style.view-transition-name]="!isOptionsOpen() ? 'options-container' : 'none'"
-            [ngClass]="{
-          'bg-md-sys-primary text-md-sys-on-primary': !isOptionsOpen(),
-          'bg-md-sys-surface-container-high text-md-sys-on-surface border border-md-sys-outline/20': isOptionsOpen()
-        }" title="Opciones">
-            <span
-                class="material-symbols-rounded text-[24px] transition-transform duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized)"
-                [class.rotate-90]="isOptionsOpen()" [class.icon-filled]="isOptionsOpen()">
-                {{ isOptionsOpen() ? 'close' : 'apps' }}
-            </span>
+            class="flex items-center justify-center w-14 h-14 rounded-[1.25rem] shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) active:scale-95 cursor-pointer focus:outline-none bg-md-sys-primary text-md-sys-on-primary"
+            style="view-transition-name: options-container;" title="Opciones">
+            <span class="material-symbols-rounded text-[24px]">apps</span>
         </button>
+        }
 
         <!-- Options Popover -->
         @if (isOptionsOpen() && !isAppearanceOpen()) {
-        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'right-0' }"></ng-container>
+        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 right-0' }"></ng-container>
         }
 
         <!-- Appearance Sub-Popover -->
         @if (isOptionsOpen() && isAppearanceOpen()) {
         <ng-container
-            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'right-0 origin-bottom-right' }"></ng-container>
+            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 right-0' }"></ng-container>
         }
     </div>
 </div>
@@ -138,51 +137,58 @@
 
     <!-- Footer / Options -->
     <div [class]="footerClass">
-        <button type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()" aria-label="Opciones"
-            [class]="getItemClass(isOptionsOpen())"
-            [style.view-transition-name]="!isOptionsOpen() ? 'options-container' : 'none'">
-            <div class="flex items-center gap-3">
-                @if (!hideIcons) {
+        <div class="relative w-full flex items-center min-h-12">
+            @if (!isOptionsOpen()) {
+            <button type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()"
+                aria-label="Opciones" [class]="getItemClass(false)" style="view-transition-name: options-container;">
+                <div class="flex items-center gap-3">
+                    @if (!hideIcons) {
+                    <span
+                        class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform duration-(--duration-md-sys-medium-1)">category</span>
+                    }
+                    @if (showLabels) { <span class="vt-title-options inline-block">Opciones</span> }
+                </div>
+                @if (showLabels) {
                 <span
-                    class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform duration-(--duration-md-sys-medium-1)"
-                    [class.icon-filled]="isOptionsOpen()">category</span>
+                    class="material-symbols-rounded text-sm transition-transform duration-(--duration-md-sys-medium-1)">expand_more</span>
                 }
-                @if (showLabels) { <span>Opciones</span> }
-            </div>
-            @if (showLabels) {
-            <span class="material-symbols-rounded text-sm transition-transform duration-(--duration-md-sys-medium-1)"
-                [class.rotate-180]="isOptionsOpen()">expand_more</span>
+            </button>
             }
-        </button>
 
-        <!-- Options Popover -->
-        @if (isOptionsOpen() && !isAppearanceOpen()) {
-        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'left-4' }"></ng-container>
-        }
+            <!-- Options Popover -->
+            @if (isOptionsOpen() && !isAppearanceOpen()) {
+            <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 left-0' }"></ng-container>
+            }
 
-        <!-- Appearance Sub-Popover -->
-        @if (isOptionsOpen() && isAppearanceOpen()) {
-        <ng-container
-            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'left-4 origin-bottom-left' }"></ng-container>
-        }
+            <!-- Appearance Sub-Popover -->
+            @if (isOptionsOpen() && isAppearanceOpen()) {
+            <ng-container
+                *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 left-0' }"></ng-container>
+            }
+        </div>
     </div>
 </aside>
 }
 
 <!-- MOLDE REUTILIZABLE DE NAVEGACIÓN -->
 <ng-template #optionsMenu let-positionClass="positionClass">
-    <m3-menu
-        [class]="'absolute bottom-18 w-56 z-50 rounded-[1.75rem] overflow-hidden ' + positionClass"
+    <m3-menu [class]="'absolute w-56 z-50 rounded-[1.75rem] overflow-hidden shadow-2xl ' + positionClass"
         style="view-transition-name: options-container;">
-        <div class="px-3 py-2 mb-1">
-            <span class="text-xs font-bold text-md-sys-on-surface-variant uppercase tracking-wider">Opciones</span>
+        <div class="px-3.5 py-2.5 mb-1 flex items-center justify-between border-b border-md-sys-outline/10">
+            <span [class.vt-title-options]="!isDock" class="text-xs font-bold text-md-sys-on-surface-variant uppercase tracking-wider inline-block">Opciones</span>
+            <button type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
+                class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-md-sys-surface-container-highest text-md-sys-on-surface-variant hover:text-md-sys-on-surface transition-colors cursor-pointer">
+                <span class="material-symbols-rounded text-lg">close</span>
+            </button>
         </div>
 
         <m3-menu-item leadingIcon="add">Crear transferencia</m3-menu-item>
         <m3-menu-item leadingIcon="view_column">Campos adicionales</m3-menu-item>
         <m3-menu-item leadingIcon="settings">Configuración</m3-menu-item>
         <m3-menu-item leadingIcon="refresh">Recargar App</m3-menu-item>
-        <m3-menu-item leadingIcon="palette" (itemClick)="openAppearance()">Apariencia</m3-menu-item>
+        <m3-menu-item leadingIcon="palette" (itemClick)="openAppearance()">
+            <span class="vt-title-appearance inline-block">Apariencia</span>
+        </m3-menu-item>
         <m3-menu-item leadingIcon="feedback">Enviar Feedback</m3-menu-item>
         <m3-menu-item leadingIcon="logout" (itemClick)="logout()">Cerrar Sesión</m3-menu-item>
     </m3-menu>
@@ -191,19 +197,25 @@
 
 <!-- MOLDE REUTILIZABLE DE APARIENCIA -->
 <ng-template #appearancePopover let-positionClass="positionClass">
-    <div class="absolute bottom-18 w-88 bg-md-sys-surface-container-high rounded-[2rem] p-5 shadow-2xl border border-md-sys-outline/20 flex flex-col gap-6 z-50 overflow-hidden"
-        style="view-transition-name: options-container;"
-        [ngClass]="positionClass">
+    <div class="absolute w-88 bg-md-sys-surface-container-high rounded-[2rem] p-5 shadow-2xl border border-md-sys-outline/20 flex flex-col gap-6 z-50 overflow-hidden"
+        style="view-transition-name: options-container;" [ngClass]="positionClass">
 
-        <!-- 1. Header con botón volver -->
-        <div class="flex items-center gap-3">
-            <button (click)="closeAppearance()" aria-label="Volver a opciones"
-                class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-md-sys-surface-container-highest text-md-sys-on-surface-variant transition-colors cursor-pointer">
-                <span class="material-symbols-rounded text-[22px]">arrow_back</span>
+        <!-- 1. Header con botón volver y cerrar -->
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button (click)="closeAppearance()" aria-label="Volver a opciones"
+                    class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-md-sys-surface-container-highest text-md-sys-on-surface-variant transition-colors cursor-pointer">
+                    <span class="material-symbols-rounded text-[22px]">arrow_back</span>
+                </button>
+                <span class="vt-title-appearance text-lg font-bold text-md-sys-on-surface flex items-center gap-2">
+                    Apariencia
+                </span>
+            </div>
+
+            <button type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
+                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-md-sys-surface-container-highest text-md-sys-on-surface-variant hover:text-md-sys-on-surface transition-colors cursor-pointer">
+                <span class="material-symbols-rounded text-xl">close</span>
             </button>
-            <span class="text-lg font-bold text-md-sys-on-surface flex items-center gap-2">
-                Apariencia
-            </span>
         </div>
 
         <!-- 2. Tema (Modo Oscuro con Sliding Pill) -->
