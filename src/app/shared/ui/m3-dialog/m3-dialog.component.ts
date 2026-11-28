@@ -2,22 +2,32 @@ import {
   Component,
   input,
   output,
-  computed,
   ChangeDetectionStrategy,
+  HostListener,
+  effect,
+  inject,
+  DestroyRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-
+import { CommonModule, DOCUMENT } from '@angular/common';
 
 /**
  * Material Design 3 (M3) Dialog Component
  * Specifications: https://m3.material.io/components/dialogs/specs
  *
- * Specs:
- * - Basic Dialog: corner-extra-large (28dp)
- * - Container color: surface-container-high
- * - Elevation: level 3
- * - Scrim (backdrop): black 32%
- * - Padding: 24dp all around
+ * Physical Model & Tokens:
+ * - Container: surface-container-high
+ * - Corner: corner-extra-large (28dp)
+ * - Elevation: Level 3 (shadow-md-sys-elevation-3)
+ * - Scrim (backdrop): black 32% (or scrim/32)
+ * - Layout:
+ *   - Icon: 24dp, secondary color, centered or leading
+ *   - Headline: 24sp (headline-small), on-surface
+ *   - Content: 14sp (body-medium), on-surface-variant, scrollable
+ *   - Actions: 8dp gap, right-aligned, 24dp margins
+ * - Accessibility:
+ *   - role="dialog" & aria-modal="true"
+ *   - Escape key dismiss
+ *   - Document body scroll lock while mounted/active
  */
 @Component({
   selector: 'm3-dialog',
@@ -32,44 +42,43 @@ import { CommonModule } from '@angular/common';
         (click)="onBackdropClick()">
       </div>
 
-      <!-- Dialog Container -->
+      <!-- Dialog Container & Positioning -->
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <div
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="headline() ? dialogId + '-title' : null"
-          class="pointer-events-auto bg-md-sys-surface-container-high text-md-sys-on-surface rounded-md-sys-corner-extra-large shadow-md-sys-elevation-3 flex flex-col overflow-hidden min-w-70 max-w-140 animate-in fade-in zoom-in-95 duration-200"
+          class="pointer-events-auto bg-md-sys-surface-container-high text-md-sys-on-surface rounded-md-sys-corner-extra-large shadow-md-sys-elevation-3 flex flex-col overflow-hidden min-w-[280px] max-w-[560px] max-h-[calc(100vh-48px)] animate-in fade-in zoom-in-95 duration-200 ease-md-sys-emphasized-decelerate"
           [class.w-full]="fullscreen()">
           
-          <!-- Icon -->
+          <!-- Optional Top Icon -->
           @if (icon()) {
             <div class="pt-6 pb-4 flex justify-center text-md-sys-secondary">
               <span class="material-symbols-rounded text-[24px]">{{ icon() }}</span>
             </div>
           }
 
-          <!-- Headline -->
+          <!-- Headline (Title) -->
           @if (headline()) {
-            <div
+            <h2
               [id]="dialogId + '-title'"
-              class="px-6 pb-4 m3-headline-small text-center"
+              class="px-6 pb-4 m3-headline-small text-center text-md-sys-on-surface"
               [class.pt-6]="!icon()">
               {{ headline() }}
-            </div>
+            </h2>
           }
 
           <!-- Content Scrollable Area -->
-          <div class="px-6 m3-body-medium text-md-sys-on-surface-variant overflow-y-auto"
-               [class.pt-6]="!headline() && !icon()"
-               [class.pb-6]="!hasActions">
+          <div
+            class="px-6 m3-body-medium text-md-sys-on-surface-variant overflow-y-auto"
+            [class.pt-6]="!headline() && !icon()"
+            [class.pb-6]="!hasActions">
             <ng-content />
           </div>
 
-          <!-- Divider (optional, if content scrolls, but we keep it simple here) -->
-          
-          <!-- Actions -->
+          <!-- Actions Area -->
           @if (hasActions) {
-            <div class="px-6 pb-6 pt-6 flex flex-wrap justify-end gap-2">
+            <div class="px-6 pb-6 pt-4 flex flex-wrap justify-end items-center gap-2">
               <ng-content select="[m3-dialog-actions]"></ng-content>
             </div>
           }
@@ -80,6 +89,9 @@ import { CommonModule } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class M3DialogComponent {
+  private document = inject(DOCUMENT);
+  private destroyRef = inject(DestroyRef);
+
   /** Whether the dialog is open */
   open = input<boolean>(false);
 
@@ -92,13 +104,37 @@ export class M3DialogComponent {
   /** If true, makes the dialog stretch to full width on mobile */
   fullscreen = input<boolean>(false);
 
-  /** Emits when the user clicks the backdrop (to close) */
+  /** Emits when the user requests to close the dialog */
   closed = output<void>();
 
   /** Whether the dialog has custom actions projected */
-  hasActions = true; // In a full implementation, you'd use @ContentChild to detect
+  hasActions = true;
 
   protected dialogId = `m3-dialog-${Math.random().toString(36).slice(2, 7)}`;
+
+  constructor() {
+    // Body scroll lock effect
+    effect(() => {
+      const isOpen = this.open();
+      if (isOpen) {
+        this.document.body.style.overflow = 'hidden';
+      } else {
+        this.document.body.style.overflow = '';
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.document.body.style.overflow = '';
+    });
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onEscape(event: KeyboardEvent): void {
+    if (this.open()) {
+      event.preventDefault();
+      this.closed.emit();
+    }
+  }
 
   protected onBackdropClick(): void {
     this.closed.emit();

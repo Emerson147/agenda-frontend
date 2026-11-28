@@ -2,23 +2,33 @@ import {
   Component,
   input,
   output,
+  computed,
+  effect,
+  inject,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {
+  M3StateLayerDirective,
+  M3StateLayerColor,
+} from '../m3-state-layer/m3-state-layer.directive';
 
 /**
  * Material Design 3 (M3) Segmented Button Component
- * Specs: https://m3.material.io/components/segmented-buttons/specs
- * 
+ * Specifications: https://m3.material.io/components/segmented-buttons/specs
+ *
  * Container:
- * - Height: 40dp
- * - Border: Outline color, fully rounded (corner-full)
+ * - Height: 40dp (h-10)
+ * - Corner: corner-full (rounded-full)
+ * - Border: outline color
  */
 @Component({
   selector: 'm3-segmented-button',
   standalone: true,
   template: `
-    <div class="inline-flex h-10 rounded-md-sys-corner-full border border-md-sys-outline overflow-hidden">
-      <ng-content></ng-content>
+    <div
+      role="group"
+      class="inline-flex h-10 rounded-md-sys-corner-full border border-md-sys-outline overflow-hidden select-none">
+      <ng-content />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,54 +37,89 @@ export class M3SegmentedButtonComponent {}
 
 /**
  * M3 Segmented Button Segment
+ * Single segment with physical state layer and ripple.
  */
 @Component({
   selector: 'm3-segmented-button-segment',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: M3StateLayerDirective,
+      inputs: ['disabled'],
+    },
+  ],
   template: `
     <button
       type="button"
+      role="radio"
+      [attr.aria-checked]="selected()"
+      [attr.tabindex]="selected() ? 0 : -1"
       [disabled]="disabled()"
       (click)="onClick()"
-      class="relative flex items-center justify-center h-full px-3 m3-label-large border-r last:border-r-0 border-md-sys-outline outline-none group disabled:opacity-38 disabled:pointer-events-none transition-colors duration-200"
-      [class.bg-md-sys-secondary-container]="selected()"
-      [class.text-md-sys-on-secondary-container]="selected()"
-      [class.bg-transparent]="!selected()"
-      [class.text-md-sys-on-surface]="!selected()">
+      (keydown.enter)="onClick()"
+      (keydown.space)="onClick(); $event.preventDefault()"
+      [class]="segmentClasses()">
 
-      <!-- State Layer — static classes so Tailwind generates them at build time -->
+      <!-- Checked Icon Container (M3 Expressive Morph) -->
       @if (selected()) {
-        <div class="absolute inset-0 opacity-0 transition-opacity bg-md-sys-on-secondary-container group-hover:opacity-8 group-active:opacity-12 focus-visible:opacity-12"></div>
-      } @else {
-        <div class="absolute inset-0 opacity-0 transition-opacity bg-md-sys-on-surface group-hover:opacity-8 group-active:opacity-12 focus-visible:opacity-12"></div>
-      }
-
-      <!-- Checked Icon Container (Animating) -->
-      @if (selected()) {
-        <span class="material-symbols-rounded text-[18px] mr-2 animate-in fade-in zoom-in-95 duration-200">
+        <span
+          class="material-symbols-rounded text-[18px] mr-2 shrink-0 animate-in fade-in zoom-in-75 duration-200 ease-md-sys-emphasized relative z-10"
+          aria-hidden="true">
           check
         </span>
-      }
-
-      <!-- Icon -->
-      @if (icon() && !selected()) {
-        <span class="material-symbols-rounded text-[18px] mr-2">
+      } @else if (icon()) {
+        <span
+          class="material-symbols-rounded text-[18px] mr-2 shrink-0 relative z-10"
+          aria-hidden="true">
           {{ icon() }}
         </span>
       }
 
       <!-- Label -->
-      <span class="z-10"><ng-content></ng-content></span>
-
+      <span class="relative z-10 whitespace-nowrap">
+        <ng-content />
+      </span>
     </button>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'inline-flex h-full border-r last:border-r-0 border-md-sys-outline',
+  },
 })
 export class M3SegmentedButtonSegmentComponent {
+  private readonly stateLayer = inject(M3StateLayerDirective, { host: true });
+
   icon = input<string>('');
   selected = input<boolean>(false);
   disabled = input<boolean>(false);
   segmentClick = output<void>();
+
+  protected stateLayerColor = computed<M3StateLayerColor>(() => {
+    return this.selected() ? 'on-secondary' : 'on-surface';
+  });
+
+  constructor() {
+    effect(() => {
+      this.stateLayer.setColor(this.stateLayerColor());
+    });
+  }
+
+  protected segmentClasses = computed(() => {
+    const isSelected = this.selected();
+
+    const base = [
+      'relative flex items-center justify-center h-full px-4 m3-label-large outline-none',
+      'cursor-pointer select-none transition-colors duration-200 ease-md-sys-standard',
+      'focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-md-sys-primary/60',
+      'disabled:opacity-38 disabled:pointer-events-none',
+    ];
+
+    const variantStyle = isSelected
+      ? 'bg-md-sys-secondary-container text-md-sys-on-secondary-container font-semibold'
+      : 'bg-transparent text-md-sys-on-surface hover:text-md-sys-on-surface';
+
+    return `${base.join(' ')} ${variantStyle}`.trim();
+  });
 
   protected onClick(): void {
     if (!this.disabled()) {
@@ -82,3 +127,4 @@ export class M3SegmentedButtonSegmentComponent {
     }
   }
 }
+

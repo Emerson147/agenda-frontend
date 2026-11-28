@@ -3,8 +3,14 @@ import {
   input,
   output,
   computed,
+  effect,
+  inject,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {
+  M3StateLayerDirective,
+  M3StateLayerColor,
+} from '../m3-state-layer/m3-state-layer.directive';
 
 export type M3ButtonVariant =
   | 'filled'
@@ -18,31 +24,37 @@ export type M3ButtonVariant =
  * Specifications: https://m3.material.io/components/buttons/specs
  *
  * Variants:
- * - 'filled': Highest emphasis. Primary color container.
- * - 'tonal': Medium-high emphasis. Secondary container.
- * - 'outlined': Medium emphasis. Outline border, no fill.
- * - 'text': Low emphasis. No container.
- * - 'elevated': Low emphasis. Surface with shadow.
+ * - 'filled': Highest emphasis. Primary container, onPrimary content.
+ * - 'tonal': Medium-high emphasis. Secondary container, onSecondaryContainer content.
+ * - 'outlined': Medium emphasis. Outline border, no fill, primary content.
+ * - 'text': Low emphasis. No container, primary content.
+ * - 'elevated': Medium emphasis with elevation-1 resting.
  *
- * Specs:
- * - Height: 40dp
- * - Corner: full (20dp)
- * - Label: Label Large (14sp, weight 500)
- * - Leading/trailing icon: 18dp
- * - Padding: 24dp horizontal (16dp with icon side)
+ * M3 Physical Layer System:
+ * - Layer 1: Container background + border
+ * - Layer 2: State layer overlay (Hover 8%, Focus 12%, Pressed 12% + Ripple) via M3StateLayerDirective
+ * - Layer 3: Content (Label + Icons) elevated above state layer (z-10)
  */
 @Component({
   selector: 'button[m3-button], a[m3-button]',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: M3StateLayerDirective,
+      inputs: ['disabled'],
+    },
+  ],
   template: `
     @if (leadingIcon()) {
-      <span class="material-symbols-rounded text-[18px] leading-none shrink-0">
+      <span class="material-symbols-rounded text-[18px] leading-none shrink-0 relative z-10" aria-hidden="true">
         {{ leadingIcon() }}
       </span>
     }
-    <ng-content />
+    <span class="relative z-10 inline-flex items-center gap-2">
+      <ng-content />
+    </span>
     @if (trailingIcon()) {
-      <span class="material-symbols-rounded text-[18px] leading-none shrink-0">
+      <span class="material-symbols-rounded text-[18px] leading-none shrink-0 relative z-10" aria-hidden="true">
         {{ trailingIcon() }}
       </span>
     }
@@ -57,6 +69,8 @@ export type M3ButtonVariant =
   },
 })
 export class M3ButtonComponent {
+  private readonly stateLayer = inject(M3StateLayerDirective, { host: true });
+
   /** Visual variant */
   variant = input<M3ButtonVariant>('filled');
 
@@ -74,6 +88,20 @@ export class M3ButtonComponent {
 
   /** Click event emitter */
   btnClick = output<MouseEvent>();
+
+  constructor() {
+    effect(() => {
+      const v = this.variant();
+      const colorMap: Record<M3ButtonVariant, M3StateLayerColor> = {
+        filled: 'on-primary',
+        tonal: 'on-secondary',
+        outlined: 'primary',
+        text: 'primary',
+        elevated: 'primary',
+      };
+      this.stateLayer.setColor(colorMap[v] || 'on-primary');
+    });
+  }
 
   protected hostClasses = computed(() => {
     const hasLeading = !!this.leadingIcon();
@@ -105,15 +133,15 @@ export class M3ButtonComponent {
 
     const variantClasses: Record<M3ButtonVariant, string> = {
       filled:
-        'bg-md-sys-primary text-md-sys-on-primary hover:shadow-md-sys-elevation-1 hover:brightness-95 active:brightness-90 active:shadow-none',
+        'bg-md-sys-primary text-md-sys-on-primary hover:shadow-md-sys-elevation-1 active:shadow-none',
       tonal:
-        'bg-md-sys-secondary-container text-md-sys-on-secondary-container hover:shadow-md-sys-elevation-1 hover:brightness-95 active:brightness-90 active:shadow-none',
+        'bg-md-sys-secondary-container text-md-sys-on-secondary-container hover:shadow-md-sys-elevation-1 active:shadow-none',
       outlined:
-        'bg-transparent text-md-sys-primary border border-md-sys-outline hover:bg-md-sys-primary/8 active:bg-md-sys-primary/12',
+        'bg-transparent text-md-sys-primary border border-md-sys-outline',
       text:
-        'bg-transparent text-md-sys-primary px-3 hover:bg-md-sys-primary/8 active:bg-md-sys-primary/12',
+        'bg-transparent text-md-sys-primary px-3',
       elevated:
-        'bg-md-sys-surface-container-low text-md-sys-primary shadow-md-sys-elevation-1 hover:shadow-md-sys-elevation-2 hover:brightness-95 active:shadow-md-sys-elevation-1 active:brightness-90',
+        'bg-md-sys-surface-container-low text-md-sys-primary shadow-md-sys-elevation-1 hover:shadow-md-sys-elevation-2 active:shadow-md-sys-elevation-1',
     };
 
     return `${base} ${variantClasses[this.variant()]}`.trim();
@@ -128,3 +156,4 @@ export class M3ButtonComponent {
     this.btnClick.emit(event as MouseEvent);
   }
 }
+

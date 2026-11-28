@@ -10,54 +10,54 @@
   /* --------------------------------------------------------------------------
      1. COLOR SYSTEM (Warm Stone & Obsidian — Inspired by DenRaf Wabi-Sabi)
      -------------------------------------------------------------------------- */
-  /* Surfaces & Tonal Elevation (Airy, highly breathable alabaster & stone) */
-  --color-md-sys-surface: #FAFAFA;
-  --color-md-sys-surface-dim: #EFEFED;
-  --color-md-sys-surface-bright: #FFFFFF;
-  --color-md-sys-surface-container-lowest: #FFFFFF;
-  --color-md-sys-surface-container-low: #F7F7F6;
-  --color-md-sys-surface-container: #F2F1EE;
-  --color-md-sys-surface-container-high: #EAE8E4;
-  --color-md-sys-surface-container-highest: #E2DFD9;
+  /* Surfaces & Tonal Elevation (Zen Warm Stone, Natural Linen & River Pebble) */
+  --color-md-sys-surface: #F5F2EB;
+  --color-md-sys-surface-dim: #E8E4DB;
+  --color-md-sys-surface-bright: #FCFAF6;
+  --color-md-sys-surface-container-lowest: #FAF8F4;
+  --color-md-sys-surface-container-low: #EFECE5;
+  --color-md-sys-surface-container: #E8E4DC;
+  --color-md-sys-surface-container-high: #E1DDD4;
+  --color-md-sys-surface-container-highest: #D9D4CA;
 
   /* Background & On-Background (M3 Spec) */
-  --color-md-sys-background: #FAFAFA;
-  --color-md-sys-on-background: #1C1917;
+  --color-md-sys-background: #F5F2EB;
+  --color-md-sys-on-background: #231F1D;
 
-  /* On-Surface & Line Contrast (Warm charcoal, never cold bluish black) */
-  --color-md-sys-on-surface: #1C1917;
-  --color-md-sys-surface-variant: #E7E5E4;
-  --color-md-sys-on-surface-variant: #78716C;
-  --color-md-sys-outline: #D6D3D1;
-  --color-md-sys-outline-variant: #E7E5E4;
+  /* On-Surface & Line Contrast (Warm charcoal Sumi-e ink, zero blue glare) */
+  --color-md-sys-on-surface: #231F1D;
+  --color-md-sys-surface-variant: #E4DFD6;
+  --color-md-sys-on-surface-variant: #756F67;
+  --color-md-sys-outline: #CCC6BB;
+  --color-md-sys-outline-variant: #E2DDD4;
 
   /* Inverse Roles */
-  --color-md-sys-inverse-surface: #1C1917;
-  --color-md-sys-inverse-on-surface: #FAF9F5;
-  --color-md-sys-inverse-primary: #FAF9F5;
+  --color-md-sys-inverse-surface: #231F1D;
+  --color-md-sys-inverse-on-surface: #F5F2EB;
+  --color-md-sys-inverse-primary: #F5F2EB;
 
   /* Utility & Elevation Roles */
-  --color-md-sys-shadow: #000000;
+  --color-md-sys-shadow: #231F1D;
   --color-md-sys-scrim: #000000;
-  --color-md-sys-surface-tint: #1C1917;
+  --color-md-sys-surface-tint: #231F1D;
 
   /* Primary Role (Warm Obsidian Charcoal — Clean Editorial Action) */
-  --color-md-sys-primary: #18181B;
-  --color-md-sys-on-primary: #FFFFFF;
-  --color-md-sys-primary-container: #E4E2DC;
-  --color-md-sys-on-primary-container: #18181B;
+  --color-md-sys-primary: #231F1D;
+  --color-md-sys-on-primary: #FCFAF6;
+  --color-md-sys-primary-container: #DDD8CE;
+  --color-md-sys-on-primary-container: #231F1D;
 
   /* Secondary Role (Warm Sand / Linen — Resting & Secondary actions) */
-  --color-md-sys-secondary: #8C827A;
-  --color-md-sys-on-secondary: #FFFFFF;
-  --color-md-sys-secondary-container: #EFECE6;
-  --color-md-sys-on-secondary-container: #2C2621;
+  --color-md-sys-secondary: #7D756C;
+  --color-md-sys-on-secondary: #FCFAF6;
+  --color-md-sys-secondary-container: #E8E3DA;
+  --color-md-sys-on-secondary-container: #292520;
 
   /* Tertiary Role (Sage Matcha — Pomodoro Focus & Deep Work Accent) */
-  --color-md-sys-tertiary: #4A6B53;
-  --color-md-sys-on-tertiary: #FFFFFF;
-  --color-md-sys-tertiary-container: #D8E6DB;
-  --color-md-sys-on-tertiary-container: #172A1D;
+  --color-md-sys-tertiary: #486851;
+  --color-md-sys-on-tertiary: #FCFAF6;
+  --color-md-sys-tertiary-container: #D6E3D8;
+  --color-md-sys-on-tertiary-container: #16281B;
 
   /* Error Role (Muted Terracotta Red) */
   --color-md-sys-error: #B05C5C;
@@ -719,6 +719,7 @@ html.theme-transitioning::view-transition-new(root) {
     filter: blur(16px);
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     filter: blur(0px);
@@ -749,6 +750,7 @@ html.theme-transitioning::view-transition-new(root) {
     filter: blur(12px);
     transform: scale(0.82);
   }
+
   to {
     opacity: 1;
     filter: blur(0px);
@@ -760,6 +762,7 @@ html.theme-transitioning::view-transition-new(root) {
 ::view-transition-group(options-scrim) {
   animation-duration: 400ms;
 }
+
 ::view-transition-old(options-scrim),
 ::view-transition-new(options-scrim) {
   animation-timing-function: var(--ease-md-sys-fx-def);
@@ -826,12 +829,14 @@ html.theme-transitioning::view-transition-new(root) {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   ::view-transition-group(options-container),
   ::view-transition-old(options-container),
   ::view-transition-new(options-container),
@@ -846,4 +851,30 @@ html.theme-transitioning::view-transition-new(root) {
   ::view-transition-new(appearance-title) {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   M3 EXPRESSIVE CERAMIC SURFACE & TACTILE SPRING UTILITIES
+   ========================================================================== */
+.m3-ceramic-surface {
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.70),
+    0 10px 30px -12px rgba(35, 31, 29, 0.05);
+}
+
+:root.dark .m3-ceramic-surface,
+.dark .m3-ceramic-surface {
+  box-shadow: 
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 14px 34px -12px rgba(0, 0, 0, 0.45);
+}
+
+.m3-spring-card {
+  transition: transform 380ms var(--ease-md-sys-emphasized), box-shadow 380ms var(--ease-md-sys-emphasized), border-color 200ms ease;
+}
+.m3-spring-card:hover {
+  transform: translateY(-2px);
+}
+.m3-spring-card:active {
+  transform: scale(0.985);
 }

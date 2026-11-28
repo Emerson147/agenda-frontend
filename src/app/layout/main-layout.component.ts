@@ -5,11 +5,24 @@ import { AuthService } from '../core/services/auth.service';
 import { TareaEnfoqueService } from '../core/services/tarea-enfoque.service';
 import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sidebar.component';
 import { LayoutService } from '../core/services/layout.service';
+import {
+  M3DialogComponent,
+  M3ButtonComponent,
+  M3SwitchComponent,
+} from '../shared/ui';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterModule, LayoutSidebarComponent],
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterModule,
+    LayoutSidebarComponent,
+    M3DialogComponent,
+    M3ButtonComponent,
+    M3SwitchComponent,
+  ],
   templateUrl: './main-layout.component.html',
   styles: [
     `

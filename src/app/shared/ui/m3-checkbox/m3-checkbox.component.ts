@@ -4,10 +4,12 @@ import {
   output,
   computed,
   signal,
+  effect,
   ChangeDetectionStrategy,
   forwardRef,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { M3StateLayerDirective } from '../m3-state-layer/m3-state-layer.directive';
 
 /**
  * Material Design 3 (M3) Checkbox Component
@@ -15,50 +17,61 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
  *
  * Specs:
  * - Container: 18x18dp, corner-extra-small (2dp)
- * - Touch target: 48x48dp
+ * - Touch target: 48x48dp minimum
+ * - State layer: 40dp circle with M3StateLayerDirective
  * - States: unchecked, checked (primary fill), indeterminate
- * - State layer: 40dp circle on hover/press
- * - Implements ControlValueAccessor
+ * - Implements ControlValueAccessor with reactive setDisabledState
  */
 @Component({
   selector: 'm3-checkbox',
   standalone: true,
+  imports: [M3StateLayerDirective],
   template: `
-    <label class="inline-flex items-center gap-3 cursor-pointer select-none group">
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
       <!-- Hidden native input for a11y -->
       <input
         type="checkbox"
         class="sr-only"
         [checked]="resolvedChecked()"
         [indeterminate]="indeterminate()"
-        [disabled]="disabled()"
-        [attr.aria-label]="label() || ariaLabel()"
+        [disabled]="effectiveDisabled()"
+        [attr.aria-label]="label() ? null : ariaLabel()"
         (change)="onNativeChange($event)"
         (blur)="onTouched()"
       />
 
-      <!-- Custom visual checkbox with 40dp state layer -->
-      <span class="relative inline-flex items-center justify-center w-10 h-10 shrink-0">
-        <!-- State layer -->
-        <span [class]="stateLayerClasses()"></span>
+      <!-- 48x48dp Touch Target with 40x40dp State Layer -->
+      <span class="inline-flex items-center justify-center min-w-12 min-h-12 shrink-0">
+        <span
+          m3StateLayer
+          [color]="stateLayerColor()"
+          [disabled]="effectiveDisabled()"
+          class="relative inline-flex items-center justify-center w-10 h-10 rounded-md-sys-corner-full">
 
-        <!-- Box -->
-        <span [class]="boxClasses()">
-          @if (resolvedChecked() && !indeterminate()) {
-            <span class="material-symbols-rounded text-[14px] leading-none text-md-sys-on-primary" aria-hidden="true">
-              check
-            </span>
-          }
-          @if (indeterminate()) {
-            <span class="material-symbols-rounded text-[14px] leading-none text-md-sys-on-primary" aria-hidden="true">
-              remove
-            </span>
-          }
+          <!-- Checkbox Box (18x18dp) -->
+          <span [class]="boxClasses()">
+            @if (resolvedChecked() && !indeterminate()) {
+              <span
+                class="material-symbols-rounded text-[14px] leading-none text-md-sys-on-primary animate-in fade-in zoom-in-75 duration-150 ease-md-sys-emphasized relative z-10"
+                aria-hidden="true">
+                check
+              </span>
+            }
+            @if (indeterminate()) {
+              <span
+                class="material-symbols-rounded text-[14px] leading-none text-md-sys-on-primary animate-in fade-in duration-150 relative z-10"
+                aria-hidden="true">
+                remove
+              </span>
+            }
+          </span>
         </span>
       </span>
 
       @if (label()) {
-        <span class="m3-body-large text-md-sys-on-surface" [class.text-md-sys-on-surface-variant]="disabled()">
+        <span
+          class="m3-body-large text-md-sys-on-surface"
+          [class.opacity-38]="effectiveDisabled()">
           {{ label() }}
         </span>
       }
@@ -96,36 +109,47 @@ export class M3CheckboxComponent implements ControlValueAccessor {
   checkedChange = output<boolean>();
 
   private _internalChecked = signal<boolean>(false);
+  private _cvaDisabled = signal<boolean>(false);
+
+  protected effectiveDisabled = computed(() => this.disabled() || this._cvaDisabled());
+  protected resolvedChecked = computed(() => this._internalChecked());
+
+  protected stateLayerColor = computed<'primary' | 'on-surface'>(() => {
+    return this.resolvedChecked() || this.indeterminate() ? 'primary' : 'on-surface';
+  });
+
   private _onChange: (v: boolean) => void = () => {};
   private _onTouched: () => void = () => {};
 
-  protected resolvedChecked = computed(() => this._internalChecked());
+  constructor() {
+    effect(() => this._internalChecked.set(this.checked()));
+  }
 
   protected boxClasses = computed(() => {
     const on = this.resolvedChecked() || this.indeterminate();
+    const disabled = this.effectiveDisabled();
+
+    let style = '';
+    if (disabled) {
+      style = on
+        ? 'bg-md-sys-on-surface/38 border-2 border-md-sys-on-surface/38'
+        : 'bg-transparent border-2 border-md-sys-on-surface/38';
+    } else {
+      style = on
+        ? 'bg-md-sys-primary border-2 border-md-sys-primary'
+        : 'bg-transparent border-2 border-md-sys-on-surface-variant hover:border-md-sys-on-surface';
+    }
+
     return [
       'relative inline-flex items-center justify-center',
       'w-[18px] h-[18px] rounded-[2px]',
       'transition-all duration-150 ease-md-sys-standard',
-      on
-        ? 'bg-md-sys-primary border-2 border-md-sys-primary'
-        : 'bg-transparent border-2 border-md-sys-on-surface-variant',
-      this.disabled() && !on ? 'border-md-sys-on-surface/38' : '',
-      this.disabled() && on ? 'bg-md-sys-on-surface/38 border-md-sys-on-surface/38' : '',
-    ].join(' ');
-  });
-
-  protected stateLayerClasses = computed(() => {
-    const on = this.resolvedChecked();
-    return [
-      'absolute inset-0 rounded-md-sys-corner-full opacity-0',
-      'transition-opacity duration-150',
-      'group-hover:opacity-100',
-      on ? 'bg-md-sys-primary/8' : 'bg-md-sys-on-surface/8',
+      style,
     ].join(' ');
   });
 
   protected onNativeChange(event: Event): void {
+    if (this.effectiveDisabled()) return;
     const el = event.target as HTMLInputElement;
     this._internalChecked.set(el.checked);
     this._onChange(el.checked);
@@ -136,15 +160,22 @@ export class M3CheckboxComponent implements ControlValueAccessor {
     this._onTouched();
   }
 
-  // ControlValueAccessor
+  // --- ControlValueAccessor ---
+
   writeValue(val: boolean): void {
     this._internalChecked.set(!!val);
   }
+
   registerOnChange(fn: (v: boolean) => void): void {
     this._onChange = fn;
   }
+
   registerOnTouched(fn: () => void): void {
     this._onTouched = fn;
   }
-  setDisabledState(): void {}
+
+  setDisabledState(isDisabled: boolean): void {
+    this._cvaDisabled.set(isDisabled);
+  }
 }
+

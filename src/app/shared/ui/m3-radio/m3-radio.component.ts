@@ -5,6 +5,7 @@ import {
   computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { M3StateLayerDirective } from '../m3-state-layer/m3-state-layer.directive';
 
 /**
  * Material Design 3 (M3) Radio Button Component
@@ -13,17 +14,17 @@ import {
  * Specs:
  * - Outer ring: 20dp diameter, 2dp stroke, corner-full
  * - Inner dot (selected): 10dp diameter
- * - Touch target: 48x48dp
- * - State layer: 40dp circle on hover/press
+ * - Touch target: 48x48dp minimum
+ * - State layer: 40dp circle with M3StateLayerDirective
  *
  * Usage: wrap multiple m3-radio inside a role="radiogroup" container.
- * Use the same [name] to group them semantically.
  */
 @Component({
   selector: 'm3-radio',
   standalone: true,
+  imports: [M3StateLayerDirective],
   template: `
-    <label class="inline-flex items-center gap-3 cursor-pointer select-none group">
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
       <!-- Hidden native input -->
       <input
         type="radio"
@@ -32,26 +33,31 @@ import {
         [name]="name()"
         [checked]="checked()"
         [disabled]="disabled()"
-        [attr.aria-label]="label() || ariaLabel()"
+        [attr.aria-label]="label() ? null : ariaLabel()"
         (change)="onSelect()"
         (blur)="onBlur()"
       />
 
-      <!-- Visual radio with 40dp state-layer target -->
-      <span class="relative inline-flex items-center justify-center w-10 h-10 shrink-0">
-        <!-- State layer -->
-        <span [class]="stateLayerClasses()"></span>
+      <!-- 48x48dp Touch Target with 40x40dp State Layer -->
+      <span class="inline-flex items-center justify-center min-w-12 min-h-12 shrink-0">
+        <span
+          m3StateLayer
+          [color]="stateLayerColor()"
+          [disabled]="disabled()"
+          class="relative inline-flex items-center justify-center w-10 h-10 rounded-md-sys-corner-full">
 
-        <!-- Outer ring -->
-        <span [class]="ringClasses()">
-          <!-- Inner dot -->
-          <span [class]="dotClasses()"></span>
+          <!-- Outer ring (20x20dp) -->
+          <span [class]="ringClasses()">
+            <!-- Inner dot (10x10dp, M3 Expressive morph) -->
+            <span [class]="dotClasses()"></span>
+          </span>
         </span>
       </span>
 
       @if (label()) {
-        <span class="m3-body-large text-md-sys-on-surface"
-              [class.opacity-38]="disabled()">
+        <span
+          class="m3-body-large text-md-sys-on-surface"
+          [class.opacity-38]="disabled()">
           {{ label() }}
         </span>
       }
@@ -84,36 +90,43 @@ export class M3RadioComponent {
   /** Emits this radio's value when selected */
   selected = output<string>();
 
+  protected stateLayerColor = computed<'primary' | 'on-surface'>(() => {
+    return this.checked() ? 'primary' : 'on-surface';
+  });
+
   protected ringClasses = computed(() => {
     const on = this.checked();
-    return [
-      'inline-flex items-center justify-center',
-      'w-5 h-5 rounded-md-sys-corner-full',
-      'border-2 transition-all duration-150 ease-md-sys-standard',
-      on
+    const disabled = this.disabled();
+
+    let style = '';
+    if (disabled) {
+      style = on
+        ? 'border-md-sys-on-surface/38'
+        : 'border-md-sys-on-surface/38';
+    } else {
+      style = on
         ? 'border-md-sys-primary'
-        : 'border-md-sys-on-surface-variant',
-      this.disabled() ? 'opacity-38' : '',
+        : 'border-md-sys-on-surface-variant hover:border-md-sys-on-surface';
+    }
+
+    return [
+      'inline-flex items-center justify-center relative z-10',
+      'w-5 h-5 rounded-md-sys-corner-full border-2',
+      'transition-all duration-150 ease-md-sys-standard',
+      style,
     ].join(' ');
   });
 
   protected dotClasses = computed(() => {
     const on = this.checked();
+    const disabled = this.disabled();
+    const color = disabled ? 'bg-md-sys-on-surface/38' : 'bg-md-sys-primary';
+
     return [
       'rounded-md-sys-corner-full',
-      'bg-md-sys-primary',
-      'transition-all duration-150 ease-md-sys-emphasized',
-      on ? 'w-2.5 h-2.5 opacity-100' : 'w-0 h-0 opacity-0',
-    ].join(' ');
-  });
-
-  protected stateLayerClasses = computed(() => {
-    const on = this.checked();
-    return [
-      'absolute inset-0 rounded-md-sys-corner-full opacity-0',
-      'transition-opacity duration-150',
-      'group-hover:opacity-100',
-      on ? 'bg-md-sys-primary/8' : 'bg-md-sys-on-surface/8',
+      color,
+      'transition-all duration-200 ease-md-sys-emphasized',
+      on ? 'w-2.5 h-2.5 scale-100 opacity-100' : 'w-2.5 h-2.5 scale-0 opacity-0',
     ].join(' ');
   });
 
@@ -124,3 +137,4 @@ export class M3RadioComponent {
 
   protected onBlur(): void {}
 }
+

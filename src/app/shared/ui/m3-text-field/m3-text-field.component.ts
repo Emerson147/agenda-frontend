@@ -1,7 +1,6 @@
 import {
   Component,
   input,
-  model,
   computed,
   signal,
   ChangeDetectionStrategy,
@@ -16,22 +15,23 @@ export type M3TextFieldVariant = 'filled' | 'outlined';
  * Specifications: https://m3.material.io/components/text-fields/specs
  *
  * Variants:
- * - 'filled': Surface container bg with bottom border indicator.
- * - 'outlined': Transparent bg with full surrounding border.
+ * - 'filled': Surface container highest with bottom border active indicator.
+ * - 'outlined': Transparent background with full surrounding border.
  *
  * Specs:
- * - Height: 56dp
- * - Corner: extra-small (4dp) for filled, small (4dp) for outlined
- * - Label: Body Large (floating), then Body Small (active)
- * - Leading/trailing icon: 24dp
- * - Implements ControlValueAccessor for Angular forms
+ * - Height: 56dp (h-14)
+ * - Corner: extra-small (4dp)
+ * - Label: Body Large (resting), Body Small (floating active at 8dp from top)
+ * - Leading/trailing icons: 24dp
+ * - Accessibility: aria-invalid, aria-describedby, role="alert" for errors, no redundant aria-label
+ * - Implements ControlValueAccessor
  */
 @Component({
   selector: 'm3-text-field',
   standalone: true,
   imports: [ReactiveFormsModule],
   template: `
-    <div class="relative" [class]="containerClasses()">
+    <div class="relative w-full" [class]="containerClasses()">
       <!-- Leading icon -->
       @if (leadingIcon()) {
         <span
@@ -49,8 +49,8 @@ export type M3TextFieldVariant = 'filled' | 'outlined';
         [value]="value()"
         [disabled]="effectiveDisabled()"
         [class]="inputClasses()"
-        [attr.aria-label]="label()"
-        [attr.aria-describedby]="supportingText() ? inputId() + '-hint' : null"
+        [attr.aria-invalid]="hasError() ? 'true' : null"
+        [attr.aria-describedby]="errorText() || supportingText() ? inputId() + '-hint' : null"
         (input)="onInput($event)"
         (focus)="onFocus()"
         (blur)="onBlur()"
@@ -68,7 +68,9 @@ export type M3TextFieldVariant = 'filled' | 'outlined';
       <!-- Trailing icon -->
       @if (trailingIcon()) {
         <span
-          class="material-symbols-rounded text-[24px] text-md-sys-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          class="material-symbols-rounded text-[24px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          [class.text-md-sys-error]="hasError()"
+          [class.text-md-sys-on-surface-variant]="!hasError()"
           aria-hidden="true">
           {{ trailingIcon() }}
         </span>
@@ -87,9 +89,12 @@ export type M3TextFieldVariant = 'filled' | 'outlined';
     @if (errorText() || supportingText()) {
       <p
         [id]="inputId() + '-hint'"
-        [class]="supportingClasses()">
+        [class]="supportingClasses()"
+        [attr.role]="hasError() ? 'alert' : null">
         @if (errorIcon() && errorText()) {
-          <span class="material-symbols-rounded text-[16px] leading-none shrink-0">error</span>
+          <span class="material-symbols-rounded text-[16px] leading-none shrink-0" aria-hidden="true">
+            error
+          </span>
         }
         {{ errorText() || supportingText() }}
       </p>
@@ -144,7 +149,6 @@ export class M3TextFieldComponent implements ControlValueAccessor {
   protected cvaDisabled = signal<boolean>(false);
 
   protected effectiveDisabled = computed(() => this.disabled() || this.cvaDisabled());
-
   protected hasValue = computed(() => this.value().length > 0);
   protected hasError = computed(() => !!this.errorText());
   protected isFloating = computed(() => this.isFocused() || this.hasValue());
@@ -156,45 +160,48 @@ export class M3TextFieldComponent implements ControlValueAccessor {
 
   protected containerClasses = computed(() => {
     const base = 'w-full relative';
+    const disabled = this.effectiveDisabled();
 
     if (this.variant() === 'filled') {
       return [
         base,
-        'flex items-center',
-        'h-14',
-        'bg-md-sys-surface-container-highest',
+        'flex items-center h-14',
         'rounded-t-md-sys-corner-xs rounded-b-none',
-        this.hasError() ? 'bg-md-sys-error/8' : '',
+        disabled
+          ? 'bg-md-sys-on-surface/4'
+          : 'bg-md-sys-surface-container-highest hover:bg-md-sys-surface-container-high',
+        'transition-colors duration-150 ease-md-sys-standard',
       ].join(' ');
     }
 
     // outlined
+    const borderStyle = this.hasError()
+      ? (this.isFocused() ? 'border-2 border-md-sys-error' : 'border border-md-sys-error')
+      : this.isFocused()
+        ? 'border-2 border-md-sys-primary'
+        : (disabled ? 'border border-md-sys-on-surface/12' : 'border border-md-sys-outline hover:border-md-sys-on-surface');
+
     return [
       base,
-      'flex items-center',
-      'h-14',
-      'bg-transparent',
+      'flex items-center h-14 bg-transparent',
       'rounded-md-sys-corner-xs',
-      'border',
-      this.isFocused()
-        ? (this.hasError() ? 'border-2 border-md-sys-error' : 'border-2 border-md-sys-primary')
-        : (this.hasError() ? 'border border-md-sys-error' : 'border border-md-sys-outline'),
-      'transition-all duration-150',
+      borderStyle,
+      'transition-all duration-150 ease-md-sys-standard',
     ].join(' ');
   });
 
   protected inputClasses = computed(() => {
-    const leadingPad = this.leadingIcon() ? 'pl-[52px]' : 'pl-4';
-    const trailingPad = this.trailingIcon() ? 'pr-[52px]' : 'pr-4';
+    const leadingPad = this.leadingIcon() ? 'pl-12' : 'pl-4';
+    const trailingPad = this.trailingIcon() ? 'pr-12' : 'pr-4';
     const hasLabel = !!this.label();
 
     return [
-      'w-full h-full bg-transparent outline-none border-none',
+      'w-full h-full bg-transparent outline-none border-none select-text',
       'm3-body-large text-md-sys-on-surface',
       leadingPad,
       trailingPad,
-      // Shift text down when label floats above
-      hasLabel ? (this.isFloating() ? 'pt-4 pb-2' : 'py-0') : 'py-0',
+      // Shift text baseline down when floating label is active
+      hasLabel ? (this.isFloating() ? 'pt-5 pb-1' : 'py-0') : 'py-0',
       'placeholder:text-md-sys-on-surface-variant',
       'disabled:pointer-events-none disabled:text-md-sys-on-surface/38',
       'caret-md-sys-primary',
@@ -202,25 +209,28 @@ export class M3TextFieldComponent implements ControlValueAccessor {
   });
 
   protected labelClasses = computed(() => {
-    const leadingOffset = this.leadingIcon() ? 'left-[52px]' : 'left-4';
+    const leadingOffset = this.leadingIcon() ? 'left-12' : 'left-4';
     const floating = this.isFloating();
     const error = this.hasError();
     const focused = this.isFocused();
+    const disabled = this.effectiveDisabled();
 
-    const color = error
-      ? 'text-md-sys-error'
-      : focused
-        ? 'text-md-sys-primary'
-        : 'text-md-sys-on-surface-variant';
+    let color = 'text-md-sys-on-surface-variant';
+    if (disabled) {
+      color = 'text-md-sys-on-surface/38';
+    } else if (error) {
+      color = 'text-md-sys-error';
+    } else if (focused) {
+      color = 'text-md-sys-primary';
+    }
 
     return [
       'absolute pointer-events-none select-none',
       leadingOffset,
       'transition-all duration-150 ease-md-sys-standard',
       color,
-      // Floating: move to top in Body Small size
       floating
-        ? 'm3-body-small top-2'
+        ? 'm3-body-small top-2 font-medium'
         : 'm3-body-large top-1/2 -translate-y-1/2',
     ].join(' ');
   });
@@ -228,16 +238,22 @@ export class M3TextFieldComponent implements ControlValueAccessor {
   protected indicatorClasses = computed(() => {
     const error = this.hasError();
     const focused = this.isFocused();
+    const disabled = this.effectiveDisabled();
+
+    let color = 'bg-md-sys-on-surface-variant';
+    if (disabled) {
+      color = 'bg-md-sys-on-surface/38';
+    } else if (error) {
+      color = 'bg-md-sys-error';
+    } else if (focused) {
+      color = 'bg-md-sys-primary';
+    }
 
     return [
       'absolute bottom-0 left-0 right-0',
-      'transition-all duration-150',
+      'transition-all duration-150 ease-md-sys-standard',
       focused || error ? 'h-[2px]' : 'h-px',
-      error
-        ? 'bg-md-sys-error'
-        : focused
-          ? 'bg-md-sys-primary'
-          : 'bg-md-sys-on-surface-variant',
+      color,
     ].join(' ');
   });
 
@@ -245,7 +261,7 @@ export class M3TextFieldComponent implements ControlValueAccessor {
     return [
       'flex items-center gap-1 mt-1 px-4',
       'm3-body-small',
-      this.hasError() ? 'text-md-sys-error' : 'text-md-sys-on-surface-variant',
+      this.hasError() ? 'text-md-sys-error font-medium' : 'text-md-sys-on-surface-variant',
     ].join(' ');
   });
 
@@ -284,3 +300,4 @@ export class M3TextFieldComponent implements ControlValueAccessor {
     this.cvaDisabled.set(isDisabled);
   }
 }
+

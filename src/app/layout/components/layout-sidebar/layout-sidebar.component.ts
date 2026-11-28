@@ -5,8 +5,12 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
 import { LayoutService, NavigationStyle, ThemeColor } from '../../../core/services/layout.service';
 import { ViewTransitionService } from '../../../core/services/view-transition.service';
-import { M3MenuComponent, M3MenuItemComponent } from '../../../shared/ui/m3-menu/m3-menu.component';
-import { M3DividerComponent } from '../../../shared/ui/m3-divider/m3-divider.component';
+import {
+  M3MenuComponent,
+  M3MenuItemComponent,
+  M3DividerComponent,
+  M3StateLayerDirective,
+} from '../../../shared/ui';
 
 export interface NavItem {
   readonly label: string;
@@ -25,6 +29,7 @@ export interface NavItem {
     M3MenuComponent,
     M3MenuItemComponent,
     M3DividerComponent,
+    M3StateLayerDirective,
   ],
   templateUrl: './layout-sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -169,43 +174,43 @@ export class LayoutSidebarComponent {
 
   getItemClass(isActive: boolean): string {
     const style = this.layoutService.navigationStyle();
-    const base = "group flex items-center transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) active:scale-95 cursor-pointer font-medium ";
+    const base = "group relative flex items-center transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) cursor-pointer font-medium select-none overflow-hidden ";
 
     let shapeAndLayout = "";
     let activeState = "";
-    let inactiveState = "text-md-sys-on-surface-variant hover:text-md-sys-on-surface hover:bg-md-sys-surface-container ";
+    let inactiveState = "text-md-sys-on-surface-variant hover:text-md-sys-on-surface ";
 
     switch (style) {
       case 'Tasks':
         shapeAndLayout = "justify-center h-12 rounded-2xl text-sm ";
         activeState = "bg-md-sys-primary text-md-sys-on-primary shadow-md w-16 ";
-        inactiveState = "w-12 hover:w-16 text-md-sys-on-surface-variant hover:text-md-sys-on-surface bg-md-sys-surface-container-low hover:bg-md-sys-surface-container-high shadow-sm ";
+        inactiveState += "w-12 hover:w-16 bg-md-sys-surface-container-low shadow-sm ";
         break;
       case 'Bonita':
         shapeAndLayout = "py-2.5 rounded-full w-fit text-sm justify-center ";
         activeState = "bg-md-sys-surface-container-highest text-md-sys-on-surface shadow-sm px-8 ";
-        inactiveState = "px-5 hover:px-8 text-md-sys-on-surface-variant hover:text-md-sys-on-surface bg-md-sys-surface-container-low hover:bg-md-sys-surface-container ";
+        inactiveState += "px-5 hover:px-8 bg-md-sys-surface-container-low ";
         break;
       case 'Guapa':
         shapeAndLayout = "gap-3 py-3 rounded-2xl w-full text-sm ";
-        activeState = "text-md-sys-primary font-bold px-6 ";
-        inactiveState = "px-4 hover:px-6 text-md-sys-on-surface-variant hover:text-md-sys-on-surface hover:bg-md-sys-surface-container-low ";
+        activeState = "text-md-sys-primary font-bold px-6 bg-md-sys-primary-container/30 ";
+        inactiveState += "px-4 hover:px-6 hover:bg-md-sys-surface-container-low ";
         break;
       case 'Melon':
         shapeAndLayout = "gap-3 py-3 rounded-xl w-full text-sm ";
         activeState = "bg-md-sys-surface-container-high text-md-sys-primary font-bold shadow-sm px-6 ";
-        inactiveState = "px-4 hover:px-6 text-md-sys-on-surface-variant hover:text-md-sys-on-surface hover:bg-md-sys-surface-container-low ";
+        inactiveState += "px-4 hover:px-6 hover:bg-md-sys-surface-container-low ";
         break;
       case 'Tunnel':
         shapeAndLayout = "gap-3 py-2 w-full justify-start text-base ";
         activeState = "text-md-sys-primary font-bold px-4 ";
-        inactiveState = "px-2 hover:px-4 text-md-sys-on-surface-variant hover:text-md-sys-on-surface ";
+        inactiveState += "px-2 hover:px-4 ";
         break;
       case 'Clásica':
       default:
-        shapeAndLayout = "gap-3 py-3 rounded-2xl w-full text-sm ";
-        activeState = "bg-md-sys-secondary-container text-md-sys-on-secondary-container px-6 ";
-        inactiveState = "px-4 hover:px-6 text-md-sys-on-surface-variant hover:text-md-sys-on-surface hover:bg-md-sys-surface-container-low ";
+        shapeAndLayout = "gap-3 h-14 rounded-full w-full text-sm ";
+        activeState = "bg-md-sys-secondary-container text-md-sys-on-secondary-container font-semibold px-6 ";
+        inactiveState += "px-4 hover:px-6 ";
         break;
     }
 

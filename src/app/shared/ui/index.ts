@@ -22,6 +22,7 @@ export * from './m3-button/m3-button.component';
 export * from './m3-icon-button/m3-icon-button.component';
 export * from './m3-fab/m3-fab.component';
 export * from './m3-segmented-button/m3-segmented-button.component';
+export * from './m3-button-group/m3-button-group.component';
 
 // Inputs & Selection
 export * from './m3-text-field/m3-text-field.component';
@@ -40,4 +41,8 @@ export * from './m3-circular-progress/m3-circular-progress.component';
 export * from './m3-badge/m3-badge.component';
 export * from './m3-snackbar/m3-snackbar.component';
 export * from './m3-tooltip/m3-tooltip.component';
+
+// Directives & Foundations
+export * from './m3-state-layer/m3-state-layer.directive';
+
 

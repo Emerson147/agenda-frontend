@@ -3,8 +3,14 @@ import {
   input,
   output,
   computed,
+  effect,
+  inject,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {
+  M3StateLayerDirective,
+  M3StateLayerColor,
+} from '../m3-state-layer/m3-state-layer.directive';
 
 export type M3IconButtonVariant =
   | 'standard'
@@ -27,12 +33,19 @@ export type M3IconButtonVariant =
  * - Corner: full
  * - Icon: 24dp
  * - Toggle: selected state changes color/fill
+ * - Physical layer: M3StateLayerDirective handles hover 8%, focus 12%, pressed 12% + ripple
  */
 @Component({
   selector: 'button[m3-icon-button], a[m3-icon-button]',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: M3StateLayerDirective,
+      inputs: ['disabled'],
+    },
+  ],
   template: `
-    <span class="material-symbols-rounded text-[24px] leading-none transition-all duration-150">
+    <span class="material-symbols-rounded text-[24px] leading-none transition-all duration-150 relative z-10" aria-hidden="true">
       <ng-content />
     </span>
   `,
@@ -46,6 +59,8 @@ export type M3IconButtonVariant =
   },
 })
 export class M3IconButtonComponent {
+  private readonly stateLayer = inject(M3StateLayerDirective, { host: true });
+
   /** Visual variant */
   variant = input<M3IconButtonVariant>('standard');
 
@@ -67,12 +82,35 @@ export class M3IconButtonComponent {
   /** Click event emitter */
   btnClick = output<MouseEvent>();
 
+  protected stateLayerColor = computed<M3StateLayerColor>(() => {
+    const isSelected = this.toggle() && this.selected();
+    switch (this.variant()) {
+      case 'standard':
+        return isSelected ? 'primary' : 'on-surface-variant';
+      case 'filled':
+        return isSelected ? 'on-primary' : 'primary';
+      case 'tonal':
+        return isSelected ? 'on-secondary' : 'on-surface-variant';
+      case 'outlined':
+        return isSelected ? 'on-primary' : 'on-surface-variant';
+      default:
+        return 'on-surface-variant';
+    }
+  });
+
+  constructor() {
+    effect(() => {
+      this.stateLayer.setColor(this.stateLayerColor());
+    });
+  }
+
   protected hostClasses = computed(() => {
     const base = [
       'inline-flex items-center justify-center',
       'w-10 h-10 rounded-md-sys-corner-full',
       'transition-all duration-200 ease-md-sys-standard',
       'cursor-pointer select-none outline-none',
+      'relative overflow-hidden',
       'focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-md-sys-primary/60',
       'disabled:pointer-events-none disabled:opacity-38',
     ].join(' ');
@@ -81,20 +119,20 @@ export class M3IconButtonComponent {
 
     const variantClasses: Record<M3IconButtonVariant, string> = {
       standard: isSelected
-        ? 'bg-transparent text-md-sys-primary hover:bg-md-sys-primary/8 active:bg-md-sys-primary/12'
-        : 'bg-transparent text-md-sys-on-surface-variant hover:bg-md-sys-on-surface-variant/8 active:bg-md-sys-on-surface-variant/12',
+        ? 'bg-transparent text-md-sys-primary'
+        : 'bg-transparent text-md-sys-on-surface-variant',
 
       filled: isSelected
-        ? 'bg-md-sys-primary text-md-sys-on-primary hover:brightness-95 active:brightness-90'
-        : 'bg-md-sys-surface-container-highest text-md-sys-primary hover:brightness-95 active:brightness-90',
+        ? 'bg-md-sys-primary text-md-sys-on-primary'
+        : 'bg-md-sys-surface-container-highest text-md-sys-primary',
 
       tonal: isSelected
-        ? 'bg-md-sys-secondary-container text-md-sys-on-secondary-container hover:brightness-95 active:brightness-90'
-        : 'bg-md-sys-surface-container-highest text-md-sys-on-surface-variant hover:brightness-95 active:brightness-90',
+        ? 'bg-md-sys-secondary-container text-md-sys-on-secondary-container'
+        : 'bg-md-sys-surface-container-highest text-md-sys-on-surface-variant',
 
       outlined: isSelected
-        ? 'bg-md-sys-inverse-surface text-md-sys-inverse-on-surface border border-md-sys-inverse-surface hover:brightness-95 active:brightness-90'
-        : 'bg-transparent text-md-sys-on-surface-variant border border-md-sys-outline hover:bg-md-sys-on-surface-variant/8 active:bg-md-sys-on-surface-variant/12',
+        ? 'bg-md-sys-inverse-surface text-md-sys-inverse-on-surface border border-md-sys-inverse-surface'
+        : 'bg-transparent text-md-sys-on-surface-variant border border-md-sys-outline',
     };
 
     return `${base} ${variantClasses[this.variant()]}`.trim();
@@ -112,3 +150,4 @@ export class M3IconButtonComponent {
     this.btnClick.emit(event as MouseEvent);
   }
 }
+

@@ -4,13 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
 import {
+  M3ButtonGroupComponent,
   M3ButtonComponent,
   M3SegmentedButtonComponent,
   M3SegmentedButtonSegmentComponent,
   M3IconButtonComponent,
   M3CheckboxComponent,
   M3ChipComponent,
-  M3LinearProgressComponent
+  M3LinearProgressComponent,
+  M3ButtonGroupItemComponent
 } from '../../../../shared/ui';
 
 export interface SubTask {
@@ -44,6 +46,8 @@ export interface TimeBlock {
 
 export type FilterCategory = 'all' | 'deep-work' | 'quick' | 'completed';
 
+export type CicloPeriodo = 'semana' | 'lunar' | 'estacion' | 'anual';
+
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
@@ -57,12 +61,15 @@ export type FilterCategory = 'all' | 'deep-work' | 'quick' | 'completed';
     M3SegmentedButtonComponent,
     M3SegmentedButtonSegmentComponent,
     M3IconButtonComponent,
-    M3CheckboxComponent
-  ],
+    M3CheckboxComponent,
+    M3ButtonGroupComponent,
+    M3ButtonGroupItemComponent
+],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.css'
 })
 export class DashboardPageComponent {
+
   private tareaService = inject(TareaEnfoqueService);
   private router = inject(Router);
 
@@ -76,6 +83,51 @@ export class DashboardPageComponent {
   newTaskTitle = signal<string>('');
   newTaskPomodoros = signal<number>(2);
   newTaskTag = signal<string>('deep-work');
+
+  selectedCiclo = signal<CicloPeriodo>('semana');
+
+  // Temporal & Circadian Intelligence
+  currentDate = signal<Date>(new Date());
+
+  circadianGreeting = computed<{ greeting: string; phrase: string; icon: string; phase: string }>(() => {
+    const hour = this.currentDate().getHours();
+    if (hour >= 5 && hour < 12) {
+      return {
+        greeting: 'Buenos días',
+        phrase: 'Mente clara y presente. Momento propicio para sumergirte en tu trabajo de mayor profundidad.',
+        icon: 'wb_sunny',
+        phase: 'Fase Matutina • Enfoque Profundo'
+      };
+    } else if (hour >= 12 && hour < 18) {
+      return {
+        greeting: 'Buenas tardes',
+        phrase: 'Mantén la cadencia y el ritmo pausado. Protege tu atención de la sobreestimulación.',
+        icon: 'light_mode',
+        phase: 'Fase Diurna • Flujo Continuo'
+      };
+    } else if (hour >= 18 && hour < 22) {
+      return {
+        greeting: 'Ocaso sereno',
+        phrase: 'Cierra ciclos pendientes. La pausa y el recogimiento nutren el trabajo de mañana.',
+        icon: 'wb_twilight',
+        phase: 'Fase de Ocaso • Transición Consciente'
+      };
+    } else {
+      return {
+        greeting: 'Noche contemplativa',
+        phrase: 'El santuario reposa. Despeja la mente y abraza la serenidad del descanso.',
+        icon: 'bedtime',
+        phase: 'Fase Nocturna • Reposo y Regeneración'
+      };
+    }
+  });
+
+  formattedDate = computed<string>(() => {
+    const d = this.currentDate();
+    const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+    const raw = d.toLocaleDateString('es-ES', options);
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  });
 
   // Primary active task for Quick Launch Bento Card
   primaryActiveTask = computed<DashboardTask | undefined>(() => this.tasks().find(t => !t.completed) || this.tasks()[0]);

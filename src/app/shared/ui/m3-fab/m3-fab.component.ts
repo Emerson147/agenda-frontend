@@ -3,8 +3,14 @@ import {
   input,
   output,
   computed,
+  effect,
+  inject,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import {
+  M3StateLayerDirective,
+  M3StateLayerColor,
+} from '../m3-state-layer/m3-state-layer.directive';
 
 export type M3FabSize = 'small' | 'medium' | 'large';
 export type M3FabColor = 'primary' | 'secondary' | 'tertiary' | 'surface';
@@ -24,19 +30,32 @@ export type M3FabColor = 'primary' | 'secondary' | 'tertiary' | 'surface';
  * - 'tertiary':  tertiary-container bg
  * - 'surface':   surface-container-high bg (lowest contrast)
  *
+ * Elevations:
+ * - Resting: Elevation 3
+ * - Hover: Elevation 4
+ * - Focused: Elevation 3
+ * - Pressed: Elevation 3
+ *
  * Extended FAB: set [label] to show text + icon side by side.
  */
 @Component({
   selector: 'button[m3-fab], a[m3-fab]',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: M3StateLayerDirective,
+      inputs: ['disabled'],
+    },
+  ],
   template: `
     <span
-      class="material-symbols-rounded leading-none shrink-0 transition-transform duration-200"
-      [class]="iconSizeClass()">
+      class="material-symbols-rounded leading-none shrink-0 transition-transform duration-200 relative z-10"
+      [class]="iconSizeClass()"
+      aria-hidden="true">
       <ng-content />
     </span>
     @if (label()) {
-      <span class="m3-label-large whitespace-nowrap">{{ label() }}</span>
+      <span class="m3-label-large whitespace-nowrap relative z-10">{{ label() }}</span>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +68,8 @@ export type M3FabColor = 'primary' | 'secondary' | 'tertiary' | 'surface';
   },
 })
 export class M3FabComponent {
+  private readonly stateLayer = inject(M3StateLayerDirective, { host: true });
+
   /** FAB size */
   size = input<M3FabSize>('medium');
 
@@ -79,6 +100,18 @@ export class M3FabComponent {
     return sizes[this.size()];
   });
 
+  constructor() {
+    effect(() => {
+      const colorMap: Record<M3FabColor, M3StateLayerColor> = {
+        primary: 'on-primary',
+        secondary: 'on-secondary',
+        tertiary: 'primary',
+        surface: 'primary',
+      };
+      this.stateLayer.setColor(colorMap[this.color()] || 'on-primary');
+    });
+  }
+
   protected hostClasses = computed(() => {
     const isExtended = !!this.label();
 
@@ -93,22 +126,18 @@ export class M3FabComponent {
 
     // Color roles per spec
     const colorClasses: Record<M3FabColor, string> = {
-      primary:
-        'bg-md-sys-primary-container text-md-sys-on-primary-container hover:shadow-md-sys-elevation-2 active:shadow-md-sys-elevation-1',
-      secondary:
-        'bg-md-sys-secondary-container text-md-sys-on-secondary-container hover:shadow-md-sys-elevation-2 active:shadow-md-sys-elevation-1',
-      tertiary:
-        'bg-md-sys-tertiary-container text-md-sys-on-tertiary-container hover:shadow-md-sys-elevation-2 active:shadow-md-sys-elevation-1',
-      surface:
-        'bg-md-sys-surface-container-high text-md-sys-primary hover:shadow-md-sys-elevation-2 active:shadow-md-sys-elevation-1',
+      primary: 'bg-md-sys-primary-container text-md-sys-on-primary-container',
+      secondary: 'bg-md-sys-secondary-container text-md-sys-on-secondary-container',
+      tertiary: 'bg-md-sys-tertiary-container text-md-sys-on-tertiary-container',
+      surface: 'bg-md-sys-surface-container-high text-md-sys-primary',
     };
 
     const base = [
       'inline-flex items-center justify-center gap-3',
-      'shadow-md-sys-elevation-3',
+      'shadow-md-sys-elevation-3 hover:shadow-md-sys-elevation-4 active:shadow-md-sys-elevation-3',
       'transition-all duration-200 ease-md-sys-emphasized',
       'cursor-pointer select-none outline-none',
-      'hover:brightness-95 active:brightness-90',
+      'relative overflow-hidden',
       'focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-md-sys-primary/60',
       'disabled:pointer-events-none disabled:opacity-38',
     ].join(' ');
@@ -125,4 +154,5 @@ export class M3FabComponent {
     this.fabClick.emit(event as MouseEvent);
   }
 }
+
 
