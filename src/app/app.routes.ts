@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { FocusSanctuaryPage } from './features/tarea-enfoque/focus-sanctuary.page';
 import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -17,7 +16,7 @@ export const routes: Routes = [
       },
       {
         path: 'sanctuary',
-        component: FocusSanctuaryPage
+        loadComponent: () => import('./features/tarea-enfoque/focus-sanctuary.page').then(m => m.FocusSanctuaryPage)
       }
     ]
   },

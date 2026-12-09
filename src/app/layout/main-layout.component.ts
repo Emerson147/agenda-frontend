@@ -1,10 +1,9 @@
-import { Component, signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterModule, Router } from '@angular/router';
-import { AuthService } from '../core/services/auth.service';
-import { TareaEnfoqueService } from '../core/services/tarea-enfoque.service';
+import { RouterOutlet, RouterModule } from '@angular/router';
 import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sidebar.component';
 import { LayoutService } from '../core/services/layout.service';
+import { StageOverlayService } from '../core/dialog/stage-overlay.service';
 import {
   M3DialogComponent,
   M3ButtonComponent,
@@ -24,6 +23,7 @@ import {
     M3SwitchComponent,
   ],
   templateUrl: './main-layout.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
       :host {
@@ -53,35 +53,12 @@ import {
   ]
 })
 export class MainLayoutComponent {
-  private authService = inject(AuthService);
-  private router = inject(Router);
-  public tareaService = inject(TareaEnfoqueService);
   public layoutService = inject(LayoutService);
+  public readonly stageOverlay = inject(StageOverlayService);
 
   isSettingsOpen = signal<boolean>(false);
-  isDarkMode = signal<boolean>(typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
 
-  logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
-  }
-
-  toggleSettings() {
+  toggleSettings(): void {
     this.isSettingsOpen.update(v => !v);
-  }
-
-  toggleDarkMode() {
-    if (typeof document === 'undefined') return;
-
-    const performToggle = () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      this.isDarkMode.set(isDark);
-    };
-
-    if ('startViewTransition' in document) {
-      (document as any).startViewTransition(performToggle);
-    } else {
-      performToggle();
-    }
   }
 }

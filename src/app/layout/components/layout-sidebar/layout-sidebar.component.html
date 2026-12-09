@@ -3,46 +3,41 @@
 <div class="fixed inset-0 z-40 bg-black/10 backdrop-blur-[0.5px]" (click)="closeOptionsMenu()" aria-hidden="true"></div>
 }
 
-@if (layoutService.navigationStyle() === 'Dock') {
+@if (layoutService.effectiveNavigationStyle() === 'Dock') {
 <!-- Dock Wrapper -->
-<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 w-max">
+<div class="fixed bottom-6 start-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 z-50 flex items-center gap-3 w-max max-w-[calc(100vw-2rem)]">
 
     <!-- Dock Navigation -->
     <nav aria-label="Floating Navigation Dock"
-        class="flex items-center p-2 gap-1 bg-md-sys-surface rounded-full shadow-md-sys-elevation-3 select-none border border-md-sys-outline/20">
+        class="flex items-center p-2 gap-1 bg-surface rounded-full shadow-m3-level3 select-none border border-outline-sub overflow-x-auto scrollbar-none">
 
         @for (item of navItems; track item.label) {
         @if (item.path) {
         <a [routerLink]="item.path" routerLinkActive="active-dock-item"
             [routerLinkActiveOptions]="{ exact: !!item.exact }" #rla="routerLinkActive"
-            m3StateLayer
-            [color]="rla.isActive ? 'on-primary' : 'on-surface'"
-            class="group relative flex items-center justify-center h-12 transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) cursor-pointer rounded-full overflow-hidden"
-            [ngClass]="getDockItemClass(rla.isActive)" [title]="item.label">
+            class="group state-layer focus-ring-m3 relative flex items-center justify-center h-12 shrink-0 transition-[width,background-color,color] m3-transition-emphasized cursor-pointer rounded-full overflow-hidden"
+            [ngClass]="getDockItemClass(rla.isActive)" [title]="item.label" [attr.aria-label]="item.label">
             <span
-                class="material-symbols-rounded text-[22px] transition-transform duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) z-10 pointer-events-none"
-                [class.icon-filled]="rla.isActive">
+                class="material-symbols-rounded text-[22px] transition-transform m3-transition-emphasized z-10 pointer-events-none"
+                [class.icon-filled]="rla.isActive" aria-hidden="true">
                 {{ item.icon }}
             </span>
 
             <!-- Badge si el pomodoro está activo -->
             @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-            <span class="absolute top-2 right-2 flex h-2 w-2 z-10 pointer-events-none">
-                <span
-                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span class="absolute top-2 end-2 flex h-2 w-2 z-10 pointer-events-none">
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
             </span>
             }
         </a>
         } @else {
         <!-- Item de acción / botón futuro -->
         <button type="button"
-            m3StateLayer
-            color="on-surface"
-            class="group relative flex items-center justify-center h-12 w-12 hover:w-16 rounded-full text-md-sys-on-surface-variant hover:text-md-sys-on-surface hover:bg-md-sys-surface-container-highest transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) cursor-pointer overflow-hidden"
-            [title]="item.label">
+            class="group state-layer focus-ring-m3 relative flex items-center justify-center h-12 w-12 shrink-0 sm:hover:w-16 rounded-full text-muted hover:text-main hover:bg-surface-highest transition-[width,background-color,color] m3-transition-emphasized cursor-pointer overflow-hidden"
+            [title]="item.label" [attr.aria-label]="item.label">
             <span
-                class="material-symbols-rounded text-[22px] transition-transform duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) z-10 pointer-events-none">
+                class="material-symbols-rounded text-[22px] transition-transform m3-transition-emphasized z-10 pointer-events-none"
+                aria-hidden="true">
                 {{ item.icon }}
             </span>
         </button>
@@ -54,24 +49,22 @@
     <!-- Separate Options FAB Slot (Preserves dock footprint) -->
     <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
         @if (!isOptionsOpen()) {
-        <button type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()" aria-label="Opciones"
-            m3StateLayer
-            color="on-primary"
-            class="relative flex items-center justify-center w-14 h-14 rounded-2xl shadow-md-sys-elevation-2 hover:shadow-md-sys-elevation-3 transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) cursor-pointer focus:outline-none bg-md-sys-primary text-md-sys-on-primary overflow-hidden"
+        <button #optionsTrigger type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()" aria-label="Opciones"
+            class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-2xl shadow-m3-level2 hover:shadow-m3-level3 transition-[box-shadow,background-color,border-radius,transform] m3-transition-emphasized cursor-pointer bg-primary text-on-primary overflow-hidden"
             style="view-transition-name: options-container;" title="Opciones">
-            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none">apps</span>
+            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">apps</span>
         </button>
         }
 
         <!-- Options Popover -->
         @if (isOptionsOpen() && !isAppearanceOpen()) {
-        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 right-0' }"></ng-container>
+        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 end-0' }"></ng-container>
         }
 
         <!-- Appearance Sub-Popover -->
         @if (isOptionsOpen() && isAppearanceOpen()) {
         <ng-container
-            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 right-0' }"></ng-container>
+            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 end-0' }"></ng-container>
         }
     </div>
 </div>
@@ -79,11 +72,12 @@
 <aside [class]="sidebarContainerClass">
     <!-- Header / Logo -->
     <div [class]="headerClass">
-        <span class="text-xl font-bold text-md-sys-on-surface flex items-center justify-center gap-2">
+        <span class="text-xl font-bold text-main flex items-center justify-center gap-2">
             <span
-                class="material-symbols-rounded text-2xl text-md-sys-primary transition-transform hover:rotate-12 duration-(--duration-md-sys-medium-1)">auto_awesome</span>
+                class="material-symbols-rounded text-2xl text-primary transition-transform hover:rotate-12 m3-transition-emphasized"
+                aria-hidden="true">auto_awesome</span>
             @if (showLabels) {
-            <span class="whitespace-nowrap transition-opacity duration-(--duration-md-sys-medium-1)">Pomodoro App</span>
+            <span class="whitespace-nowrap transition-opacity m3-transition-emphasized">Pomodoro App</span>
             }
         </span>
     </div>
@@ -96,14 +90,12 @@
         @if (item.path) {
         <a [routerLink]="item.path" routerLinkActive="active-sidebar-item"
             [routerLinkActiveOptions]="{ exact: !!item.exact }" #rla="routerLinkActive"
-            m3StateLayer
-            color="on-surface"
             [class]="getItemClass(rla.isActive)" [class.active-item-custom]="rla.isActive">
 
             @if (!hideIcons) {
             <span
-                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform duration-(--duration-md-sys-medium-1) z-10 pointer-events-none"
-                [class.icon-filled]="rla.isActive">
+                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized z-10 pointer-events-none"
+                [class.icon-filled]="rla.isActive" aria-hidden="true">
                 {{ item.icon }}
             </span>
             }
@@ -114,22 +106,19 @@
 
             <!-- Badge del Pomodoro activo -->
             @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-            <span class="absolute flex h-2 w-2 z-10 pointer-events-none" [ngClass]="showLabels ? 'top-4 right-4' : 'top-2 right-2'">
-                <span
-                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span class="absolute flex h-2 w-2 z-10 pointer-events-none" [ngClass]="showLabels ? 'top-4 end-4' : 'top-2 end-2'">
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
             </span>
             }
         </a>
         } @else {
         <!-- Si no tiene ruta: botón interactivo -->
         <button type="button"
-            m3StateLayer
-            color="on-surface"
             [class]="getItemClass(false)">
             @if (!hideIcons) {
             <span
-                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform duration-(--duration-md-sys-medium-1) z-10 pointer-events-none">
+                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized z-10 pointer-events-none"
+                aria-hidden="true">
                 {{ item.icon }}
             </span>
             }
@@ -150,34 +139,34 @@
     <div [class]="footerClass">
         <div class="relative w-full flex items-center min-h-12">
             @if (!isOptionsOpen()) {
-            <button type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()"
+            <button #optionsTrigger type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()"
                 aria-label="Opciones"
-                m3StateLayer
-                color="on-surface"
                 [class]="getItemClass(false)" style="view-transition-name: options-container;">
                 <div class="flex items-center gap-3 z-10 pointer-events-none">
                     @if (!hideIcons) {
                     <span
-                        class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform duration-(--duration-md-sys-medium-1)">category</span>
+                        class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized"
+                        aria-hidden="true">category</span>
                     }
                     @if (showLabels) { <span class="vt-title-options inline-block">Opciones</span> }
                 </div>
                 @if (showLabels) {
                 <span
-                    class="material-symbols-rounded text-sm transition-transform duration-(--duration-md-sys-medium-1) z-10 pointer-events-none">expand_more</span>
+                    class="material-symbols-rounded text-sm transition-transform m3-transition-emphasized z-10 pointer-events-none"
+                    aria-hidden="true">expand_more</span>
                 }
             </button>
             }
 
             <!-- Options Popover -->
             @if (isOptionsOpen() && !isAppearanceOpen()) {
-            <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 left-0' }"></ng-container>
+            <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 start-0' }"></ng-container>
             }
 
             <!-- Appearance Sub-Popover -->
             @if (isOptionsOpen() && isAppearanceOpen()) {
             <ng-container
-                *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 left-0' }"></ng-container>
+                *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 start-0' }"></ng-container>
             }
         </div>
     </div>
@@ -188,13 +177,11 @@
 <ng-template #optionsMenu let-positionClass="positionClass">
     <m3-menu [class]="'absolute w-56 z-50 ' + positionClass"
         style="view-transition-name: options-container;">
-        <div class="px-3.5 py-2.5 mb-1 flex items-center justify-between border-b border-md-sys-outline/10">
-            <span [class.vt-title-options]="!isDock" class="text-xs font-bold text-md-sys-on-surface-variant uppercase tracking-wider inline-block">Opciones</span>
-            <button type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
-                m3StateLayer
-                color="on-surface-variant"
-                class="relative w-8 h-8 flex items-center justify-center rounded-full text-md-sys-on-surface-variant hover:text-md-sys-on-surface transition-colors cursor-pointer overflow-hidden">
-                <span class="material-symbols-rounded text-lg z-10 pointer-events-none">close</span>
+        <div class="px-3.5 py-2.5 mb-1 flex items-center justify-between border-b border-outline-sub">
+            <span [class.vt-title-options]="!isDock" class="text-xs font-bold text-muted uppercase tracking-wider inline-block">Opciones</span>
+            <button #optionsCloseBtn type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
+                class="state-layer focus-ring-m3 touch-target-48 relative w-8 h-8 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
+                <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
             </button>
         </div>
 
@@ -213,75 +200,77 @@
 
 <!-- MOLDE REUTILIZABLE DE APARIENCIA -->
 <ng-template #appearancePopover let-positionClass="positionClass">
-    <div class="absolute w-88 bg-md-sys-surface-container-high rounded-md-sys-corner-2xl p-5 shadow-md-sys-elevation-3 border border-md-sys-outline/20 flex flex-col gap-6 z-50 overflow-hidden"
+    <div class="absolute w-88 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto m3-scrollbar bg-surface-high rounded-m3-xl-inc p-5 shadow-m3-level3 border border-outline-sub flex flex-col gap-6 z-50"
         style="view-transition-name: options-container;" [ngClass]="positionClass">
 
         <!-- 1. Header con botón volver y cerrar -->
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <button (click)="closeAppearance()" aria-label="Volver a opciones"
-                    m3StateLayer
-                    color="on-surface-variant"
-                    class="relative w-10 h-10 flex items-center justify-center rounded-full text-md-sys-on-surface-variant transition-colors cursor-pointer overflow-hidden">
-                    <span class="material-symbols-rounded text-[22px] z-10 pointer-events-none">arrow_back</span>
+                <button #appearanceBackBtn type="button" (click)="closeAppearance()" aria-label="Volver a opciones"
+                    class="state-layer focus-ring-m3 touch-target-48 relative w-10 h-10 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
+                    <span class="material-symbols-rounded text-[22px] z-10 pointer-events-none" aria-hidden="true">arrow_back</span>
                 </button>
-                <span class="vt-title-appearance text-lg font-bold text-md-sys-on-surface flex items-center gap-2">
+                <span class="vt-title-appearance text-lg font-bold text-main flex items-center gap-2">
                     Apariencia
                 </span>
             </div>
 
             <button type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
-                m3StateLayer
-                color="on-surface-variant"
-                class="relative w-8 h-8 flex items-center justify-center rounded-full text-md-sys-on-surface-variant hover:text-md-sys-on-surface transition-colors cursor-pointer overflow-hidden">
-                <span class="material-symbols-rounded text-xl z-10 pointer-events-none">close</span>
+                class="state-layer focus-ring-m3 touch-target-48 relative w-8 h-8 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
+                <span class="material-symbols-rounded text-xl z-10 pointer-events-none" aria-hidden="true">close</span>
             </button>
         </div>
 
         <!-- 2. Tema (Modo Oscuro con Sliding Pill) -->
-        <div class="relative flex p-1 bg-md-sys-surface-container-highest rounded-2xl h-12 select-none">
-            <div class="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-md-sys-surface rounded-xl shadow-sm transition-transform duration-300 ease-(--ease-md-sys-emphasized)"
+        <div class="relative flex p-1 bg-surface-highest rounded-2xl h-12 select-none">
+            <div class="absolute start-1 top-1 bottom-1 w-[calc(50%-4px)] bg-surface rounded-xl shadow-m3-level1 transition-transform m3-transition-emphasized"
                 [class.translate-x-0]="!layoutService.isDarkMode()"
-                [class.translate-x-[calc(100%+8px)]]="layoutService.isDarkMode()">
+                [class.ltr:translate-x-[calc(100%+8px)]]="layoutService.isDarkMode()"
+                [class.rtl:-translate-x-[calc(100%+8px)]]="layoutService.isDarkMode()">
             </div>
 
-            <button type="button" (click)="layoutService.setDarkMode(false)" aria-label="Modo claro"
-                class="relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer"
-                [class.text-md-sys-on-surface]="!layoutService.isDarkMode()"
-                [class.text-md-sys-on-surface-variant]="layoutService.isDarkMode()">
-                <span class="material-symbols-rounded text-[20px] transition-transform duration-300"
-                    [class.rotate-90]="layoutService.isDarkMode()" [class.icon-filled]="!layoutService.isDarkMode()">
+            <button type="button" (click)="layoutService.setDarkMode(false, $event)" [attr.aria-pressed]="!layoutService.isDarkMode()" aria-label="Modo claro"
+                class="focus-ring-m3 relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors m3-transition-fast cursor-pointer"
+                [class.text-main]="!layoutService.isDarkMode()"
+                [class.text-muted]="layoutService.isDarkMode()">
+                <span class="material-symbols-rounded text-[20px] transition-transform m3-transition-emphasized"
+                    [class.rotate-90]="layoutService.isDarkMode()" [class.icon-filled]="!layoutService.isDarkMode()"
+                    aria-hidden="true">
                     light_mode
                 </span>
                 Claro
             </button>
 
-            <button type="button" (click)="layoutService.setDarkMode(true)" aria-label="Modo oscuro"
-                class="relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer"
-                [class.text-md-sys-on-surface]="layoutService.isDarkMode()"
-                [class.text-md-sys-on-surface-variant]="!layoutService.isDarkMode()">
-                <span class="material-symbols-rounded text-[20px] transition-transform duration-300"
-                    [class.-rotate-12]="!layoutService.isDarkMode()" [class.icon-filled]="layoutService.isDarkMode()">
+            <button type="button" (click)="layoutService.setDarkMode(true, $event)" [attr.aria-pressed]="layoutService.isDarkMode()" aria-label="Modo oscuro"
+                class="focus-ring-m3 relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors m3-transition-fast cursor-pointer"
+                [class.text-main]="layoutService.isDarkMode()"
+                [class.text-muted]="!layoutService.isDarkMode()">
+                <span class="material-symbols-rounded text-[20px] transition-transform m3-transition-emphasized"
+                    [class.-rotate-12]="!layoutService.isDarkMode()" [class.icon-filled]="layoutService.isDarkMode()"
+                    aria-hidden="true">
                     dark_mode
                 </span>
                 Oscuro
             </button>
         </div>
 
-        <!-- 3. Acento (Colores) -->
+        <!-- 3. Acento (Semillas OKLCH Zen) -->
         <div class="flex flex-col gap-3">
-            <span class="text-xs font-bold text-md-sys-on-surface-variant uppercase tracking-wider ml-1">Acento</span>
+            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Semilla OKLCH</span>
             <div class="grid grid-cols-5 gap-3">
                 @for (color of colors; track color.id) {
-                <button (click)="layoutService.setThemeColor(color.id)"
-                    [attr.aria-label]="'Color de acento ' + color.id"
-                    class="relative w-11 h-11 transition-all duration-(--duration-md-sys-medium-1) hover:scale-110 hover:rounded-2xl focus:outline-none flex items-center justify-center shadow-sm mx-auto cursor-pointer"
+                <button type="button" (click)="layoutService.setThemeColor(color.id)"
+                    [attr.aria-label]="'Semilla ' + color.label"
+                    [attr.aria-pressed]="layoutService.themeColor() === color.id"
+                    [title]="color.label"
+                    class="focus-ring-m3 touch-target-48 relative w-11 h-11 transition-[transform,border-radius] m3-transition-emphasized hover:scale-110 hover:rounded-2xl flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer border border-outline-sub"
                     [class.rounded-[50%]]="layoutService.themeColor() !== color.id"
                     [class.rounded-2xl]="layoutService.themeColor() === color.id"
-                    [class.scale-110]="layoutService.themeColor() === color.id" [style.background]="color.bg">
+                    [class.scale-110]="layoutService.themeColor() === color.id" [style.background]="color.previewBg">
                     @if (layoutService.themeColor() === color.id) {
                     <span
-                        class="material-symbols-rounded text-white text-[22px] drop-shadow-md animate-in zoom-in duration-(--duration-md-sys-medium-1)">check</span>
+                        class="material-symbols-rounded text-white text-[22px] drop-shadow-md m3-anim-spring-pop"
+                        aria-hidden="true">check</span>
                     }
                 </button>
                 }
@@ -290,24 +279,68 @@
 
         <!-- 4. Navegación (Estilos de Sidebar) -->
         <div class="flex flex-col gap-3">
-            <span
-                class="text-xs font-bold text-md-sys-on-surface-variant uppercase tracking-wider ml-1">Navegación</span>
+            <div class="flex items-center justify-between gap-2 ms-1">
+                <span class="text-xs font-bold text-muted uppercase tracking-wider">Navegación</span>
+                @if (adaptiveLayout.isCompact()) {
+                <span class="text-[11px] font-medium text-tertiary">Dock activo (&lt;600dp)</span>
+                }
+            </div>
             <div class="grid grid-cols-3 gap-2">
                 @for (style of navStyles; track style) {
-                <button (click)="layoutService.setNavigationStyle(style)"
+                <button type="button" (click)="layoutService.setNavigationStyle(style)"
                     [attr.aria-pressed]="layoutService.navigationStyle() === style"
-                    m3StateLayer
-                    color="primary"
-                    class="relative flex items-center justify-center py-3 px-2 hover:px-4 text-sm font-medium rounded-2xl transition-all duration-(--duration-md-sys-medium-1) ease-(--ease-md-sys-emphasized) border-2 cursor-pointer overflow-hidden"
+                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-3 px-2 hover:px-4 text-sm font-medium rounded-2xl transition-[padding,background-color,color,border-color] m3-transition-emphasized border-2 cursor-pointer overflow-hidden"
                     [class.col-span-3]="style === 'Tunnel'"
-                    [class.border-md-sys-primary]="layoutService.navigationStyle() === style"
-                    [class.bg-md-sys-primary-container]="layoutService.navigationStyle() === style"
-                    [class.text-md-sys-on-primary-container]="layoutService.navigationStyle() === style"
+                    [class.border-primary]="layoutService.navigationStyle() === style"
+                    [class.bg-primary-box]="layoutService.navigationStyle() === style"
+                    [class.text-on-primary-box]="layoutService.navigationStyle() === style"
                     [class.border-transparent]="layoutService.navigationStyle() !== style"
-                    [class.bg-md-sys-surface-container-highest]="layoutService.navigationStyle() !== style"
-                    [class.text-md-sys-on-surface-variant]="layoutService.navigationStyle() !== style"
-                    [class.hover:bg-md-sys-surface-container-high]="layoutService.navigationStyle() !== style">
+                    [class.bg-surface-highest]="layoutService.navigationStyle() !== style"
+                    [class.text-muted]="layoutService.navigationStyle() !== style"
+                    [class.hover:bg-surface-high]="layoutService.navigationStyle() !== style">
                     <span class="z-10 pointer-events-none">{{ style }}</span>
+                </button>
+                }
+            </div>
+        </div>
+
+        <!-- 5. Contraste -->
+        <div class="flex flex-col gap-3">
+            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Contraste</span>
+            <div class="grid grid-cols-3 gap-2">
+                @for (option of contrastOptions; track option.id) {
+                <button type="button" (click)="layoutService.setContrastLevel(option.id)"
+                    [attr.aria-pressed]="layoutService.contrastLevel() === option.id"
+                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-2.5 px-2 text-sm font-medium rounded-2xl transition-[background-color,color,border-color] m3-transition-fast border-2 cursor-pointer overflow-hidden"
+                    [class.border-primary]="layoutService.contrastLevel() === option.id"
+                    [class.bg-primary-box]="layoutService.contrastLevel() === option.id"
+                    [class.text-on-primary-box]="layoutService.contrastLevel() === option.id"
+                    [class.border-transparent]="layoutService.contrastLevel() !== option.id"
+                    [class.bg-surface-highest]="layoutService.contrastLevel() !== option.id"
+                    [class.text-muted]="layoutService.contrastLevel() !== option.id"
+                    [class.hover:bg-surface-high]="layoutService.contrastLevel() !== option.id">
+                    <span class="z-10 pointer-events-none">{{ option.label }}</span>
+                </button>
+                }
+            </div>
+        </div>
+
+        <!-- 6. Movimiento -->
+        <div class="flex flex-col gap-3">
+            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Movimiento</span>
+            <div class="grid grid-cols-2 gap-2">
+                @for (option of motionOptions; track option.id) {
+                <button type="button" (click)="layoutService.setMotionScheme(option.id)"
+                    [attr.aria-pressed]="layoutService.motionScheme() === option.id"
+                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-2.5 px-2 text-sm font-medium rounded-2xl transition-[background-color,color,border-color] m3-transition-fast border-2 cursor-pointer overflow-hidden"
+                    [class.border-primary]="layoutService.motionScheme() === option.id"
+                    [class.bg-primary-box]="layoutService.motionScheme() === option.id"
+                    [class.text-on-primary-box]="layoutService.motionScheme() === option.id"
+                    [class.border-transparent]="layoutService.motionScheme() !== option.id"
+                    [class.bg-surface-highest]="layoutService.motionScheme() !== option.id"
+                    [class.text-muted]="layoutService.motionScheme() !== option.id"
+                    [class.hover:bg-surface-high]="layoutService.motionScheme() !== option.id">
+                    <span class="z-10 pointer-events-none">{{ option.label }}</span>
                 </button>
                 }
             </div>

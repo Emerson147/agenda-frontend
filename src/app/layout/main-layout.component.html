@@ -1,87 +1,94 @@
-  <div class="h-dvh overflow-hidden w-full font-sans text-md-sys-on-surface selection:bg-md-sys-primary/20 relative flex flex-col transition-colors duration-500"
-      [class.bg-md-sys-surface-container-low]="layoutService.navigationStyle() === 'Guapa'"
-      [class.bg-md-sys-surface]="layoutService.navigationStyle() !== 'Guapa'">
+  <div class="h-dvh overflow-hidden w-full font-sans text-main selection:bg-primary/20 relative flex flex-col transition-colors duration-500"
+      [class.bg-surface-low]="layoutService.effectiveNavigationStyle() === 'Guapa'"
+      [class.bg-surface]="layoutService.effectiveNavigationStyle() !== 'Guapa'">
        
-      <!-- MAIN ROUTER CONTENT (Dynamic padding based on navigation style) -->
-      <main class="flex-1 w-full h-dvh relative transition-all duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] flex flex-col"
-            [class.pl-64]="layoutService.navigationStyle() !== 'Dock' && layoutService.navigationStyle() !== 'Tasks' && layoutService.navigationStyle() !== 'Guapa'"
-            [class.pl-24]="layoutService.navigationStyle() === 'Tasks'"
-            [ngClass]="layoutService.navigationStyle() === 'Guapa' ? 'pl-70 pr-6 py-6' : ''">
-        
-        <div class="flex-1 w-full h-full relative transition-all duration-500"
-             [ngClass]="layoutService.navigationStyle() === 'Guapa' ? 'bg-md-sys-surface rounded-[2.5rem] shadow-sm overflow-hidden' : ''">
-          <div class="w-full h-full overflow-y-auto"
-               [class.scrollbar-thin]="layoutService.navigationStyle() !== 'Guapa'"
-               [class.scrollbar-none]="layoutService.navigationStyle() === 'Guapa'">
-            <router-outlet></router-outlet>
+      <!-- STAGE SHELL (Recesses behind Top Layer modals without ancestor blur) -->
+      <div id="app-stage"
+           class="flex-1 flex flex-col min-h-0 relative"
+           [class.stage-recessed]="isSettingsOpen() || stageOverlay.isOverlayOpen()"
+           [class.stage-normal]="!(isSettingsOpen() || stageOverlay.isOverlayOpen())">
+
+        <!-- MAIN ROUTER CONTENT (Dynamic padding based on effective M3 navigation style) -->
+        <main class="flex-1 w-full h-dvh relative transition-[padding] duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] flex flex-col"
+              [class.ps-64]="layoutService.effectiveNavigationStyle() !== 'Dock' && layoutService.effectiveNavigationStyle() !== 'Tasks' && layoutService.effectiveNavigationStyle() !== 'Guapa'"
+              [class.ps-24]="layoutService.effectiveNavigationStyle() === 'Tasks'"
+              [ngClass]="layoutService.effectiveNavigationStyle() === 'Guapa' ? 'ps-70 pe-6 py-6' : ''">
+          
+          <div class="flex-1 w-full h-full relative transition-[background-color,border-radius,box-shadow] duration-500"
+               [ngClass]="layoutService.effectiveNavigationStyle() === 'Guapa' ? 'bg-surface rounded-[2.5rem] shadow-sm overflow-hidden' : ''">
+            <div id="route-stage"
+                 tabindex="-1"
+                 class="w-full h-full overflow-y-auto overscroll-contain"
+                 [class.m3-scrollbar]="layoutService.effectiveNavigationStyle() !== 'Guapa'"
+                 [class.scrollbar-none]="layoutService.effectiveNavigationStyle() === 'Guapa'">
+              <router-outlet></router-outlet>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      <app-layout-sidebar></app-layout-sidebar>
+        <app-layout-sidebar></app-layout-sidebar>
+      </div>
 
-      <!-- SETTINGS MODAL DIALOG (M3 Dialog Suite) -->
+      <!-- SETTINGS MODAL DIALOG (M3 Dialog Suite — Top Layer outside #app-stage) -->
       <m3-dialog
-        [open]="isSettingsOpen()"
+        [(open)]="isSettingsOpen"
         headline="Preferences & Sanctuary Timers"
         icon="tune"
-        (closed)="toggleSettings()">
+        [showCloseButton]="true">
         
         <div class="flex flex-col gap-5 py-2">
           <!-- Focus Duration -->
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-md-sys-on-surface">
-              <span class="material-symbols-rounded text-[20px] text-md-sys-secondary">self_improvement</span>
-              <span class="m3-body-medium">Focus duration</span>
+            <div class="flex items-center gap-3 text-main">
+              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">self_improvement</span>
+              <span class="text-body-md">Focus duration</span>
             </div>
-            <div class="px-3 py-1 bg-md-sys-surface-container-highest text-md-sys-on-surface rounded-md-sys-corner-sm m3-label-large font-semibold">
+            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
               45 min
             </div>
           </div>
 
           <!-- Short Break Duration -->
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-md-sys-on-surface">
-              <span class="material-symbols-rounded text-[20px] text-md-sys-secondary">coffee</span>
-              <span class="m3-body-medium">Short break</span>
+            <div class="flex items-center gap-3 text-main">
+              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
+              <span class="text-body-md">Short break</span>
             </div>
-            <div class="px-3 py-1 bg-md-sys-surface-container-highest text-md-sys-on-surface rounded-md-sys-corner-sm m3-label-large font-semibold">
+            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
               5 min
             </div>
           </div>
 
           <!-- Long Break Duration -->
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-md-sys-on-surface">
-              <span class="material-symbols-rounded text-[20px] text-md-sys-secondary">weekend</span>
-              <span class="m3-body-medium">Long break</span>
+            <div class="flex items-center gap-3 text-main">
+              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
+              <span class="text-body-md">Long break</span>
             </div>
-            <div class="px-3 py-1 bg-md-sys-surface-container-highest text-md-sys-on-surface rounded-md-sys-corner-sm m3-label-large font-semibold">
+            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
               15 min
             </div>
           </div>
 
-          <div class="h-px w-full bg-md-sys-outline-variant my-1"></div>
+          <div class="h-px w-full bg-outline-sub my-1"></div>
 
           <!-- Soundscapes & Notifications -->
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-md-sys-on-surface">
-              <span class="material-symbols-rounded text-[20px] text-md-sys-secondary">notifications_active</span>
-              <span class="m3-body-medium">Chime at end of cycle</span>
+            <div class="flex items-center gap-3 text-main">
+              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">notifications_active</span>
+              <span class="text-body-md">Chime at end of cycle</span>
             </div>
             <m3-switch [checked]="true" ariaLabel="Chime at end of cycle" />
           </div>
         </div>
 
         <!-- Dialog Actions Area -->
-        <div m3-dialog-actions>
-          <button
-            type="button"
-            m3-button
+        <div dialog-actions>
+          <m3-button
             variant="filled"
-            (click)="toggleSettings()">
+            (action)="isSettingsOpen.set(false)">
             Done
-          </button>
+          </m3-button>
         </div>
       </m3-dialog>
 

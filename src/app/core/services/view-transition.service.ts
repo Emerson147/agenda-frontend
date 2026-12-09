@@ -81,10 +81,21 @@ export class ViewTransitionService {
     const root = doc.documentElement as HTMLElement;
     const computed = typeof window !== 'undefined' ? window.getComputedStyle(root) : null;
 
-    // Dynamically read CSS variables as Single Source of Truth
-    const resolvedSpatialDuration = spatialDuration ?? (parseFloat(computed?.getPropertyValue('--container-duration') || '') || 700);
-    const resolvedSpatialEase = computed?.getPropertyValue('--container-ease').trim() || PRETTY_MODAL_EASE;
-    const resolvedEffectEase = computed?.getPropertyValue('--ease-md-sys-fx-def').trim() || M3_EFFECT_SPRING;
+    // Dynamically read CSS variables as Single Source of Truth (resolving nested var() chains safely for WAAPI)
+    const resolveToken = (name: string, fallback: string): string => {
+      let current = computed?.getPropertyValue(name).trim() || '';
+      let depth = 0;
+      while (current.startsWith('var(') && depth < 4) {
+        const inner = current.slice(4, -1).split(',')[0].trim();
+        current = computed?.getPropertyValue(inner).trim() || '';
+        depth++;
+      }
+      return current || fallback;
+    };
+
+    const resolvedSpatialDuration = spatialDuration ?? (parseFloat(resolveToken('--container-duration', '600')) || 600);
+    const resolvedSpatialEase = resolveToken('--container-ease', PRETTY_MODAL_EASE);
+    const resolvedEffectEase = resolveToken('--md-sys-motion-spring-default-effects', M3_EFFECT_SPRING);
 
     // Set full, semantic attribute for CSS selectors
     root.setAttribute('data-view-transition', direction);

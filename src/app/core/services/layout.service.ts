@@ -1,64 +1,57 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { AdaptiveLayoutService } from '../layout/adaptive-layout.service';
+import {
+  ContrastLevel,
+  MotionScheme,
+  THEME_SEED_PRESETS,
+  ThemeColor,
+  ThemeSeedPreset,
+  ThemeService
+} from '../theme/theme.service';
 
 export type NavigationStyle = 'Clásica' | 'Bonita' | 'Dock' | 'Guapa' | 'Tasks' | 'Melon' | 'Tunnel';
-export type ThemeColor = 'gray' | 'black' | 'red' | 'orange' | 'green' | 'blue' | 'indigo' | 'purple' | 'fuchsia' | 'pink';
+export type { ContrastLevel, MotionScheme, ThemeColor, ThemeSeedPreset };
+export { THEME_SEED_PRESETS };
 
 @Injectable({
   providedIn: 'root'
 })
 export class LayoutService {
+  private readonly adaptiveLayout = inject(AdaptiveLayoutService);
+  private readonly themeService = inject(ThemeService);
+
+  readonly themePresets = this.themeService.presets;
   navigationStyle = signal<NavigationStyle>('Dock');
-  themeColor = signal<ThemeColor>('blue');
-  isDarkMode = signal<boolean>(typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+  readonly effectiveNavigationStyle = computed<NavigationStyle>(() =>
+    this.adaptiveLayout.isCompact() ? 'Dock' : this.navigationStyle()
+  );
+  readonly marginDp = this.adaptiveLayout.marginDp;
+  readonly themeColor = this.themeService.activePreset;
+  readonly isDarkMode = this.themeService.isDarkMode;
+  readonly contrastLevel = this.themeService.contrastLevel;
+  readonly motionScheme = this.themeService.motionScheme;
 
-  toggleDarkMode() {
-    if (typeof document === 'undefined') return;
-
-    const performToggle = () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      this.isDarkMode.set(isDark);
-    };
-
-    if ('startViewTransition' in document) {
-      document.documentElement.classList.add('theme-transitioning');
-      const transition = (document as any).startViewTransition(performToggle);
-      transition.finished.finally(() => {
-        document.documentElement.classList.remove('theme-transitioning');
-      });
-    } else {
-      performToggle();
-    }
+  toggleDarkMode(event?: MouseEvent): void {
+    this.themeService.toggleThemeMode(event);
   }
 
-  setDarkMode(isDark: boolean) {
-    if (typeof document === 'undefined') return;
-    if (this.isDarkMode() === isDark) return;
-
-    const performToggle = () => {
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      this.isDarkMode.set(isDark);
-    };
-
-    if ('startViewTransition' in document) {
-      document.documentElement.classList.add('theme-transitioning');
-      const transition = (document as any).startViewTransition(performToggle);
-      transition.finished.finally(() => {
-        document.documentElement.classList.remove('theme-transitioning');
-      });
-    } else {
-      performToggle();
-    }
+  setDarkMode(isDark: boolean, event?: MouseEvent): void {
+    this.themeService.setDarkMode(isDark, event);
   }
 
-  setNavigationStyle(style: NavigationStyle) {
+  setNavigationStyle(style: NavigationStyle): void {
     this.navigationStyle.set(style);
   }
 
-  setThemeColor(color: ThemeColor) {
-    this.themeColor.set(color);
+  setThemeColor(color: ThemeColor): void {
+    this.themeService.applySeedPreset(color);
+  }
+
+  setContrastLevel(level: ContrastLevel): void {
+    this.themeService.setContrastLevel(level);
+  }
+
+  setMotionScheme(scheme: MotionScheme): void {
+    this.themeService.setMotionScheme(scheme);
   }
 }

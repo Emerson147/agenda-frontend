@@ -1,93 +1,59 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
-import { delay, tap, catchError } from 'rxjs/operators';
-import { environment } from '../../../environments/environment';
-import {
-  TareaEnfoque,
-  CrearTareaEnfoqueRequest,
-  IniciarCicloRequest
-} from '../models/tarea-enfoque.model';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, throwError } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
+import { TareaEnfoque } from '../models/tarea-enfoque.model';
+import { FocusGatewayPort } from '../ports/focus.gateway';
 
+/**
+ * Signal-based focus store delegating persistence/HTTP transport to FocusGatewayPort
+ * with optimistic updates and atomic snapshot rollback on error.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class TareaEnfoqueService {
-  private readonly http = inject(HttpClient);
-  private readonly API_URL = `${environment.apiUrl}/v1/tareas-enfoque`;
+  private readonly gateway = inject(FocusGatewayPort);
 
-  // Flag reactivo para alternar entre Mock y Backend real
-  readonly isMockMode = signal<boolean>(true);
-
-  // Estados Reactivos (Signals)
-  private readonly tareaActivaSignal = signal<TareaEnfoque | null>(null);
+  private readonly tareaActivaSignal = signal<TareaEnfoque | null>(this.gateway.loadCachedTask());
   private readonly pomodoroActivoSignal = signal<boolean>(false);
   private readonly isLoadingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
 
-  // Selectores Públicos computados
   readonly tareaActiva = computed(() => this.tareaActivaSignal());
   readonly isPomodoroActivo = computed(() => this.pomodoroActivoSignal());
   readonly isLoading = computed(() => this.isLoadingSignal());
   readonly error = computed(() => this.errorSignal());
 
-  constructor() {
-    this.cargarTareaDeCache();
-  }
+  crearTarea(
+    practicanteId: string,
+    titulo: string,
+    pomodorosEstimados: number = 1
+  ): Observable<TareaEnfoque> {
+    const previousTask = this.tareaActivaSignal();
+    const optimisticTask: TareaEnfoque = {
+      id: `optimistic-${Date.now()}`,
+      practicanteId,
+      titulo,
+      pomodorosEstimados,
+      pomodorosCompletados: 0,
+      fechaCreacion: new Date().toISOString(),
+      completada: false
+    };
 
-  private cargarTareaDeCache(): void {
-    const guardada = localStorage.getItem('zen_tarea_activa');
-    if (guardada) {
-      try {
-        this.tareaActivaSignal.set(JSON.parse(guardada));
-      } catch {
-        localStorage.removeItem('zen_tarea_activa');
-      }
-    }
-  }
-
-  private guardarEnCache(tarea: TareaEnfoque | null): void {
-    if (tarea) {
-      localStorage.setItem('zen_tarea_activa', JSON.stringify(tarea));
-    } else {
-      localStorage.removeItem('zen_tarea_activa');
-    }
-  }
-
-  crearTarea(practicanteId: string, titulo: string, pomodorosEstimados: number = 1): Observable<TareaEnfoque> {
     this.isLoadingSignal.set(true);
     this.errorSignal.set(null);
+    this.tareaActivaSignal.set(optimisticTask);
 
-    if (this.isMockMode()) {
-      const mockTarea: TareaEnfoque = {
-        id: crypto.randomUUID ? crypto.randomUUID() : 'mock-' + Date.now(),
-        practicanteId,
-        titulo,
-        pomodorosEstimados,
-        pomodorosCompletados: 0,
-        fechaCreacion: new Date().toISOString(),
-        completada: false
-      };
-
-      return of(mockTarea).pipe(
-        delay(250),
-        tap((tarea) => {
-          this.tareaActivaSignal.set(tarea);
-          this.guardarEnCache(tarea);
-          this.isLoadingSignal.set(false);
-        })
-      );
-    }
-
-    const payload: CrearTareaEnfoqueRequest = { practicanteId, titulo, pomodorosEstimados };
-    return this.http.post<TareaEnfoque>(this.API_URL, payload).pipe(
-      tap((tarea) => {
-        this.tareaActivaSignal.set(tarea);
-        this.guardarEnCache(tarea);
+    return this.gateway.createTask({ practicanteId, titulo, pomodorosEstimados }).pipe(
+      tap((savedTask) => {
+        this.tareaActivaSignal.set(savedTask);
+        this.gateway.saveCachedTask(savedTask);
         this.isLoadingSignal.set(false);
       }),
       catchError((err) => {
-        this.errorSignal.set(err.message || 'Error al conectar con el backend de Spring');
+        this.tareaActivaSignal.set(previousTask);
+        this.gateway.saveCachedTask(previousTask);
+        this.errorSignal.set(err?.message || 'Error al registrar la intención de enfoque');
         this.isLoadingSignal.set(false);
         return throwError(() => err);
       })
@@ -95,27 +61,18 @@ export class TareaEnfoqueService {
   }
 
   iniciarCiclo(tareaId: string, duracionMinutos: number, tipo: string): Observable<void> {
+    const previousActive = this.pomodoroActivoSignal();
     this.isLoadingSignal.set(true);
     this.errorSignal.set(null);
+    this.pomodoroActivoSignal.set(true);
 
-    if (this.isMockMode()) {
-      return of(void 0).pipe(
-        delay(150),
-        tap(() => {
-          this.pomodoroActivoSignal.set(true);
-          this.isLoadingSignal.set(false);
-        })
-      );
-    }
-
-    const payload: IniciarCicloRequest = { duracionMinutos, tipo };
-    return this.http.post<void>(`${this.API_URL}/${tareaId}/iniciar-ciclo`, payload).pipe(
+    return this.gateway.startCycle(tareaId, { duracionMinutos, tipo }).pipe(
       tap(() => {
-        this.pomodoroActivoSignal.set(true);
         this.isLoadingSignal.set(false);
       }),
       catchError((err) => {
-        this.errorSignal.set(err.message || 'Error iniciando ciclo en el backend');
+        this.pomodoroActivoSignal.set(previousActive);
+        this.errorSignal.set(err?.message || 'Error iniciando ciclo de enfoque');
         this.isLoadingSignal.set(false);
         return throwError(() => err);
       })
@@ -123,35 +80,30 @@ export class TareaEnfoqueService {
   }
 
   completarCiclo(tareaId: string): Observable<void> {
+    const previousTask = this.tareaActivaSignal();
+    const previousActive = this.pomodoroActivoSignal();
+
     this.isLoadingSignal.set(true);
     this.errorSignal.set(null);
+    this.pomodoroActivoSignal.set(false);
 
-    if (this.isMockMode()) {
-      return of(void 0).pipe(
-        delay(150),
-        tap(() => {
-          this.pomodoroActivoSignal.set(false);
-          this.isLoadingSignal.set(false);
-          const tarea = this.tareaActivaSignal();
-          if (tarea) {
-            const actualizada: TareaEnfoque = {
-              ...tarea,
-              pomodorosCompletados: (tarea.pomodorosCompletados || 0) + 1
-            };
-            this.tareaActivaSignal.set(actualizada);
-            this.guardarEnCache(actualizada);
-          }
-        })
-      );
+    if (previousTask) {
+      this.tareaActivaSignal.set({
+        ...previousTask,
+        pomodorosCompletados: (previousTask.pomodorosCompletados || 0) + 1
+      });
     }
 
-    return this.http.post<void>(`${this.API_URL}/${tareaId}/completar-ciclo`, {}).pipe(
+    return this.gateway.completeCycle(tareaId).pipe(
       tap(() => {
-        this.pomodoroActivoSignal.set(false);
+        this.gateway.saveCachedTask(this.tareaActivaSignal());
         this.isLoadingSignal.set(false);
       }),
       catchError((err) => {
-        this.errorSignal.set(err.message || 'Error completando ciclo en el backend');
+        this.tareaActivaSignal.set(previousTask);
+        this.pomodoroActivoSignal.set(previousActive);
+        this.gateway.saveCachedTask(previousTask);
+        this.errorSignal.set(err?.message || 'Error completando ciclo de enfoque');
         this.isLoadingSignal.set(false);
         return throwError(() => err);
       })
@@ -165,10 +117,10 @@ export class TareaEnfoqueService {
   limpiarTareaActiva(): void {
     this.tareaActivaSignal.set(null);
     this.pomodoroActivoSignal.set(false);
-    this.guardarEnCache(null);
+    this.gateway.saveCachedTask(null);
   }
 
-  setMockMode(enabled: boolean): void {
-    this.isMockMode.set(enabled);
+  clearError(): void {
+    this.errorSignal.set(null);
   }
 }

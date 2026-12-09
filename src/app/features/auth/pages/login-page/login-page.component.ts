@@ -1,94 +1,122 @@
-import { Component, inject, AfterViewInit, ElementRef, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { gsap } from 'gsap';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthGatewayPort, LoginCredentials } from '../../../../core/ports/auth.gateway';
+import { ThemeService } from '../../../../core/theme/theme.service';
+import {
+  AUTH_HELP_CONTENT,
+  AuthHelpContent,
+  AuthHelpTopic
+} from '../../data/auth-help.data';
+import {
+  M3ButtonAnchorComponent,
+  M3ButtonComponent,
+  M3CardComponent,
+  M3DialogComponent,
+  M3TextFieldComponent
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
-  templateUrl: './login-page.component.html'
+  imports: [
+    ReactiveFormsModule,
+    RouterModule,
+    M3ButtonComponent,
+    M3ButtonAnchorComponent,
+    M3TextFieldComponent,
+    M3DialogComponent,
+    M3CardComponent
+  ],
+  templateUrl: './login-page.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LoginPageComponent implements AfterViewInit {
-  @ViewChild('formContainer') formContainer!: ElementRef<HTMLDivElement>;
-  @ViewChild('mediaFrame') mediaFrame!: ElementRef<HTMLDivElement>;
-  @ViewChild('quoteCard') quoteCard!: ElementRef<HTMLDivElement>;
+export class LoginPageComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly authGateway = inject(AuthGatewayPort);
+  private readonly router = inject(Router);
+  public readonly themeService = inject(ThemeService);
 
-  loginForm: FormGroup;
-  isLoading = false;
-  errorMessage = '';
-  showPassword = false;
+  private readonly emailField = viewChild<M3TextFieldComponent>('emailField');
+  private readonly passwordField = viewChild<M3TextFieldComponent>('passwordField');
 
-  private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  readonly loginForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]]
+  });
 
-  constructor() {
-    this.loginForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', Validators.required]
-    });
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal('');
+  readonly submitAttempted = signal(false);
+  readonly activeTopic = signal<AuthHelpTopic | null>(null);
+  readonly infoDialogOpen = computed(() => this.activeTopic() !== null);
+  readonly activeTopicContent = computed<AuthHelpContent>(() => {
+    const topic = this.activeTopic();
+    return topic ? AUTH_HELP_CONTENT[topic] : AUTH_HELP_CONTENT.help;
+  });
+
+  getEmailError(): string | null {
+    const control = this.loginForm.controls.email;
+    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'Please enter your email address.';
+    }
+    return 'Enter an email address in the format you@example.com.';
   }
 
-  getFieldClasses(controlName: string): string {
-    const control = this.loginForm.get(controlName);
-    const isError = !!(control?.invalid && control?.touched);
-    return isError
-      ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20 bg-rose-50/20'
-      : 'border-stone-300 hover:border-stone-400 focus-within:border-zen-accent focus-within:ring-zen-accent/20';
+  getPasswordError(): string | null {
+    const control = this.loginForm.controls.password;
+    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
+      return null;
+    }
+    return 'Please enter your password.';
   }
 
-  ngAfterViewInit() {
-    this.initEntranceAnimations();
+  openTopic(topic: AuthHelpTopic): void {
+    this.activeTopic.set(topic);
   }
 
-  private initEntranceAnimations() {
-    const ctx = gsap.context(() => {
-      // Settle inner form elements AFTER the 380ms GPU View Transition completes
-      gsap.from('.anim-stagger', {
-        opacity: 0,
-        y: 10,
-        duration: 0.35,
-        stagger: 0.03,
-        delay: 0.38,
-        ease: 'power2.out',
-        clearProps: 'all'
-      });
+  closeTopic(): void {
+    this.activeTopic.set(null);
+  }
 
-      // Breathing ambient float for floating quote card
-      if (this.quoteCard?.nativeElement) {
-        gsap.to(this.quoteCard.nativeElement, {
-          y: -6,
-          duration: 3.5,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut'
-        });
+  onSubmit(): void {
+    this.submitAttempted.set(true);
+
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      if (this.loginForm.controls.email.invalid) {
+        this.emailField()?.focus();
+      } else {
+        this.passwordField()?.focus();
+      }
+      return;
+    }
+
+    if (this.isLoading()) return;
+
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    const credentials: LoginCredentials = this.loginForm.getRawValue();
+    this.authGateway.login(credentials).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.router.navigate(['/']);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.errorMessage.set('Invalid credentials or connection error. Please try again.');
       }
     });
-  }
-
-
-  onSubmit() {
-    if (this.loginForm.valid) {
-      this.isLoading = true;
-      this.errorMessage = '';
-      
-      this.authService.login(this.loginForm.value).subscribe({
-        next: () => {
-          this.isLoading = false;
-          this.router.navigate(['/']);
-        },
-        error: (err) => {
-          this.isLoading = false;
-          this.errorMessage = 'Credenciales inválidas o error de conexión.';
-          console.error('Login error', err);
-        }
-      });
-    } else {
-      this.loginForm.markAllAsTouched();
-    }
   }
 }

@@ -1,37 +1,37 @@
-<div class="w-full min-h-screen text-md-sys-on-surface font-sans px-4 sm:px-8 lg:px-12 py-8 pb-36 max-w-7xl mx-auto flex flex-col gap-10 relative">
+<div class="w-full min-h-screen text-main font-sans px-4 sm:px-8 lg:px-12 py-8 pb-36 max-w-7xl mx-auto flex flex-col gap-10 relative">
 
   <!-- RESPLANDOR ATMOSFÉRICO CIRCADIANO (Zen Light & Ambient Aura) -->
-  <div class="absolute -top-16 -left-12 w-96 h-80 bg-gradient-to-br from-md-sys-tertiary-container/35 via-md-sys-primary-container/15 to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-md-sys-tertiary/15 dark:via-transparent"></div>
-  <div class="absolute -top-12 right-0 w-80 h-72 bg-gradient-to-bl from-md-sys-secondary-container/30 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-md-sys-secondary/15"></div>
+  <div class="absolute -top-16 -left-12 w-96 h-80 bg-gradient-to-br from-tertiary-box/35 via-primary-box/15 to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-tertiary/15 dark:via-transparent"></div>
+  <div class="absolute -top-12 right-0 w-80 h-72 bg-gradient-to-bl from-sec-box/30 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-secondary/15"></div>
 
   <!-- CABECERA CIRCADIANA EN CONTENEDOR ARQUITECTÓNICO (M3 Expressive Zen Sanctuary Header) -->
-  <header class="rounded-[2.25rem] bg-md-sys-surface-container-low/75 border border-md-sys-outline/20 p-6 sm:p-8 lg:p-9 shadow-xs backdrop-blur-md relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+  <header class="rounded-[2.25rem] bg-surface-low/75 border border-outline-sub p-6 sm:p-8 lg:p-9 shadow-xs backdrop-blur-md relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-8">
     
     <!-- Resplandor Atmosférico Circadiano Interno (Luz Cenital Suave) -->
-    <div class="absolute -top-16 -left-12 w-96 h-80 bg-gradient-to-br from-md-sys-tertiary-container/30 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-md-sys-tertiary/10"></div>
-    <div class="absolute -bottom-16 right-0 w-80 h-72 bg-gradient-to-bl from-md-sys-secondary-container/25 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-md-sys-secondary/10"></div>
+    <div class="absolute -top-16 -left-12 w-96 h-80 bg-gradient-to-br from-tertiary-box/30 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-tertiary/10"></div>
+    <div class="absolute -bottom-16 right-0 w-80 h-72 bg-gradient-to-bl from-sec-box/25 via-transparent to-transparent rounded-full blur-3xl pointer-events-none -z-10 dark:from-secondary/10"></div>
 
     <div class="flex flex-col gap-4 max-w-2xl z-10">
       <!-- Eyebrow: Pulso Circadiano y Fecha Serena (Sin ping genérico) -->
-      <div class="inline-flex items-center gap-2.5 w-fit px-3.5 py-1.5 rounded-full bg-md-sys-surface-container-high/80 border border-md-sys-outline/25 shadow-xs">
-        <span class="inline-flex h-2 w-2 rounded-full bg-md-sys-tertiary"></span>
-        <span class="m3-label-small font-medium tracking-wide text-md-sys-on-surface-variant flex items-center gap-2">
-          <span class="material-symbols-rounded text-sm text-md-sys-tertiary">{{ circadianGreeting().icon }}</span>
+      <div class="inline-flex items-center gap-2.5 w-fit px-3.5 py-1.5 rounded-full bg-surface-high/80 border border-outline-sub shadow-xs">
+        <span class="inline-flex h-2 w-2 rounded-full bg-tertiary"></span>
+        <span class="text-label-sm font-medium tracking-wide text-muted flex items-center gap-2">
+          <span class="material-symbols-rounded text-sm text-tertiary" aria-hidden="true">{{ circadianGreeting().icon }}</span>
           <span>{{ circadianGreeting().phase }}</span>
           <span class="opacity-40">•</span>
-          <span class="text-md-sys-on-surface font-medium">{{ formattedDate() }}</span>
+          <span class="text-main font-medium">{{ formattedDate() }}</span>
         </span>
       </div>
 
       <!-- Contenedor Estructurado del Título (M3 Expressive Content Containment) -->
-      <div class="p-5 sm:p-6 rounded-2xl bg-md-sys-surface-container/50 border border-md-sys-outline/15 backdrop-blur-xs flex flex-col gap-2">
-        <h1 class="m3-display-small sm:m3-display-medium font-light tracking-tight text-md-sys-on-surface">
-          <span>{{ circadianGreeting().greeting }}</span><span class="text-md-sys-tertiary font-serif">.</span>
+      <div class="p-5 sm:p-6 rounded-2xl bg-surface-box/50 border border-outline-sub/80 backdrop-blur-xs flex flex-col gap-2">
+        <h1 class="text-display-sm sm:text-display-md font-light tracking-tight text-main">
+          <span>{{ circadianGreeting().greeting }}</span><span class="text-tertiary font-serif">.</span>
         </h1>
-        <p class="m3-title-medium font-normal text-md-sys-on-surface-variant">
+        <p class="text-title-md font-normal text-muted">
           Tu santuario de atención está en calma.
         </p>
-        <p class="m3-body-medium text-md-sys-on-surface-variant/90 leading-relaxed max-w-xl font-normal pt-2 border-t border-md-sys-outline/10">
+        <p class="text-body-md text-muted/90 leading-relaxed max-w-xl font-normal pt-2 border-t border-outline-sub/60">
           {{ circadianGreeting().phrase }}
         </p>
       </div>
@@ -39,32 +39,13 @@
 
     <!-- M3 Expressive Selector de Ciclos con Hover Táctil y Micro-interacciones -->
     <div class="shrink-0 flex items-center gap-3 z-10">
-      <m3-button-group variant="capsule">
-        <button m3-button-group-item 
-          leadingIcon="calendar_view_week"
-          [selected]="selectedCiclo() === 'semana'" 
-          (itemClick)="selectedCiclo.set('semana')">
-          Semana
-        </button>
-        <button m3-button-group-item 
-          leadingIcon="bedtime"
-          [selected]="selectedCiclo() === 'lunar'" 
-          (itemClick)="selectedCiclo.set('lunar')">
-          Lunar
-        </button>
-        <button m3-button-group-item 
-          leadingIcon="nature"
-          [selected]="selectedCiclo() === 'estacion'" 
-          (itemClick)="selectedCiclo.set('estacion')">
-          Estación
-        </button>
-        <button m3-button-group-item 
-          leadingIcon="calendar_today"
-          [selected]="selectedCiclo() === 'anual'" 
-          (itemClick)="selectedCiclo.set('anual')">
-          Anual
-        </button>
-      </m3-button-group>
+      <m3-button-group
+        variant="connected"
+        size="sm"
+        ariaLabel="Selector de ciclo"
+        [options]="cicloOptions"
+        [value]="[selectedCiclo()]"
+        (selectionChange)="onCicloChange($event)" />
     </div>
   </header>
 
@@ -72,24 +53,24 @@
   <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
 
     <!-- SLOT 1: HERO CIRCADIANO (8 cols) — M3 Expressive Ceramic & Wavy Motion -->
-    <section class="md:col-span-12 lg:col-span-8 rounded-[2.5rem] bg-md-sys-surface-container-lowest/80 p-7 sm:p-9 border border-md-sys-outline/20 m3-ceramic-surface flex flex-col justify-between relative overflow-hidden group">
+    <section class="md:col-span-12 lg:col-span-8 rounded-[2.5rem] bg-surface-lowest/80 p-7 sm:p-9 border border-outline-sub m3-ceramic-surface flex flex-col justify-between relative overflow-hidden group">
       
       <!-- Resplandor ambiental orgánico en tono Salvia Matcha -->
-      <div class="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-gradient-to-br from-md-sys-tertiary-container/30 to-transparent blur-3xl pointer-events-none"></div>
+      <div class="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-gradient-to-br from-tertiary-box/30 to-transparent blur-3xl pointer-events-none"></div>
 
       <div class="flex flex-col gap-6 relative z-10">
         <!-- Top: Título y Pill de Cadencia Serena -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-col gap-1">
-            <span class="m3-label-small uppercase tracking-widest text-md-sys-on-surface-variant font-bold">
+            <span class="text-label-sm uppercase tracking-widest text-muted font-bold">
               Equilibrio Vital
             </span>
-            <h2 class="m3-headline-medium text-md-sys-on-surface font-normal tracking-tight">
+            <h2 class="text-headline-md text-main font-normal tracking-tight">
               Índice de Armonía Circadiana
             </h2>
           </div>
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-md-sys-tertiary-container/50 text-md-sys-on-tertiary-container border border-md-sys-tertiary/25 text-xs font-semibold shadow-2xs">
-            <span class="w-2 h-2 rounded-full bg-md-sys-tertiary"></span>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-tertiary-box/50 text-on-tertiary-box border border-tertiary/25 text-xs font-semibold shadow-2xs">
+            <span class="w-2 h-2 rounded-full bg-tertiary"></span>
             <span>Cadencia Serena • Enraizado</span>
           </div>
         </div>
@@ -98,23 +79,23 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center pt-2">
           
           <!-- Medidor Circular Radial Zen -->
-          <div class="sm:col-span-5 flex flex-col items-center justify-center p-6 rounded-[2rem] bg-md-sys-surface-container-low/70 border border-md-sys-outline/15 shadow-2xs">
+          <div class="sm:col-span-5 flex flex-col items-center justify-center p-6 rounded-[2rem] bg-surface-low/70 border border-outline-sub/80 shadow-2xs">
             <div class="relative w-40 h-40 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 120 120">
-                <circle class="stroke-md-sys-surface-container-highest" cx="60" cy="60" fill="transparent" r="50" stroke-width="8"></circle>
-                <circle class="stroke-md-sys-tertiary transition-all duration-1000 ease-out" 
+              <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="stroke-surface-highest" cx="60" cy="60" fill="transparent" r="50" stroke-width="8"></circle>
+                <circle class="stroke-tertiary transition-[stroke-dashoffset] duration-1000 ease-out" 
                   cx="60" cy="60" fill="transparent" r="50" 
                   stroke-dasharray="314.159" stroke-dashoffset="37.69" 
                   stroke-linecap="round" stroke-width="8"></circle>
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span class="text-4xl font-light text-md-sys-on-surface tracking-tight leading-none">
-                  88<span class="text-xl font-normal text-md-sys-tertiary">%</span>
+                <span class="text-4xl font-light text-main tracking-tight leading-none">
+                  88<span class="text-xl font-normal text-tertiary">%</span>
                 </span>
-                <span class="m3-label-small text-md-sys-on-surface-variant uppercase tracking-wider mt-1 font-semibold">Alineación</span>
+                <span class="text-label-sm text-muted uppercase tracking-wider mt-1 font-semibold">Alineación</span>
               </div>
             </div>
-            <p class="m3-body-small text-md-sys-on-surface-variant text-center mt-3 leading-relaxed">
+            <p class="text-body-sm text-muted text-center mt-3 leading-relaxed">
               Sincronía óptima entre inmersión profunda y reposo consciente.
             </p>
           </div>
@@ -122,49 +103,49 @@
           <!-- Comparativa de los 4 Pilares con Ondas Sinusoidales M3 Expressive -->
           <div class="sm:col-span-7 flex flex-col gap-3">
             <!-- Pilar 1: Foco Profundo -->
-            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
+            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-surface-low/60 border border-outline-sub/80 hover:bg-surface-low flex flex-col gap-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-rounded text-lg text-md-sys-tertiary">timer</span>
-                  <span class="text-xs font-semibold text-md-sys-on-surface">Foco Profundo</span>
+                  <span class="material-symbols-rounded text-lg text-tertiary" aria-hidden="true">timer</span>
+                  <span class="text-xs font-semibold text-main">Foco Profundo</span>
                 </div>
-                <span class="text-xs text-md-sys-on-surface-variant font-medium">24h 30m · 18 bloques</span>
+                <span class="text-xs text-muted font-medium">24h 30m · 18 bloques</span>
               </div>
               <m3-linear-progress [wavy]="true" [value]="90" color="tertiary" />
             </div>
 
             <!-- Pilar 2: Micro-Rituales -->
-            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
+            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-surface-low/60 border border-outline-sub/80 hover:bg-surface-low flex flex-col gap-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-rounded text-lg text-md-sys-tertiary">spa</span>
-                  <span class="text-xs font-semibold text-md-sys-on-surface">Micro-Rituales</span>
+                  <span class="material-symbols-rounded text-lg text-tertiary" aria-hidden="true">spa</span>
+                  <span class="text-xs font-semibold text-main">Micro-Rituales</span>
                 </div>
-                <span class="text-xs text-md-sys-on-surface-variant font-medium">84% · 42/50 rituales</span>
+                <span class="text-xs text-muted font-medium">84% · 42/50 rituales</span>
               </div>
               <m3-linear-progress [wavy]="true" [value]="84" color="primary" />
             </div>
 
             <!-- Pilar 3: Intervalos Ma & Té -->
-            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
+            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-surface-low/60 border border-outline-sub/80 hover:bg-surface-low flex flex-col gap-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-rounded text-lg text-md-sys-secondary">emoji_food_beverage</span>
-                  <span class="text-xs font-semibold text-md-sys-on-surface">Intervalos Ma & Té</span>
+                  <span class="material-symbols-rounded text-lg text-secondary" aria-hidden="true">emoji_food_beverage</span>
+                  <span class="text-xs font-semibold text-main">Intervalos Ma &amp; Té</span>
                 </div>
-                <span class="text-xs text-md-sys-on-surface-variant font-medium">14 pausas · 3h 15m</span>
+                <span class="text-xs text-muted font-medium">14 pausas · 3h 15m</span>
               </div>
               <m3-linear-progress [wavy]="true" [value]="76" color="secondary" />
             </div>
 
             <!-- Pilar 4: Cierre Nocturno -->
-            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
+            <div class="m3-spring-card p-3.5 sm:p-4 rounded-2xl bg-surface-low/60 border border-outline-sub/80 hover:bg-surface-low flex flex-col gap-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="material-symbols-rounded text-lg text-md-sys-tertiary">bedtime</span>
-                  <span class="text-xs font-semibold text-md-sys-on-surface">Cierre Nocturno</span>
+                  <span class="material-symbols-rounded text-lg text-tertiary" aria-hidden="true">bedtime</span>
+                  <span class="text-xs font-semibold text-main">Cierre Nocturno</span>
                 </div>
-                <span class="text-xs text-md-sys-on-surface-variant font-medium">6/7 noches &lt; 21:30</span>
+                <span class="text-xs text-muted font-medium">6/7 noches &lt; 21:30</span>
               </div>
               <m3-linear-progress [wavy]="true" [value]="86" color="tertiary" />
             </div>
@@ -176,28 +157,28 @@
 
 
     <!-- SLOT 2: ESCUDO ANTI-ANSIEDAD & SALUD COGNITIVA (4 cols) — M3 Ceramic Island -->
-    <section class="md:col-span-12 lg:col-span-4 rounded-[2.5rem] bg-md-sys-surface-container-low/85 p-7 sm:p-8 border border-md-sys-outline/20 m3-ceramic-surface flex flex-col justify-between gap-6 shadow-xs relative overflow-hidden">
+    <section class="md:col-span-12 lg:col-span-4 rounded-[2.5rem] bg-surface-low/85 p-7 sm:p-8 border border-outline-sub m3-ceramic-surface flex flex-col justify-between gap-6 shadow-xs relative overflow-hidden">
       
       <div class="flex flex-col gap-5">
         <!-- Capa 1: Eyebrow con Icono de Escudo y Badge Ético -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="material-symbols-rounded text-md-sys-tertiary text-xl">shield</span>
-            <span class="m3-label-small uppercase tracking-widest text-md-sys-on-surface-variant font-bold">
+            <span class="material-symbols-rounded text-tertiary text-xl" aria-hidden="true">shield</span>
+            <span class="text-label-sm uppercase tracking-widest text-muted font-bold">
               Soberanía Mental
             </span>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-md-sys-surface-container-lowest text-md-sys-primary font-semibold text-xs border border-md-sys-outline/15 shadow-2xs">
+          <span class="px-2.5 py-0.5 rounded-full bg-surface-lowest text-primary font-semibold text-xs border border-outline-sub shadow-2xs">
             Ética Pura
           </span>
         </div>
 
         <!-- Título y Bajada de Calma -->
         <div class="flex flex-col gap-1">
-          <h3 class="m3-headline-small text-md-sys-on-surface font-normal tracking-tight">
+          <h3 class="text-headline-sm text-main font-normal tracking-tight">
             Escudo Anti-Ansiedad
           </h3>
-          <p class="m3-body-small text-md-sys-on-surface-variant leading-relaxed">
+          <p class="text-body-sm text-muted leading-relaxed">
             Métricas diseñadas para proteger tu sosiego, no para robarte atención.
           </p>
         </div>
@@ -206,179 +187,66 @@
         <div class="flex flex-col gap-3 pt-1">
           
           <!-- Métrica A: Sueño protegido -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-lowest/90 border border-md-sys-outline/15 flex items-center justify-between shadow-2xs">
+          <div class="m3-spring-card p-4 rounded-2xl bg-surface-lowest/90 border border-outline-sub/80 flex items-center justify-between shadow-2xs">
             <div class="flex flex-col">
-              <span class="m3-headline-medium text-md-sys-on-surface font-light leading-none">54h</span>
-              <span class="m3-label-small text-md-sys-on-surface-variant mt-1">Sueño protegido tras cierre</span>
+              <span class="text-headline-md text-main font-light leading-none">54h</span>
+              <span class="text-label-sm text-muted mt-1">Sueño protegido tras cierre</span>
             </div>
-            <span class="material-symbols-rounded text-2xl text-md-sys-tertiary">nightlight</span>
+            <span class="material-symbols-rounded text-2xl text-tertiary" aria-hidden="true">nightlight</span>
           </div>
 
           <!-- Métrica B: Notificaciones bloqueadas -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-lowest/90 border border-md-sys-outline/15 flex items-center justify-between shadow-2xs">
+          <div class="m3-spring-card p-4 rounded-2xl bg-surface-lowest/90 border border-outline-sub/80 flex items-center justify-between shadow-2xs">
             <div class="flex flex-col">
-              <span class="m3-headline-medium text-md-sys-on-surface font-light leading-none">142</span>
-              <span class="m3-label-small text-md-sys-on-surface-variant mt-1">Notificaciones bloqueadas</span>
+              <span class="text-headline-md text-main font-light leading-none">142</span>
+              <span class="text-label-sm text-muted mt-1">Notificaciones bloqueadas</span>
             </div>
-            <span class="material-symbols-rounded text-2xl text-md-sys-outline">notifications_off</span>
+            <span class="material-symbols-rounded text-2xl text-outline" aria-hidden="true">notifications_off</span>
           </div>
 
           <!-- Métrica C: Cero Alertas rojas -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-lowest/90 border border-md-sys-outline/15 flex items-center justify-between shadow-2xs">
+          <div class="m3-spring-card p-4 rounded-2xl bg-surface-lowest/90 border border-outline-sub/80 flex items-center justify-between shadow-2xs">
             <div class="flex flex-col">
-              <span class="m3-headline-medium text-md-sys-tertiary font-light leading-none">0</span>
-              <span class="m3-label-small text-md-sys-on-surface-variant mt-1">Alertas rojas mostradas</span>
+              <span class="text-headline-md text-tertiary font-light leading-none">0</span>
+              <span class="text-label-sm text-muted mt-1">Alertas rojas mostradas</span>
             </div>
-            <span class="material-symbols-rounded text-2xl text-md-sys-tertiary">verified_user</span>
+            <span class="material-symbols-rounded text-2xl text-tertiary" aria-hidden="true">verified_user</span>
           </div>
 
         </div>
       </div>
 
       <!-- Capa 3: Sello Zen de Privacidad y Artesanía (Footer) -->
-      <div class="pt-3 border-t border-md-sys-outline/15 flex items-center justify-between">
-        <span class="m3-label-small text-md-sys-on-surface-variant tracking-wider flex items-center gap-1.5 font-medium">
-          <span class="w-1.5 h-1.5 rounded-full bg-md-sys-tertiary"></span> 100% Datos locales
+      <div class="pt-3 border-t border-outline-sub flex items-center justify-between">
+        <span class="text-label-sm text-muted tracking-wider flex items-center gap-1.5 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> 100% Datos locales
         </span>
-        <span class="m3-label-small text-md-sys-on-surface-variant/80 font-medium">Sello Washi v2.4</span>
+        <span class="text-label-sm text-muted/80 font-medium">Sello Washi v2.4</span>
       </div>
     </section>
 
-    <!-- SLOT 3: CADENCIA DE HÁBITOS & MOMENTOS SOLARES (6 cols) — M3 Ceramic Island -->
-    <section class="md:col-span-12 lg:col-span-6 rounded-[2.5rem] bg-md-sys-surface-container-lowest/85 p-7 sm:p-8 border border-md-sys-outline/20 m3-ceramic-surface flex flex-col justify-between gap-6 shadow-xs relative overflow-hidden">
-      
-      <div class="flex flex-col gap-5">
-        <!-- Capa 1: Header con Badge de Racha Zen -->
-        <div class="flex items-center justify-between">
-          <div class="flex flex-col gap-0.5">
-            <span class="m3-label-small uppercase tracking-widest text-md-sys-on-surface-variant font-bold">
-              Solares &amp; Rituales
-            </span>
-            <h3 class="m3-headline-small text-md-sys-on-surface font-normal tracking-tight">
-              Cadencia de Hábitos Diarios
-            </h3>
-          </div>
-          <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-md-sys-surface-container-low text-md-sys-on-surface-variant text-xs font-semibold border border-md-sys-outline/15 shadow-2xs">
-            <span class="material-symbols-rounded text-sm text-md-sys-tertiary">local_fire_department</span>
-            <span>12d racha</span>
-          </div>
-        </div>
-
-        <p class="m3-body-small text-md-sys-on-surface-variant leading-relaxed">
-          Cumplimiento armónico distribuido en los tres momentos solares del día sin exigencia punitiva.
-        </p>
-
-        <!-- Capa 2: Matriz de Momentos Solares (Alba, Meridiano, Ocaso) -->
-        <div class="flex flex-col gap-3">
-          
-          <!-- Momento 1: Alba (06:00 – 09:00) -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-rounded text-lg text-md-sys-tertiary">wb_twilight</span>
-                <span class="text-xs font-semibold text-md-sys-on-surface">Alba (06:00 – 09:00)</span>
-              </div>
-              <span class="m3-label-small font-semibold text-md-sys-tertiary">92%</span>
-            </div>
-            <div class="flex items-center gap-2 text-md-sys-on-surface-variant text-xs">
-              <span class="w-1 h-1 rounded-full bg-md-sys-outline"></span>
-              <span class="truncate">Despertar sosegado, cepillado consciente, infusión tibia</span>
-            </div>
-            <!-- Pips de los 7 días de la semana -->
-            <div class="flex items-center gap-1.5 mt-1">
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Lunes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Martes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Miércoles: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Jueves: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Viernes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Sábado: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-surface-container-highest" title="Domingo: Reposo"></span>
-            </div>
-          </div>
-
-          <!-- Momento 2: Meridiano (12:00 – 15:00) -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-rounded text-lg text-md-sys-secondary">wb_sunny</span>
-                <span class="text-xs font-semibold text-md-sys-on-surface">Meridiano (12:00 – 15:00)</span>
-              </div>
-              <span class="m3-label-small font-semibold text-md-sys-secondary">78%</span>
-            </div>
-            <div class="flex items-center gap-2 text-md-sys-on-surface-variant text-xs">
-              <span class="w-1 h-1 rounded-full bg-md-sys-outline"></span>
-              <span class="truncate">Pausa de té Matcha, mesa despejada, estiramiento de columna</span>
-            </div>
-            <!-- Pips de los 7 días de la semana -->
-            <div class="flex items-center gap-1.5 mt-1">
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Lunes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Martes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-surface-container-highest" title="Miércoles: Reposo"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Jueves: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Viernes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-surface-container-highest" title="Sábado: Reposo"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Domingo: Cumplido"></span>
-            </div>
-          </div>
-
-          <!-- Momento 3: Ocaso (19:30 – 21:30) -->
-          <div class="m3-spring-card p-4 rounded-2xl bg-md-sys-surface-container-low/60 border border-md-sys-outline/15 hover:bg-md-sys-surface-container-low flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-rounded text-lg text-md-sys-tertiary">nights_stay</span>
-                <span class="text-xs font-semibold text-md-sys-on-surface">Ocaso (19:30 – 21:30)</span>
-              </div>
-              <span class="m3-label-small font-semibold text-md-sys-tertiary">85%</span>
-            </div>
-            <div class="flex items-center gap-2 text-md-sys-on-surface-variant text-xs">
-              <span class="w-1 h-1 rounded-full bg-md-sys-outline"></span>
-              <span class="truncate">Lectura en papel, reposo óptico, santuario apagado</span>
-            </div>
-            <!-- Pips de los 7 días de la semana -->
-            <div class="flex items-center gap-1.5 mt-1">
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Lunes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Martes: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Miércoles: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Jueves: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-surface-container-highest" title="Viernes: Reposo"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Sábado: Cumplido"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-md-sys-tertiary" title="Domingo: Cumplido"></span>
-            </div>
-          </div>
-
-        </div>
+    <!-- SLOTS 3–7 DIFERIDOS (@defer on viewport) PARA CHUNK INDEPENDIENTE Y CLS 0.00 -->
+    @defer (on viewport; prefetch on idle) {
+      <app-dashboard-secondary-bento class="md:col-span-12 block" />
+    } @placeholder (minimum 150ms) {
+      <div
+        aria-busy="true"
+        aria-hidden="true"
+        inert
+        class="md:col-span-12 grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div class="md:col-span-12 lg:col-span-6 h-120 rounded-[2.5rem] m3-skeleton m3-skeleton-shimmer border border-outline-sub"></div>
+        <div class="md:col-span-12 lg:col-span-6 h-64 rounded-m3-xl m3-skeleton m3-skeleton-shimmer border border-outline-sub"></div>
+        <div class="md:col-span-12 lg:col-span-6 h-64 rounded-m3-xl m3-skeleton m3-skeleton-shimmer border border-outline-sub"></div>
+        <div class="md:col-span-12 lg:col-span-6 h-64 rounded-m3-xl m3-skeleton m3-skeleton-shimmer border border-outline-sub"></div>
+        <div class="md:col-span-12 h-48 rounded-m3-xl m3-skeleton m3-skeleton-shimmer border border-outline-sub"></div>
       </div>
+    }
 
-      <!-- Capa 3: Footer Zen de Consistencia -->
-      <div class="pt-3 border-t border-md-sys-outline/15 flex items-center justify-between">
-        <span class="m3-label-small text-md-sys-on-surface-variant font-medium">12 días continuos de presencia matutina impecable</span>
-        <span class="material-symbols-rounded text-md-sys-tertiary text-lg">verified</span>
-      </div>
-    </section>
+  </div>
 
-    <!-- SLOT 4: ESTUDIO POMODORO (6 cols) -->
-    <section class="md:col-span-12 lg:col-span-6 rounded-md-sys-corner-xl bg-md-sys-surface-container-lowest p-7 border border-md-sys-outline/15 shadow-2xs flex flex-col justify-between min-h-64">
-      <span class="m3-label-small font-bold uppercase tracking-wider text-md-sys-on-surface-variant">Slot 4 · Estudio Pomodoro (6 cols)</span>
-      <p class="text-sm text-md-sys-on-surface-variant py-4 text-center italic">Gráfico de Barras Semanal + Proyectos</p>
-    </section>
-
-    <!-- SLOT 5: SANTUARIO DE TÉ & ESPACIO MA (6 cols) -->
-    <section class="md:col-span-12 lg:col-span-6 rounded-md-sys-corner-xl bg-md-sys-surface-container-lowest p-7 border border-md-sys-outline/15 shadow-2xs flex flex-col justify-between min-h-64">
-      <span class="m3-label-small font-bold uppercase tracking-wider text-md-sys-on-surface-variant">Slot 5 · Santuario de Té (6 cols)</span>
-      <p class="text-sm text-md-sys-on-surface-variant py-4 text-center italic">Minutos de Silencio + Acústica de Kioto</p>
-    </section>
-
-    <!-- SLOT 6: SEMILLERO DE IDEAS (6 cols) -->
-    <section class="md:col-span-12 lg:col-span-6 rounded-md-sys-corner-xl bg-md-sys-surface-container-lowest p-7 border border-md-sys-outline/15 shadow-2xs flex flex-col justify-between min-h-64">
-      <span class="m3-label-small font-bold uppercase tracking-wider text-md-sys-on-surface-variant">Slot 6 · Semillero de Ideas (6 cols)</span>
-      <p class="text-sm text-md-sys-on-surface-variant py-4 text-center italic">Capturadas, Germinadas, En Reposo</p>
-    </section>
-
-    <!-- SLOT 7: SÍNTESIS DEL GUARDIÁN (12 cols) -->
-    <section class="md:col-span-12 rounded-md-sys-corner-xl bg-md-sys-surface-container-low p-7 border border-md-sys-outline/15 shadow-2xs flex flex-col justify-between min-h-48">
-      <span class="m3-label-small font-bold uppercase tracking-wider text-md-sys-on-surface-variant">Slot 7 · Síntesis Estacional (12 cols Full-Width)</span>
-      <p class="text-sm text-md-sys-on-surface-variant py-4 text-center italic">Banner de Cierre y Reflexión Semanal</p>
-    </section>
-
+  <div role="region" aria-label="Notificaciones del tablero">
+    <m3-snackbar
+      [(open)]="snackbarOpen"
+      [message]="snackbarMessage()" />
   </div>
 </div>
