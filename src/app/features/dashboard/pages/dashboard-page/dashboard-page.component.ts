@@ -1,18 +1,14 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
+import { DashboardSecondaryBentoComponent } from '../../components/dashboard-secondary-bento/dashboard-secondary-bento.component';
 import {
   M3ButtonGroupComponent,
-  M3ButtonComponent,
-  M3SegmentedButtonComponent,
-  M3SegmentedButtonSegmentComponent,
-  M3IconButtonComponent,
-  M3CheckboxComponent,
-  M3ChipComponent,
+  M3ButtonGroupOption,
   M3LinearProgressComponent,
-  M3ButtonGroupItemComponent
+  M3SnackbarComponent
 } from '../../../../shared/ui';
 
 export interface SubTask {
@@ -55,23 +51,22 @@ export type CicloPeriodo = 'semana' | 'lunar' | 'estacion' | 'anual';
     CommonModule,
     FormsModule,
     RouterModule,
-    M3ChipComponent,
+    DashboardSecondaryBentoComponent,
     M3LinearProgressComponent,
-    M3ButtonComponent,
-    M3SegmentedButtonComponent,
-    M3SegmentedButtonSegmentComponent,
-    M3IconButtonComponent,
-    M3CheckboxComponent,
     M3ButtonGroupComponent,
-    M3ButtonGroupItemComponent
+    M3SnackbarComponent
 ],
   templateUrl: './dashboard-page.component.html',
-  styleUrl: './dashboard-page.component.css'
+  styleUrl: './dashboard-page.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardPageComponent {
 
-  private tareaService = inject(TareaEnfoqueService);
-  private router = inject(Router);
+  private readonly tareaService = inject(TareaEnfoqueService);
+  private readonly router = inject(Router);
+
+  readonly snackbarOpen = signal(false);
+  readonly snackbarMessage = signal('');
 
   // Active filter tab (Material 3 Segmented Button)
   activeFilter = signal<FilterCategory>('all');
@@ -85,6 +80,20 @@ export class DashboardPageComponent {
   newTaskTag = signal<string>('deep-work');
 
   selectedCiclo = signal<CicloPeriodo>('semana');
+
+  readonly cicloOptions: M3ButtonGroupOption[] = [
+    { id: 'semana', label: 'Semana', icon: 'calendar_view_week' },
+    { id: 'lunar', label: 'Lunar', icon: 'bedtime' },
+    { id: 'estacion', label: 'Estación', icon: 'nature' },
+    { id: 'anual', label: 'Anual', icon: 'calendar_today' }
+  ];
+
+  onCicloChange(ids: string[]): void {
+    const next = ids[0] as CicloPeriodo | undefined;
+    if (next) {
+      this.selectedCiclo.set(next);
+    }
+  }
 
   // Temporal & Circadian Intelligence
   currentDate = signal<Date>(new Date());
@@ -142,7 +151,7 @@ export class DashboardPageComponent {
       durationLabel: '75m',
       timeSlot: '09:00 - 10:15',
       tag: '#architecture',
-      tagColorClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+      tagColorClass: 'bg-tertiary-box text-on-tertiary-box border-tertiary/25',
       completed: false,
       subtasks: [
         { id: 'st-1', title: 'Material 3 Expressive Bento canvas', completed: true },
@@ -158,7 +167,7 @@ export class DashboardPageComponent {
       durationLabel: '25m',
       timeSlot: '11:00 - 11:30',
       tag: '#code-review',
-      tagColorClass: 'bg-stone-100 text-stone-800 border-stone-200',
+      tagColorClass: 'bg-surface-box text-main border-outline-sub',
       completed: true
     },
     {
@@ -169,7 +178,7 @@ export class DashboardPageComponent {
       durationLabel: '50m',
       timeSlot: '14:30 - 15:30',
       tag: '#deep-work',
-      tagColorClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+      tagColorClass: 'bg-tertiary-box text-on-tertiary-box border-tertiary/25',
       completed: false,
       subtasks: [
         { id: 'st-4', title: 'Test pause and resume cycles', completed: false },
@@ -184,7 +193,7 @@ export class DashboardPageComponent {
       durationLabel: '30m',
       timeSlot: '16:00 - 16:30',
       tag: '#meeting',
-      tagColorClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      tagColorClass: 'bg-sec-box text-on-sec-box border-outline-sub',
       completed: false
     }
   ]);
@@ -309,8 +318,8 @@ export class DashboardPageComponent {
       durationLabel: `${this.newTaskPomodoros() * 25}m`,
       tag: `#${this.newTaskTag()}`,
       tagColorClass: this.newTaskTag() === 'deep-work'
-        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80'
-        : 'bg-stone-100 text-stone-800 border-stone-200',
+        ? 'bg-tertiary-box text-on-tertiary-box border-tertiary/25'
+        : 'bg-surface-box text-main border-outline-sub',
       completed: false
     };
 
@@ -352,6 +361,10 @@ export class DashboardPageComponent {
     this.tareaService.crearTarea('practicante-1', task.title, task.pomodoros).subscribe({
       next: () => {
         this.router.navigate(['/sanctuary']);
+      },
+      error: () => {
+        this.snackbarMessage.set('No se pudo preparar la sesión de enfoque. Intentá nuevamente.');
+        this.snackbarOpen.set(true);
       }
     });
   }
@@ -376,14 +389,14 @@ export class DashboardPageComponent {
   getCategoryContainerClasses(category: TimeBlock['category']): string {
     switch (category) {
       case 'deep-work':
-        return 'bg-md-sys-primary-container text-md-sys-on-primary-container hover:brightness-95 shadow-md-sys-elevation-1';
+        return 'bg-primary-box text-on-primary-box hover:brightness-95 shadow-m3-level1';
       case 'meeting':
-        return 'bg-md-sys-tertiary-container text-md-sys-on-tertiary-container hover:brightness-95 shadow-md-sys-elevation-1';
+        return 'bg-tertiary-box text-on-tertiary-box hover:brightness-95 shadow-m3-level1';
       case 'break':
-        return 'bg-md-sys-secondary-container text-md-sys-on-secondary-container hover:brightness-95 shadow-md-sys-elevation-1';
+        return 'bg-sec-box text-on-sec-box hover:brightness-95 shadow-m3-level1';
       case 'routine':
       default:
-        return 'bg-md-sys-surface-container-highest text-md-sys-on-surface hover:brightness-95 shadow-md-sys-elevation-1';
+        return 'bg-surface-highest text-main hover:brightness-95 shadow-m3-level1';
     }
   }
 

@@ -1,23 +1,119 @@
+import { DOCUMENT } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { AuthGatewayPort } from '../../../../core/ports/auth.gateway';
 import { RegisterPageComponent } from './register-page.component';
 
-describe('RegisterPageComponent', () => {
+describe('RegisterPageComponent (Minimalismo Zen)', () => {
   let component: RegisterPageComponent;
   let fixture: ComponentFixture<RegisterPageComponent>;
+  let authGatewaySpy: jasmine.SpyObj<AuthGatewayPort>;
+  let router: Router;
+  let doc: Document;
 
   beforeEach(async () => {
+    authGatewaySpy = jasmine.createSpyObj<AuthGatewayPort>('AuthGatewayPort', [
+      'login',
+      'register',
+      'setToken',
+      'logout',
+      'isAuthenticated'
+    ]);
+    authGatewaySpy.isAuthenticated.and.returnValue(false);
+
     await TestBed.configureTestingModule({
-      imports: [RegisterPageComponent]
-    })
-    .compileComponents();
+      imports: [RegisterPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthGatewayPort, useValue: authGatewaySpy }
+      ]
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RegisterPageComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
+    doc = TestBed.inject(DOCUMENT);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    doc.documentElement.classList.remove('dark', 'theme-transition', 'theme-transitioning');
+    doc.documentElement.removeAttribute('data-theme');
+  });
+
+  it('renders 4 M3 text fields, link to /login, and hides initial errors', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('m3-text-field').length).toBe(4);
+    expect(el.querySelector('a[m3-button]')?.getAttribute('href')).toBe('/login');
+    expect(component.getFirstNameError()).toBeNull();
+    expect(component.getPasswordError()).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('focuses first invalid input and shows field errors on empty submit', () => {
+    const firstNameInput = fixture.nativeElement.querySelector('input[name="given-name"]') as HTMLInputElement;
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(authGatewaySpy.register).not.toHaveBeenCalled();
+    expect(component.getFirstNameError()).toBe('Please enter your first name.');
+    expect(component.getLastNameError()).toBe('Please enter your last name.');
+    expect(component.getEmailError()).toBe('Please enter your email address.');
+    expect(component.getPasswordError()).toBe('Please choose a password.');
+    expect(doc.activeElement).toBe(firstNameInput);
+  });
+
+  it('registers user with combined full name via AuthGatewayPort and navigates to /login', () => {
+    authGatewaySpy.register.and.returnValue(of({ token: 'new-jwt' }));
+    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+
+    component.registerForm.setValue({
+      nombres: 'Sora',
+      apellidos: 'Takahashi',
+      email: 'sora@sanctuary.dev',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(authGatewaySpy.register).toHaveBeenCalledWith({
+      nombre: 'Sora Takahashi',
+      email: 'sora@sanctuary.dev',
+      password: 'Password1!'
+    });
+    expect(navigateSpy).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('surfaces accessible alert without clearing form inputs on registration error', () => {
+    authGatewaySpy.register.and.returnValue(
+      throwError(() => ({ error: { message: 'Email already registered.' } }))
+    );
+
+    component.registerForm.setValue({
+      nombres: 'Sora',
+      apellidos: 'Takahashi',
+      email: 'sora@sanctuary.dev',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    const alertEl = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement | null;
+    expect(alertEl?.textContent).toContain('Email already registered.');
+    expect(component.registerForm.controls.email.value).toBe('sora@sanctuary.dev');
+  });
+
+  it('opens legal dialog cleanly in Top Layer', () => {
+    expect(component.infoDialogOpen()).toBeFalse();
+    component.openTopic('privacy');
+    fixture.detectChanges();
+
+    expect(component.infoDialogOpen()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('m3-dialog dialog')?.textContent).toContain('Privacy');
+
+    component.closeTopic();
+    fixture.detectChanges();
+    expect(component.infoDialogOpen()).toBeFalse();
   });
 });

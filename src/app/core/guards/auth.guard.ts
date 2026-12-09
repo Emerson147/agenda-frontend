@@ -1,12 +1,12 @@
 import { inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { AuthGatewayPort } from '../ports/auth.gateway';
 
-export const authGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthService);
+export const authGuard: CanActivateFn = () => {
+  const authGateway = inject(AuthGatewayPort);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  if (authGateway.isAuthenticated()) {
     return true;
   }
 

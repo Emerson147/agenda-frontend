@@ -1,252 +1,24 @@
-@import "tailwindcss";
+@import "./styles/m3-expressive.css";
 
-@theme {
-  /* ==========================================================================
-     MATERIAL DESIGN 3 EXPRESSIVE (M3) SYSTEM DESIGN TOKENS
-     Official Google Specifications (https://m3.material.io/styles)
-     Calibrated for Zen Minimalist Enterprise Workspace
-     ========================================================================== */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-  /* --------------------------------------------------------------------------
-     1. COLOR SYSTEM (Warm Stone & Obsidian — Inspired by DenRaf Wabi-Sabi)
-     -------------------------------------------------------------------------- */
-  /* Surfaces & Tonal Elevation (Zen Warm Stone, Natural Linen & River Pebble) */
-  --color-md-sys-surface: #F5F2EB;
-  --color-md-sys-surface-dim: #E8E4DB;
-  --color-md-sys-surface-bright: #FCFAF6;
-  --color-md-sys-surface-container-lowest: #FAF8F4;
-  --color-md-sys-surface-container-low: #EFECE5;
-  --color-md-sys-surface-container: #E8E4DC;
-  --color-md-sys-surface-container-high: #E1DDD4;
-  --color-md-sys-surface-container-highest: #D9D4CA;
-
-  /* Background & On-Background (M3 Spec) */
-  --color-md-sys-background: #F5F2EB;
-  --color-md-sys-on-background: #231F1D;
-
-  /* On-Surface & Line Contrast (Warm charcoal Sumi-e ink, zero blue glare) */
-  --color-md-sys-on-surface: #231F1D;
-  --color-md-sys-surface-variant: #E4DFD6;
-  --color-md-sys-on-surface-variant: #756F67;
-  --color-md-sys-outline: #CCC6BB;
-  --color-md-sys-outline-variant: #E2DDD4;
-
-  /* Inverse Roles */
-  --color-md-sys-inverse-surface: #231F1D;
-  --color-md-sys-inverse-on-surface: #F5F2EB;
-  --color-md-sys-inverse-primary: #F5F2EB;
-
-  /* Utility & Elevation Roles */
-  --color-md-sys-shadow: #231F1D;
-  --color-md-sys-scrim: #000000;
-  --color-md-sys-surface-tint: #231F1D;
-
-  /* Primary Role (Warm Obsidian Charcoal — Clean Editorial Action) */
-  --color-md-sys-primary: #231F1D;
-  --color-md-sys-on-primary: #FCFAF6;
-  --color-md-sys-primary-container: #DDD8CE;
-  --color-md-sys-on-primary-container: #231F1D;
-
-  /* Secondary Role (Warm Sand / Linen — Resting & Secondary actions) */
-  --color-md-sys-secondary: #7D756C;
-  --color-md-sys-on-secondary: #FCFAF6;
-  --color-md-sys-secondary-container: #E8E3DA;
-  --color-md-sys-on-secondary-container: #292520;
-
-  /* Tertiary Role (Sage Matcha — Pomodoro Focus & Deep Work Accent) */
-  --color-md-sys-tertiary: #486851;
-  --color-md-sys-on-tertiary: #FCFAF6;
-  --color-md-sys-tertiary-container: #D6E3D8;
-  --color-md-sys-on-tertiary-container: #16281B;
-
-  /* Error Role (Muted Terracotta Red) */
-  --color-md-sys-error: #B05C5C;
-  --color-md-sys-on-error: #FFFFFF;
-  --color-md-sys-error-container: #F9EAEA;
-  --color-md-sys-on-error-container: #4D1A1A;
-
-  /* --------------------------------------------------------------------------
-     2. ELEVATION TOKENS (Flattened & Feather-light shadows)
-     -------------------------------------------------------------------------- */
-  --shadow-md-sys-elevation-0: none;
-  --shadow-md-sys-elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  --shadow-md-sys-elevation-2: 0 2px 8px 0 rgba(0, 0, 0, 0.04);
-  --shadow-md-sys-elevation-3: 0 4px 16px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md-sys-elevation-4: 0 8px 24px 0 rgba(0, 0, 0, 0.06);
-  --shadow-md-sys-elevation-5: 0 12px 32px 0 rgba(0, 0, 0, 0.07);
-
-  /* --------------------------------------------------------------------------
-     3. SHAPE TOKENS (m3.material.io/styles/shape)
-     Canonical M3 names and developer shorthands both supported
-     -------------------------------------------------------------------------- */
-  --radius-md-sys-corner-none: 0px;
-  --radius-md-sys-corner-extra-small: 4px;
-  --radius-md-sys-corner-xs: 4px;
-  --radius-md-sys-corner-small: 8px;
-  --radius-md-sys-corner-sm: 8px;
-  --radius-md-sys-corner-medium: 12px;
-  --radius-md-sys-corner-md: 12px;
-  --radius-md-sys-corner-large: 16px;
-  --radius-md-sys-corner-lg: 16px;
-  --radius-md-sys-corner-extra-large: 28px;
-  --radius-md-sys-corner-xl: 28px;
-  --radius-md-sys-corner-2xl: 32px;
-  --radius-md-sys-corner-full: 9999px;
-
-  /* --------------------------------------------------------------------------
-     4. STATE LAYER OPACITIES (m3.material.io/foundations/interaction-states)
-     -------------------------------------------------------------------------- */
-  --opacity-md-sys-state-hover: 0.08;
-  --opacity-md-sys-state-focus: 0.12;
-  --opacity-md-sys-state-pressed: 0.12;
-  --opacity-md-sys-state-dragged: 0.16;
-  --opacity-md-sys-state-disabled-container: 0.12;
-  --opacity-md-sys-state-disabled-content: 0.38;
-
-  /* --------------------------------------------------------------------------
-     5. MOTION EASING & DURATION (m3.material.io/styles/motion)
-     -------------------------------------------------------------------------- */
-  /* Easing curves */
-  --ease-md-sys-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --ease-md-sys-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --ease-md-sys-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --ease-md-sys-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-md-sys-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
-  --ease-md-sys-standard-decelerate: cubic-bezier(0, 0, 0, 1);
-  /* PrettyModal Liquid Motion Tokens (Single Source of Truth) */
+:root {
   --container-duration: 600ms;
-  --container-ease: linear(0, 0.115 5%, 0.247 10%, 0.39 15%, 0.535 20%, 0.674 25%, 0.8 30%, 0.849 40%, 0.893 50%, 0.93 60%, 0.959 70%, 0.982 80%, 0.995 90%, 1);
-
-  --ease-md-sys-spring: var(--container-ease);
-  --ease-md-sys-fx-def: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-md-sys-fx-fast: cubic-bezier(0.37, 0.35, 0, 1);
-
-  /* Durations (Slowed down for breathing Zen feeling) */
-  --duration-md-sys-short-1: 100ms;
-  --duration-md-sys-short-2: 150ms;
-  --duration-md-sys-short-3: 200ms;
-  --duration-md-sys-short-4: 250ms;
-  --duration-md-sys-medium-1: 300ms;
-  --duration-md-sys-medium-2: 350ms;
-  --duration-md-sys-medium-3: 400ms;
-  --duration-md-sys-medium-4: 450ms;
-  --duration-md-sys-long-1: 500ms;
-  --duration-md-sys-long-2: 550ms;
-  --duration-md-sys-long-3: 600ms;
-  --duration-md-sys-long-4: 650ms;
-  --duration-md-sys-extra-long-1: 800ms;
-  --duration-md-sys-extra-long-2: 900ms;
-  --duration-md-sys-extra-long-3: 1000ms;
-  --duration-md-sys-extra-long-4: 1100ms;
-
-  /* --------------------------------------------------------------------------
-     6. TYPOGRAPHY FONT (Clean & Geometric)
-     -------------------------------------------------------------------------- */
-  --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-
-  /* --------------------------------------------------------------------------
-     7. LEGACY / ZEN BACKWARDS-COMPATIBILITY ALIASES
-     -------------------------------------------------------------------------- */
-  --color-zen-bg: var(--color-md-sys-surface);
-  --color-zen-surface: var(--color-md-sys-surface-container);
-  --color-zen-accent: var(--color-md-sys-tertiary);
-  --color-zen-text: var(--color-md-sys-on-surface);
-  --color-zen-text-light: var(--color-md-sys-outline);
+  --container-ease: var(--md-sys-motion-easing-emphasized);
 }
 
-/* ACTIVA EL MODO OSCURO (Manual o por clase .dark) */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* ==========================================================================
-   DARK MODE OVERRIDES (Warm Obsidian & Stone 950 — Inspired by DenRaf)
-   ========================================================================== */
-:root.dark,
-.dark {
-  color-scheme: dark;
-
-  /* Surfaces & Tonal Elevation (Stone 950 with 20deg warm hue) */
-  --color-md-sys-surface: #0C0A09;
-  --color-md-sys-surface-dim: #070605;
-  --color-md-sys-surface-bright: #1C1917;
-  --color-md-sys-surface-container-lowest: #050404;
-  --color-md-sys-surface-container-low: #12100E;
-  --color-md-sys-surface-container: #1C1917;
-  --color-md-sys-surface-container-high: #24201D;
-  --color-md-sys-surface-container-highest: #2E2925;
-
-  /* Background & On-Background */
-  --color-md-sys-background: #0C0A09;
-  --color-md-sys-on-background: #FAF9F5;
-
-  /* On-Surface & Line Contrast */
-  --color-md-sys-on-surface: #FAF9F5;
-  --color-md-sys-surface-variant: #292524;
-  --color-md-sys-on-surface-variant: #A8A29E;
-  --color-md-sys-outline: #57534E;
-  --color-md-sys-outline-variant: #292524;
-
-  /* Inverse Roles */
-  --color-md-sys-inverse-surface: #FAF9F5;
-  --color-md-sys-inverse-on-surface: #1C1917;
-  --color-md-sys-inverse-primary: #18181B;
-
-  /* Utility & Elevation Roles */
-  --color-md-sys-surface-tint: #FAF9F5;
-
-  /* Primary Role (Warm Ivory Action Button in Dark Mode) */
-  --color-md-sys-primary: #FAF9F5;
-  --color-md-sys-on-primary: #18181B;
-  --color-md-sys-primary-container: #2E2925;
-  --color-md-sys-on-primary-container: #FAF9F5;
-
-  /* Secondary Role (Warm Stone Sand in Dark Mode) */
-  --color-md-sys-secondary: #D4C9BF;
-  --color-md-sys-on-secondary: #241E19;
-  --color-md-sys-secondary-container: #332A24;
-  --color-md-sys-on-secondary-container: #EAE2DA;
-
-  /* Tertiary Role (Sage Matcha in Dark Mode) */
-  --color-md-sys-tertiary: #94B69E;
-  --color-md-sys-on-tertiary: #14281A;
-  --color-md-sys-tertiary-container: #273C2D;
-  --color-md-sys-on-tertiary-container: #C7DCCB;
-
-  /* Error Role */
-  --color-md-sys-error: #E07A7A;
-  --color-md-sys-on-error: #4A1515;
-  --color-md-sys-error-container: #5C2020;
-  --color-md-sys-on-error-container: #FADCDC;
+html {
+  background-color: var(--md-sys-color-surface);
 }
 
-@layer base {
-  body {
-    background-color: var(--color-md-sys-surface);
-    color: var(--color-md-sys-on-surface);
-    font-family: var(--font-sans);
-    margin: 0;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
+body {
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
-@layer utilities {
-  .scrollbar-none {
-    scrollbar-width: none;
-    /* Firefox */
-    -ms-overflow-style: none;
-    /* IE and Edge */
-  }
-
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
-    /* Chrome, Safari and Opera */
-  }
-}
-
-/* ==========================================================================
-   M3 ICONS (m3.material.io/styles/icons)
-   Material Symbols Rounded Variable Font Configuration
-   ========================================================================== */
 @layer utilities {
   .icon-filled {
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -277,300 +49,12 @@
 }
 
 /* ==========================================================================
-   M3 TYPOGRAPHY SCALE (m3.material.io/styles/typography)
-   Official Type Scale Specifications (Display, Headline, Title, Body, Label)
-   ========================================================================== */
-@layer utilities {
-  .m3-display-large {
-    font-size: 57px;
-    line-height: 64px;
-    letter-spacing: -0.25px;
-    font-weight: 400;
-  }
-
-  .m3-display-medium {
-    font-size: 45px;
-    line-height: 52px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-display-small {
-    font-size: 36px;
-    line-height: 44px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-headline-large {
-    font-size: 32px;
-    line-height: 40px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-headline-medium {
-    font-size: 28px;
-    line-height: 36px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-headline-small {
-    font-size: 24px;
-    line-height: 32px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-title-large {
-    font-size: 22px;
-    line-height: 28px;
-    letter-spacing: 0px;
-    font-weight: 400;
-  }
-
-  .m3-title-medium {
-    font-size: 16px;
-    line-height: 24px;
-    letter-spacing: 0.15px;
-    font-weight: 500;
-  }
-
-  .m3-title-small {
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    font-weight: 500;
-  }
-
-  .m3-body-large {
-    font-size: 16px;
-    line-height: 24px;
-    letter-spacing: 0.5px;
-    font-weight: 400;
-  }
-
-  .m3-body-medium {
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.25px;
-    font-weight: 400;
-  }
-
-  .m3-body-small {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.4px;
-    font-weight: 400;
-  }
-
-  .m3-label-large {
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    font-weight: 500;
-  }
-
-  .m3-label-medium {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.5px;
-    font-weight: 500;
-  }
-
-  .m3-label-small {
-    font-size: 11px;
-    line-height: 16px;
-    letter-spacing: 0.5px;
-    font-weight: 500;
-  }
-}
-
-/* ==========================================================================
-   M3 MOTION TRANSITION PATTERNS (m3.material.io/styles/motion/transitions)
-   1. Container Transform
-   2. Shared Axis (X, Y, Z)
-   3. Fade Through
-   4. Fade (Crossfade)
-   ========================================================================== */
-@layer utilities {
-
-  /* 1. M3 Container Transform (Smooth shape & bounds morphing) */
-  .m3-container-transform {
-    transition-property: transform, border-radius, background-color, box-shadow;
-    transition-duration: var(--duration-md-sys-long-2, 500ms);
-    transition-timing-function: var(--ease-md-sys-emphasized);
-    will-change: transform, border-radius;
-  }
-
-  /* 2. M3 Shared Axis X (Horizontal slide + fade for steps/tabs) */
-  .m3-shared-axis-x-enter {
-    animation: m3SharedAxisXIn var(--duration-md-sys-medium-2, 300ms) var(--ease-md-sys-emphasized) forwards;
-  }
-
-  .m3-shared-axis-x-exit {
-    animation: m3SharedAxisXOut var(--duration-md-sys-medium-2, 300ms) var(--ease-md-sys-emphasized-accelerate) forwards;
-  }
-
-  /* 3. M3 Shared Axis Y (Vertical slide + fade for bottom sheets/drawers) */
-  .m3-shared-axis-y-enter {
-    animation: m3SharedAxisYIn var(--duration-md-sys-medium-3, 350ms) var(--ease-md-sys-emphasized-decelerate) forwards;
-  }
-
-  .m3-shared-axis-y-exit {
-    animation: m3SharedAxisYOut var(--duration-md-sys-short-4, 200ms) var(--ease-md-sys-emphasized-accelerate) forwards;
-  }
-
-  /* 3.5 M3 Shared Axis Z (Scale + fade for stepping into/out of depth) */
-  .m3-shared-axis-z-enter {
-    animation: m3SharedAxisZIn var(--duration-md-sys-medium-3, 350ms) var(--ease-md-sys-emphasized-decelerate) forwards;
-  }
-
-  .m3-shared-axis-z-exit {
-    animation: m3SharedAxisZOut var(--duration-md-sys-short-4, 200ms) var(--ease-md-sys-emphasized-accelerate) forwards;
-  }
-
-  /* 4. M3 Fade Through (Cross-fade with subtle scale for top-level view switches) */
-  .m3-fade-through-enter {
-    animation: m3FadeThroughIn var(--duration-md-sys-medium-2, 300ms) var(--ease-md-sys-emphasized-decelerate) forwards;
-  }
-
-  .m3-fade-through-exit {
-    animation: m3FadeThroughOut var(--duration-md-sys-short-2, 100ms) var(--ease-md-sys-emphasized-accelerate) forwards;
-  }
-
-  /* 5. M3 Fade (Simple crossfade for dialogs, menus, tooltips) */
-  .m3-fade-enter {
-    animation: m3FadeIn var(--duration-md-sys-short-3, 150ms) var(--ease-md-sys-standard-decelerate) forwards;
-  }
-
-  .m3-fade-exit {
-    animation: m3FadeOut var(--duration-md-sys-short-2, 100ms) var(--ease-md-sys-standard-accelerate) forwards;
-  }
-}
-
-@keyframes m3SharedAxisXIn {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes m3SharedAxisXOut {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  to {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-}
-
-@keyframes m3SharedAxisYIn {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes m3SharedAxisYOut {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  to {
-    opacity: 0;
-    transform: translateY(-16px);
-  }
-}
-
-@keyframes m3FadeThroughIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes m3FadeThroughOut {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes m3SharedAxisZIn {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes m3SharedAxisZOut {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(1.1);
-  }
-}
-
-@keyframes m3FadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes m3FadeOut {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-/* ==========================================================================
    VIEW TRANSITIONS API (Browser Native FLIP & Shared Element Navigation)
    ========================================================================== */
 @layer utilities {
   .vt-brand {
     view-transition-name: auth-brand;
-    contain: layout paint;
+    contain: layout;
   }
 
   .vt-media {
@@ -581,13 +65,13 @@
 
   .vt-form {
     view-transition-name: auth-form;
-    contain: layout paint;
+    contain: layout;
     will-change: transform;
   }
 
   .vt-footer {
     view-transition-name: auth-footer;
-    contain: layout paint;
+    contain: layout;
   }
 }
 
@@ -596,7 +80,7 @@
 ::view-transition-group(auth-brand),
 ::view-transition-group(auth-footer) {
   animation-duration: 380ms;
-  animation-timing-function: var(--ease-md-sys-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
 }
 
 ::view-transition-image-pair(auth-media),
@@ -607,7 +91,7 @@
 ::view-transition-old(auth-media),
 ::view-transition-new(auth-media) {
   animation-duration: 380ms;
-  animation-timing-function: var(--ease-md-sys-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
   height: 100%;
   width: 100%;
   object-fit: cover;
@@ -619,7 +103,7 @@
 ::view-transition-old(auth-form),
 ::view-transition-new(auth-form) {
   animation-duration: 280ms;
-  animation-timing-function: var(--ease-md-sys-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
   mix-blend-mode: normal;
   backface-visibility: hidden;
   transform: translateZ(0);
@@ -632,7 +116,7 @@
 html.theme-transitioning::view-transition-old(root),
 html.theme-transitioning::view-transition-new(root) {
   animation-duration: 350ms;
-  animation-timing-function: var(--ease-md-sys-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
 }
 
 html.theme-transitioning::view-transition-old(root) {
@@ -677,7 +161,7 @@ html.theme-transitioning::view-transition-new(root) {
   animation-timing-function: var(--container-ease);
   overflow: clip;
   border-radius: 20px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--md-sys-elevation-level4);
 }
 
 ::view-transition-old(options-container),
@@ -696,7 +180,7 @@ html.theme-transitioning::view-transition-new(root) {
   width: auto;
   height: auto;
   object-fit: none;
-  animation: m3ContainerIconOut 250ms var(--ease-md-sys-fx-fast) both;
+  animation: m3ContainerIconOut 250ms var(--md-sys-motion-spring-fast-effects) both;
 }
 
 @keyframes m3ContainerIconOut {
@@ -710,10 +194,10 @@ html.theme-transitioning::view-transition-new(root) {
 /* 2. Entrada de nuevo contenido con blur líquido y fade progresivo */
 :root[data-view-transition="open"]::view-transition-new(options-container),
 :root[data-view-transition="morph"]::view-transition-new(options-container) {
-  animation: m3ContainerContentIn 500ms 60ms var(--container-ease) both;
+  animation: m3OptionsContentIn 500ms 60ms var(--container-ease) both;
 }
 
-@keyframes m3ContainerContentIn {
+@keyframes m3OptionsContentIn {
   from {
     opacity: 0;
     filter: blur(16px);
@@ -729,7 +213,7 @@ html.theme-transitioning::view-transition-new(root) {
 
 /* 3. Salida de menús al cerrar: DISSOLVE LÍQUIDO con blur(32px) de PrettyModal */
 ::view-transition-old(options-container) {
-  animation: m3ContainerContentOut 450ms var(--ease-md-sys-fx-fast) both;
+  animation: m3ContainerContentOut 450ms var(--md-sys-motion-spring-fast-effects) both;
 }
 
 @keyframes m3ContainerContentOut {
@@ -765,7 +249,7 @@ html.theme-transitioning::view-transition-new(root) {
 
 ::view-transition-old(options-scrim),
 ::view-transition-new(options-scrim) {
-  animation-timing-function: var(--ease-md-sys-fx-def);
+  animation-timing-function: var(--md-sys-motion-spring-default-effects);
 }
 
 /* ==========================================================================
@@ -811,7 +295,7 @@ html.theme-transitioning::view-transition-new(root) {
 
 ::view-transition-old(options-title),
 ::view-transition-old(appearance-title) {
-  animation: m3TitleFadeOut 180ms var(--ease-md-sys-fx-fast) both;
+  animation: m3TitleFadeOut 180ms var(--md-sys-motion-spring-fast-effects) both;
 }
 
 ::view-transition-new(options-title),
@@ -854,27 +338,270 @@ html.theme-transitioning::view-transition-new(root) {
 }
 
 /* ==========================================================================
+   M3 EXPRESSIVE AUTH ENTRANCE & AMBIENT SETTLE (Pure CSS, Compositor-Only)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-stagger {
+    animation: m3AuthStaggerIn var(--md-sys-motion-duration-medium3, 350ms) var(--md-sys-motion-easing-emphasized-decelerate) calc(120ms + var(--stagger-step, 0) * 35ms) backwards;
+  }
+
+  .m3-auth-media-img {
+    animation: m3AuthMediaSettle var(--md-sys-motion-duration-long4, 700ms) var(--md-sys-motion-easing-emphasized-decelerate) both;
+    transition: transform var(--md-sys-motion-spring-slow-spatial-duration, 650ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .vt-media:hover .m3-auth-media-img {
+    transform: scale(1.018);
+  }
+
+  .m3-auth-quote-card {
+    animation: m3AuthQuoteSettle var(--md-sys-motion-duration-long4, 600ms) var(--md-sys-motion-easing-emphasized-decelerate) 240ms backwards;
+    transition: transform var(--md-sys-motion-spring-default-spatial-duration, 500ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.27, 1.06, 0.18, 1));
+  }
+
+  .m3-auth-quote-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .m3-theme-toggle-btn .m3-btn-icon {
+    transition: transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial, cubic-bezier(0.38, 1.21, 0.22, 1));
+  }
+
+  .m3-theme-toggle-btn:hover:not(:disabled) .m3-btn-icon {
+    transform: rotate(-16deg) scale(1.08);
+  }
+}
+
+html.vt-running .anim-stagger,
+html.vt-running .m3-auth-media-img,
+html.vt-running .m3-auth-quote-card {
+  animation-play-state: paused;
+}
+
+@keyframes m3AuthMediaSettle {
+  from {
+    transform: scale(1.045);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes m3AuthStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m3AuthQuoteSettle {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
    M3 EXPRESSIVE CERAMIC SURFACE & TACTILE SPRING UTILITIES
    ========================================================================== */
 .m3-ceramic-surface {
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.70),
-    0 10px 30px -12px rgba(35, 31, 29, 0.05);
+  box-shadow:
+    inset 0 1px 0 0 oklch(100% 0 0 / 0.70),
+    0 10px 30px -12px color-mix(in oklab, var(--md-sys-color-shadow) 20%, transparent);
 }
 
 :root.dark .m3-ceramic-surface,
-.dark .m3-ceramic-surface {
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-    0 14px 34px -12px rgba(0, 0, 0, 0.45);
+.dark .m3-ceramic-surface,
+[data-theme="dark"] .m3-ceramic-surface {
+  box-shadow:
+    inset 0 1px 0 0 oklch(100% 0 0 / 0.08),
+    0 14px 34px -12px color-mix(in oklab, var(--md-sys-color-shadow) 69%, transparent);
 }
 
 .m3-spring-card {
-  transition: transform 380ms var(--ease-md-sys-emphasized), box-shadow 380ms var(--ease-md-sys-emphasized), border-color 200ms ease;
+  transition:
+    transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial, cubic-bezier(0.27, 1.06, 0.18, 1)),
+    box-shadow var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects, cubic-bezier(0.31, 0.94, 0.34, 1)),
+    border-color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects, cubic-bezier(0.31, 0.94, 0.34, 1));
 }
 .m3-spring-card:hover {
   transform: translateY(-2px);
 }
 .m3-spring-card:active {
   transform: scale(0.985);
+}
+
+/* ==========================================================================
+   CAPA 4: STAGE OVERLAY RECESS & ROUTE-STAGE VIEW TRANSITIONS
+   ========================================================================== */
+#app-stage {
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+
+.stage-normal {
+  transform: scale(1) translateZ(0);
+  opacity: 1;
+  transition:
+    transform var(--md-sys-motion-spring-default-spatial-duration, 500ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.38, 1.21, 0.22, 1)),
+    opacity var(--md-sys-motion-spring-default-effects-duration, 200ms) var(--md-sys-motion-spring-default-effects, cubic-bezier(0.34, 0.80, 0.34, 1));
+}
+
+.stage-recessed {
+  transform: scale(0.985) translateZ(0);
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    transform var(--md-sys-motion-spring-default-spatial-duration, 500ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.38, 1.21, 0.22, 1)),
+    opacity var(--md-sys-motion-spring-default-effects-duration, 200ms) var(--md-sys-motion-spring-default-effects, cubic-bezier(0.34, 0.80, 0.34, 1));
+}
+
+html.vt-running #app-stage {
+  will-change: transform, opacity;
+}
+
+#route-stage {
+  view-transition-name: route-stage;
+}
+
+#route-stage:focus:not(:focus-visible) {
+  outline: 2px solid transparent;
+}
+
+#route-stage:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: -4px;
+}
+
+html.theme-transition #route-stage,
+html.theme-transitioning #route-stage {
+  view-transition-name: none !important;
+}
+
+html.vt-route-nav {
+  view-transition-name: none;
+}
+
+html.vt-route-nav::view-transition-old(root),
+html.vt-route-nav::view-transition-new(root) {
+  display: none;
+  animation: none;
+}
+
+::view-transition-group(route-stage) {
+  animation-duration: var(--md-sys-motion-spring-default-spatial-duration, 420ms);
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+}
+
+::view-transition-old(route-stage),
+::view-transition-new(route-stage) {
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
+}
+
+html.vt-nav-forward::view-transition-old(route-stage) {
+  animation: m3RouteExitStart 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+html.vt-nav-forward::view-transition-new(route-stage) {
+  animation: m3RouteEnterEnd 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+html.vt-nav-backward::view-transition-old(route-stage) {
+  animation: m3RouteExitEnd 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+html.vt-nav-backward::view-transition-new(route-stage) {
+  animation: m3RouteEnterStart 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-route-nav::view-transition-old(route-stage) {
+  animation: m3ThemeFadeOut 160ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+:root[data-motion-scheme="standard"].vt-route-nav::view-transition-new(route-stage) {
+  animation: m3ThemeFadeIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes m3RouteExitStart {
+  to {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+@keyframes m3RouteEnterEnd {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes m3RouteExitEnd {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes m3RouteEnterStart {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-stage {
+    will-change: auto;
+  }
+
+  .stage-normal,
+  .stage-recessed {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: linear;
+  }
+
+  .stage-recessed {
+    transform: none;
+  }
+
+  #route-stage {
+    view-transition-name: none;
+  }
+
+  .m3-spring-card {
+    transition-property: box-shadow, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: linear;
+  }
+
+  .m3-spring-card:hover,
+  .m3-spring-card:active {
+    transform: none;
+  }
+
+  ::view-transition-group(route-stage),
+  ::view-transition-old(route-stage),
+  ::view-transition-new(route-stage),
+  ::view-transition-group(auth-media),
+  ::view-transition-group(auth-form),
+  ::view-transition-group(auth-brand),
+  ::view-transition-group(auth-footer),
+  ::view-transition-old(auth-media),
+  ::view-transition-new(auth-media),
+  ::view-transition-old(auth-form),
+  ::view-transition-new(auth-form) {
+    animation: none !important;
+  }
 }
