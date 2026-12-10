@@ -340,6 +340,36 @@ html.theme-transitioning::view-transition-new(root) {
 /* ==========================================================================
    M3 EXPRESSIVE AUTH ENTRANCE & AMBIENT SETTLE (Pure CSS, Compositor-Only)
    ========================================================================== */
+.vt-media {
+  transition: box-shadow var(--md-sys-motion-spring-default-effects-duration, 240ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.m3-auth-media-img {
+  transition: filter 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.m3-auth-media-night {
+  opacity: 0;
+  background: radial-gradient(
+    circle at 75% 20%,
+    oklch(12% 0.012 var(--seed-hue, 75) / 0.14) 0%,
+    oklch(10% 0.014 var(--seed-hue, 75) / 0.34) 100%
+  );
+  transition: opacity 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root.dark .m3-auth-media-img,
+.dark .m3-auth-media-img,
+[data-theme="dark"] .m3-auth-media-img {
+  filter: brightness(0.84) contrast(1.04) saturate(0.95);
+}
+
+:root.dark .m3-auth-media-night,
+.dark .m3-auth-media-night,
+[data-theme="dark"] .m3-auth-media-night {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .anim-stagger {
     animation: m3AuthStaggerIn var(--md-sys-motion-duration-medium3, 350ms) var(--md-sys-motion-easing-emphasized-decelerate) calc(120ms + var(--stagger-step, 0) * 35ms) backwards;
@@ -347,11 +377,18 @@ html.theme-transitioning::view-transition-new(root) {
 
   .m3-auth-media-img {
     animation: m3AuthMediaSettle var(--md-sys-motion-duration-long4, 700ms) var(--md-sys-motion-easing-emphasized-decelerate) both;
-    transition: transform var(--md-sys-motion-spring-slow-spatial-duration, 650ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.22, 1, 0.36, 1));
+    transition:
+      transform var(--md-sys-motion-spring-slow-spatial-duration, 650ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.22, 1, 0.36, 1)),
+      filter 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+  }
+
+  /* Two-plane parallax: backdrop drifts down slightly while horizon caption lifts */
+  .vt-media:hover {
+    box-shadow: var(--md-sys-elevation-level2);
   }
 
   .vt-media:hover .m3-auth-media-img {
-    transform: scale(1.018);
+    transform: scale(1.032) translate3d(0, 3px, 0);
   }
 
   .m3-auth-quote-card {
@@ -359,8 +396,9 @@ html.theme-transitioning::view-transition-new(root) {
     transition: transform var(--md-sys-motion-spring-default-spatial-duration, 500ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.27, 1.06, 0.18, 1));
   }
 
+  .vt-media:hover .m3-auth-quote-card,
   .m3-auth-quote-card:hover {
-    transform: translateY(-2px);
+    transform: translate3d(0, -5px, 0);
   }
 
   .m3-theme-toggle-btn .m3-btn-icon {

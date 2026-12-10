@@ -16,6 +16,11 @@ import {
   AuthHelpTopic
 } from '../../data/auth-help.data';
 import {
+  EMAIL_INVALID_MESSAGE,
+  EMAIL_REQUIRED_MESSAGE,
+  resolveFieldError
+} from '../../utils/auth-validation';
+import {
   M3ButtonAnchorComponent,
   M3ButtonComponent,
   M3CardComponent,
@@ -63,22 +68,20 @@ export class LoginPageComponent {
   });
 
   getEmailError(): string | null {
-    const control = this.loginForm.controls.email;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    if (control.hasError('required')) {
-      return 'Please enter your email address.';
-    }
-    return 'Enter an email address in the format you@example.com.';
+    return resolveFieldError(
+      this.loginForm.controls.email,
+      this.submitAttempted(),
+      EMAIL_REQUIRED_MESSAGE,
+      EMAIL_INVALID_MESSAGE
+    );
   }
 
   getPasswordError(): string | null {
-    const control = this.loginForm.controls.password;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    return 'Please enter your password.';
+    return resolveFieldError(
+      this.loginForm.controls.password,
+      this.submitAttempted(),
+      'Ingresa tu contraseña.'
+    );
   }
 
   openTopic(topic: AuthHelpTopic): void {
@@ -115,7 +118,7 @@ export class LoginPageComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Invalid credentials or connection error. Please try again.');
+        this.errorMessage.set('Credenciales inválidas o error de conexión. Inténtalo nuevamente.');
       }
     });
   }

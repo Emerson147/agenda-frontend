@@ -6,6 +6,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthGatewayPort, RegisterPayload } from '../../../../core/ports/auth.gateway';
@@ -16,10 +17,17 @@ import {
   AuthHelpTopic
 } from '../../data/auth-help.data';
 import {
+  EMAIL_INVALID_MESSAGE,
+  EMAIL_REQUIRED_MESSAGE,
+  evaluatePasswordStrength,
+  resolveFieldError
+} from '../../utils/auth-validation';
+import {
   M3ButtonAnchorComponent,
   M3ButtonComponent,
   M3CardComponent,
   M3DialogComponent,
+  M3LinearProgressComponent,
   M3TextFieldComponent
 } from '../../../../shared/ui';
 
@@ -35,7 +43,8 @@ const PASSWORD_PATTERN = '^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=_!]).{
     M3ButtonAnchorComponent,
     M3TextFieldComponent,
     M3DialogComponent,
-    M3CardComponent
+    M3CardComponent,
+    M3LinearProgressComponent
   ],
   templateUrl: './register-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -67,43 +76,44 @@ export class RegisterPageComponent {
     const topic = this.activeTopic();
     return topic ? AUTH_HELP_CONTENT[topic] : AUTH_HELP_CONTENT.help;
   });
+  private readonly passwordValue = toSignal(
+    this.registerForm.controls.password.valueChanges,
+    { initialValue: this.registerForm.controls.password.value }
+  );
+  readonly passwordStrength = computed(() => evaluatePasswordStrength(this.passwordValue()));
 
   getFirstNameError(): string | null {
-    const control = this.registerForm.controls.nombres;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    return 'Please enter your first name.';
+    return resolveFieldError(
+      this.registerForm.controls.nombres,
+      this.submitAttempted(),
+      'Ingresa tu nombre.'
+    );
   }
 
   getLastNameError(): string | null {
-    const control = this.registerForm.controls.apellidos;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    return 'Please enter your last name.';
+    return resolveFieldError(
+      this.registerForm.controls.apellidos,
+      this.submitAttempted(),
+      'Ingresa tu apellido.'
+    );
   }
 
   getEmailError(): string | null {
-    const control = this.registerForm.controls.email;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    if (control.hasError('required')) {
-      return 'Please enter your email address.';
-    }
-    return 'Enter an email address in the format you@example.com.';
+    return resolveFieldError(
+      this.registerForm.controls.email,
+      this.submitAttempted(),
+      EMAIL_REQUIRED_MESSAGE,
+      EMAIL_INVALID_MESSAGE
+    );
   }
 
   getPasswordError(): string | null {
-    const control = this.registerForm.controls.password;
-    if (!control.invalid || (!control.touched && !this.submitAttempted())) {
-      return null;
-    }
-    if (control.hasError('required')) {
-      return 'Please choose a password.';
-    }
-    return 'Use 8+ chars with uppercase, lowercase, number, and symbol.';
+    return resolveFieldError(
+      this.registerForm.controls.password,
+      this.submitAttempted(),
+      'Elige una contraseña.',
+      'Usa 8+ caracteres con mayúscula, minúscula, número y símbolo.'
+    );
   }
 
   openTopic(topic: AuthHelpTopic): void {
@@ -144,12 +154,19 @@ export class RegisterPageComponent {
     };
 
     this.authGateway.register(payload).subscribe({
-      next: () => {
+      next: (response) => {
         this.isLoading.set(false);
+        // Enter dashboard directly when registration returns a session token.
+        if (response?.token || this.authGateway.isAuthenticated()) {
+          this.router.navigate(['/']);
+          return;
+        }
         this.router.navigate(['/login']);
       },
       error: (err) => {
-        this.errorMessage.set(err?.error?.message || 'Registration failed. Please try again.');
+        this.errorMessage.set(
+          err?.error?.message || 'No se pudo completar el registro. Inténtalo nuevamente.'
+        );
         this.isLoading.set(false);
       }
     });

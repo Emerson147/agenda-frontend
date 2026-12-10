@@ -120,8 +120,10 @@
 
 /* =========================================================
    UTILITY CLASSES — 15 BASELINE + 15 EMPHASIZED (M3 Expressive)
+   Scoped to @layer components so Tailwind utility overrides
+   (e.g. font-light, tracking-tight) take precedence cleanly.
    ========================================================= */
-
+@layer components {
 /* --- 1. DISPLAY (Brand Typeface + Balanced Wrapping) --- */
 .text-display-lg,
 .text-display-lg-emphasized,
@@ -375,4 +377,5 @@
   line-height: var(--md-sys-typescale-label-small-line-height);
   letter-spacing: var(--md-sys-typescale-label-small-tracking);
   font-weight: var(--md-sys-typescale-label-small-emphasized-weight);
+}
 }

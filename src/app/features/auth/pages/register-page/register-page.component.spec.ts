@@ -57,31 +57,48 @@ describe('RegisterPageComponent (Minimalismo Zen)', () => {
     fixture.detectChanges();
 
     expect(authGatewaySpy.register).not.toHaveBeenCalled();
-    expect(component.getFirstNameError()).toBe('Please enter your first name.');
-    expect(component.getLastNameError()).toBe('Please enter your last name.');
-    expect(component.getEmailError()).toBe('Please enter your email address.');
-    expect(component.getPasswordError()).toBe('Please choose a password.');
+    expect(component.getFirstNameError()).toBe('Ingresa tu nombre.');
+    expect(component.getLastNameError()).toBe('Ingresa tu apellido.');
+    expect(component.getEmailError()).toBe('Ingresa tu correo electrónico.');
+    expect(component.getPasswordError()).toBe('Elige una contraseña.');
     expect(doc.activeElement).toBe(firstNameInput);
   });
 
-  it('registers user with combined full name via AuthGatewayPort and navigates to /login', () => {
+  it('registers user with combined full name and navigates to dashboard when token is returned', () => {
     authGatewaySpy.register.and.returnValue(of({ token: 'new-jwt' }));
     const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
 
     component.registerForm.setValue({
-      nombres: 'Sora',
-      apellidos: 'Takahashi',
-      email: 'sora@sanctuary.dev',
+      nombres: 'Sofía',
+      apellidos: 'Navarro',
+      email: 'sofia@sanctuary.dev',
       password: 'Password1!'
     });
     component.onSubmit();
     fixture.detectChanges();
 
     expect(authGatewaySpy.register).toHaveBeenCalledWith({
-      nombre: 'Sora Takahashi',
-      email: 'sora@sanctuary.dev',
+      nombre: 'Sofía Navarro',
+      email: 'sofia@sanctuary.dev',
       password: 'Password1!'
     });
+    expect(navigateSpy).toHaveBeenCalledWith(['/']);
+  });
+
+  it('navigates to /login after registration when backend omits a session token', () => {
+    authGatewaySpy.register.and.returnValue(of({ token: '' }));
+    authGatewaySpy.isAuthenticated.and.returnValue(false);
+    const navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+
+    component.registerForm.setValue({
+      nombres: 'Sofía',
+      apellidos: 'Navarro',
+      email: 'sofia@sanctuary.dev',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 
@@ -110,10 +127,26 @@ describe('RegisterPageComponent (Minimalismo Zen)', () => {
     fixture.detectChanges();
 
     expect(component.infoDialogOpen()).toBeTrue();
-    expect(fixture.nativeElement.querySelector('m3-dialog dialog')?.textContent).toContain('Privacy');
+    expect(fixture.nativeElement.querySelector('m3-dialog dialog')?.textContent).toContain('Privacidad');
 
     component.closeTopic();
     fixture.detectChanges();
     expect(component.infoDialogOpen()).toBeFalse();
+  });
+
+  it('reveals progressive M3 linear strength meter only once user enters password text', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('m3-linear-progress')).toBeNull();
+
+    component.registerForm.controls.password.setValue('abc');
+    fixture.detectChanges();
+    expect(component.passwordStrength().label).toBe('Muy básica');
+    expect(el.querySelector('m3-linear-progress')).not.toBeNull();
+    expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('20');
+
+    component.registerForm.controls.password.setValue('Password1!');
+    fixture.detectChanges();
+    expect(component.passwordStrength().label).toBe('Segura');
+    expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('100');
   });
 });

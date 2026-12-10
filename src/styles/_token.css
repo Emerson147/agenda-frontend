@@ -16,9 +16,10 @@
 
   /* --- 1.1 Reference Typefaces & Weights --- */
   --md-ref-typeface-brand: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --md-ref-typeface-plain: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --md-ref-typeface-plain: 'Inter', system-ui, -apple-system, sans-serif;
   --md-ref-typeface-mono: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
 
+  --md-ref-typeface-weight-light: 300;
   --md-ref-typeface-weight-regular: 400;
   --md-ref-typeface-weight-medium: 500;
   --md-ref-typeface-weight-semibold: 600;

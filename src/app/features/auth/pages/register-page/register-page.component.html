@@ -1,34 +1,37 @@
-<div class="min-h-screen w-full bg-surface font-sans text-main selection:bg-tertiary/20 flex flex-col">
+<div class="min-h-screen min-h-dvh w-full bg-surface font-sans text-main selection:bg-tertiary/20 flex flex-col">
 
   <div id="app-stage"
-       class="min-h-screen w-full flex flex-col lg:flex-row p-3 sm:p-5 lg:p-6 gap-4 lg:gap-8"
+       class="flex-1 min-h-screen min-h-dvh w-full flex flex-col lg:flex-row p-4 sm:p-5 lg:p-6 gap-4 lg:gap-8"
        [class.stage-recessed]="infoDialogOpen()"
        [class.stage-normal]="!infoDialogOpen()">
 
-    <!-- Left Column: Architectural Zen Garden Canvas (Shared symmetric .vt-media target) -->
-    <div class="hidden lg:flex flex-1 relative">
-      <div class="relative w-full h-full min-h-160 rounded-m3-xl-inc overflow-hidden border border-outline-sub shadow-m3-level1 bg-surface-box flex flex-col justify-end items-start p-10 xl:p-12 vt-media">
+    <!-- Left Column (Desktop / Tablet): Architectural Zen Garden Canvas -->
+    <div class="hidden md:flex lg:flex-1 relative">
+      <div class="relative w-full md:h-48 lg:h-full lg:min-h-160 rounded-m3-xl-inc overflow-hidden border border-outline-sub shadow-m3-level1 bg-surface-box flex flex-col justify-end items-start p-6 sm:p-7 lg:p-10 xl:p-12 vt-media">
 
         <img
           src="assets/images/zen-sanctuary-art.jpg"
-          alt="Tranquil Japanese moss and raked gravel sanctuary garden beneath morning mist and bamboo"
+          alt="Jardín zen japonés con musgo, grava rastrillada, bambú y neblina matinal"
           fetchpriority="high"
-          class="m3-auth-media-img absolute inset-0 w-full h-full object-cover">
+          class="m3-auth-media-img absolute inset-0 w-full h-full object-cover object-[50%_42%] lg:object-center">
+
+        <!-- Soft atmospheric glaze active only in dark mode -->
+        <div aria-hidden="true" class="m3-auth-media-night absolute inset-0 pointer-events-none"></div>
 
         <!-- Soft subtle bottom-only scrim preserving mist & sage natural contrast -->
         <div
           aria-hidden="true"
-          class="absolute inset-x-0 bottom-0 h-44 pointer-events-none"
+          class="absolute inset-x-0 bottom-0 h-28 lg:h-44 pointer-events-none"
           style="background: linear-gradient(to top, oklch(14% 0.014 var(--seed-hue, 75) / 0.72) 0%, oklch(14% 0.014 var(--seed-hue, 75) / 0.22) 58%, transparent 100%);">
         </div>
 
         <!-- Quiet typographic horizon caption (zero card borders or badges) -->
         <div class="m3-auth-quote-card relative z-10 max-w-sm">
           <p class="text-title-md font-light leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
-            Cultivate unhurried depth.
+            Cultiva enfoque sin prisa.
           </p>
           <p class="text-[13px] mt-1" style="color: oklch(88% 0.012 var(--seed-hue, 75));">
-            Begin a calm daily cadence built around single intent.
+            Empieza un ritmo diario sereno con una sola intención.
           </p>
         </div>
 
@@ -36,21 +39,21 @@
     </div>
 
     <!-- Right Column: Calm Editorial Registration Panel -->
-    <div class="w-full lg:w-[46%] xl:w-[42%] flex flex-col justify-between py-2 px-4 sm:px-8 lg:px-10 xl:px-12 shrink-0 min-h-[calc(100vh-3rem)]">
+    <div class="flex-1 lg:flex-none w-full lg:w-[46%] xl:w-[42%] flex flex-col justify-between py-2 px-1 sm:px-8 lg:px-10 xl:px-12 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
 
       <!-- Top Header -->
-      <header class="anim-stagger flex items-center justify-between gap-4 pb-6" style="--stagger-step: 0">
-        <div class="flex items-center gap-3 vt-brand">
-          <div class="w-10 h-10 rounded-m3-lg bg-surface-high border border-outline-sub flex items-center justify-center text-tertiary shadow-m3-level1">
-            <span class="material-symbols-rounded text-2xl icon-filled" aria-hidden="true">eco</span>
+      <header class="anim-stagger flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6" style="--stagger-step: 0">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 vt-brand">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-m3-lg bg-surface-high border border-outline-sub flex items-center justify-center text-tertiary shadow-m3-level1">
+            <span class="material-symbols-rounded text-xl sm:text-2xl icon-filled" aria-hidden="true">eco</span>
           </div>
-          <div>
-            <p class="text-title-md font-medium tracking-tight text-main leading-tight">Focus Sanctuary</p>
-            <p class="text-[13px] text-muted font-normal leading-snug">Mindful agenda</p>
+          <div class="min-w-0">
+            <p class="text-[14px] sm:text-title-md font-medium tracking-tight text-main leading-tight whitespace-nowrap">Santuario de Enfoque</p>
+            <p class="text-[13px] text-muted font-normal leading-snug">Agenda consciente</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <m3-button
             [iconOnly]="true"
             variant="tonal"
@@ -58,7 +61,7 @@
             [morph]="true"
             customClass="m3-theme-toggle-btn"
             [icon]="themeService.isDarkMode() ? 'light_mode' : 'dark_mode'"
-            [ariaLabel]="themeService.isDarkMode() ? 'Switch to light theme' : 'Switch to dark theme'"
+            [ariaLabel]="themeService.isDarkMode() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
             (action)="themeService.toggleThemeMode($event)" />
 
           <a m3-button
@@ -66,7 +69,7 @@
              variant="outlined"
              size="sm"
              [morph]="true">
-            Sign in
+            Iniciar sesión
           </a>
         </div>
       </header>
@@ -77,10 +80,10 @@
         <h1 id="register-heading"
             class="anim-stagger text-display-md font-light text-main tracking-[-0.03em] mb-2"
             style="--stagger-step: 1">
-          Create account
+          Crear cuenta
         </h1>
-        <p class="anim-stagger text-body-md text-muted mb-8 leading-relaxed" style="--stagger-step: 2">
-          Set up your space for daily focus intents and sessions.
+        <p class="anim-stagger text-body-md text-muted mb-7 sm:mb-8 leading-relaxed" style="--stagger-step: 2">
+          Configura tu espacio para planificar intenciones y sesiones de enfoque.
         </p>
 
         <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" aria-labelledby="register-heading" novalidate class="space-y-4">
@@ -93,8 +96,8 @@
               formControlName="nombres"
               type="text"
               variant="outlined"
-              label="First name *"
-              placeholder="Sora"
+              label="Nombre *"
+              placeholder="Sofía"
               icon="person"
               autocomplete="given-name"
               enterkeyhint="next"
@@ -107,8 +110,8 @@
               formControlName="apellidos"
               type="text"
               variant="outlined"
-              label="Last name *"
-              placeholder="Takahashi"
+              label="Apellido *"
+              placeholder="Navarro"
               icon="badge"
               autocomplete="family-name"
               enterkeyhint="next"
@@ -124,8 +127,8 @@
               formControlName="email"
               type="email"
               variant="outlined"
-              label="Email *"
-              placeholder="you@example.com"
+              label="Correo electrónico *"
+              placeholder="nombre@ejemplo.com"
               icon="mail"
               autocomplete="username"
               enterkeyhint="next"
@@ -141,15 +144,30 @@
               formControlName="password"
               type="password"
               variant="outlined"
-              label="Password *"
+              label="Contraseña *"
               placeholder="••••••••"
               icon="lock"
               autocomplete="new-password"
               enterkeyhint="done"
               [required]="true"
               [passwordToggle]="true"
-              supportingText="Use 8+ chars with uppercase, lowercase, number, and symbol."
+              supportingText="Usa 8+ caracteres con mayúscula, minúscula, número y símbolo."
               [errorText]="getPasswordError()" />
+
+            @if (passwordStrength().percent > 0) {
+              <div class="mt-2 flex items-center gap-3 px-0.5">
+                <m3-linear-progress
+                  class="flex-1"
+                  size="sm"
+                  [showStop]="false"
+                  [value]="passwordStrength().percent"
+                  [color]="passwordStrength().color"
+                  ariaLabel="Seguridad de contraseña" />
+                <span class="text-[13px] font-medium text-muted shrink-0">
+                  {{ passwordStrength().label }}
+                </span>
+              </div>
+            }
           </div>
 
           <!-- Accessible Registration Error Banner -->
@@ -175,19 +193,19 @@
               icon="arrow_forward"
               [iconTrailing]="true"
               customClass="w-full justify-center">
-              {{ isLoading() ? 'Creating account...' : 'Create account' }}
+              {{ isLoading() ? 'Creando cuenta...' : 'Crear cuenta' }}
             </m3-button>
           </div>
         </form>
       </main>
 
       <!-- Bottom Quiet Footer -->
-      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-6 border-t border-outline-sub vt-footer" style="--stagger-step: 7">
-        <span>Focus Sanctuary</span>
-        <nav aria-label="Legal and help links" class="flex items-center gap-1">
-          <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacy</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('terms')">Terms</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('help')">Help</m3-button>
+      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub vt-footer" style="--stagger-step: 7">
+        <span>Santuario de Enfoque</span>
+        <nav aria-label="Enlaces legales y de ayuda" class="flex items-center gap-1">
+          <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacidad</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('terms')">Términos</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('help')">Ayuda</m3-button>
         </nav>
       </footer>
     </div>
@@ -209,7 +227,7 @@
     </p>
 
     <div dialog-actions>
-      <m3-button variant="filled" (action)="closeTopic()">Got it</m3-button>
+      <m3-button variant="filled" (action)="closeTopic()">Entendido</m3-button>
     </div>
   </m3-dialog>
 

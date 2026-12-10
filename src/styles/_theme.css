@@ -5,6 +5,11 @@
    ========================================================================== */
 
 @theme {
+  /* Typography Families (Bridges Tailwind font-sans / font-mono to M3 tokens) */
+  --font-sans: var(--md-ref-typeface-plain);
+  --font-display: var(--md-ref-typeface-brand);
+  --font-mono: var(--md-ref-typeface-mono);
+
   /* Surfaces & Containers */
   --color-surface-dim: var(--md-sys-color-surface-dim);
   --color-surface: var(--md-sys-color-surface);

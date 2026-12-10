@@ -57,8 +57,8 @@ describe('LoginPageComponent (M3 Expressive)', () => {
     fixture.detectChanges();
 
     expect(authGatewaySpy.login).not.toHaveBeenCalled();
-    expect(component.getEmailError()).toBe('Please enter your email address.');
-    expect(component.getPasswordError()).toBe('Please enter your password.');
+    expect(component.getEmailError()).toBe('Ingresa tu correo electrónico.');
+    expect(component.getPasswordError()).toBe('Ingresa tu contraseña.');
     expect(doc.activeElement).toBe(emailInput);
   });
 
@@ -91,7 +91,7 @@ describe('LoginPageComponent (M3 Expressive)', () => {
     fixture.detectChanges();
 
     const alertEl = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement | null;
-    expect(alertEl?.textContent).toContain('Invalid credentials or connection error');
+    expect(alertEl?.textContent).toContain('Credenciales inválidas o error de conexión');
     expect(component.loginForm.controls.email.value).toBe('zen@sanctuary.dev');
   });
 
@@ -103,7 +103,7 @@ describe('LoginPageComponent (M3 Expressive)', () => {
 
     expect(component.infoDialogOpen()).toBeTrue();
     const dialog = fixture.nativeElement.querySelector('m3-dialog dialog') as HTMLDialogElement | null;
-    expect(dialog?.textContent).toContain('Account recovery');
+    expect(dialog?.textContent).toContain('Recuperación de cuenta');
 
     component.closeTopic();
     fixture.detectChanges();
