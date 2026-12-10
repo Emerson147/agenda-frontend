@@ -5,8 +5,9 @@
    ========================================================================== */
 
 @theme {
-  /* Typography Families (Bridges Tailwind font-sans / font-mono to M3 tokens) */
+  /* Typography Families (Bridges Tailwind font-sans / font-serif / font-mono to M3 tokens) */
   --font-sans: var(--md-ref-typeface-plain);
+  --font-serif: var(--md-ref-typeface-brand);
   --font-display: var(--md-ref-typeface-brand);
   --font-mono: var(--md-ref-typeface-mono);
 

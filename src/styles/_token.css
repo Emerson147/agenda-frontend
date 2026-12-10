@@ -15,7 +15,7 @@
   --in-oklch: ;
 
   /* --- 1.1 Reference Typefaces & Weights --- */
-  --md-ref-typeface-brand: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --md-ref-typeface-brand: 'Fraunces', Georgia, serif;
   --md-ref-typeface-plain: 'Inter', system-ui, -apple-system, sans-serif;
   --md-ref-typeface-mono: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
 
