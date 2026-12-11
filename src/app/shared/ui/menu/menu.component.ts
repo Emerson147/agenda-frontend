@@ -1,10 +1,12 @@
+import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   Component,
+  ElementRef,
+  inject,
   input,
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 /**
  * Material Design 3 (M3) Menu Component
@@ -24,15 +26,53 @@ import { CommonModule } from '@angular/common';
   host: {
     class: 'block',
     role: 'menu',
+    '(keydown)': 'onKeydown($event)',
   },
   template: `
-    <div class="flex flex-col py-2 bg-surface-box text-main rounded-m3-md shadow-m3-level2 overflow-hidden min-w-[112px] max-w-[280px]">
+    <div
+      [class]="embedded()
+        ? 'flex flex-col py-1.5 text-main'
+        : 'flex flex-col py-2 bg-surface-box text-main rounded-m3-md shadow-m3-level2 overflow-hidden min-w-[112px] max-w-[280px]'">
       <ng-content />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class M3MenuComponent {}
+export class M3MenuComponent {
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly document = inject(DOCUMENT);
+
+  readonly embedded = input<boolean>(false);
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+
+    const items = Array.from(
+      this.hostEl.nativeElement.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+    );
+    if (items.length === 0) return;
+
+    event.preventDefault();
+    const activeIndex = items.findIndex((el) => el === this.document.activeElement);
+
+    if (event.key === 'Home') {
+      items[0].focus();
+      return;
+    }
+    if (event.key === 'End') {
+      items[items.length - 1].focus();
+      return;
+    }
+
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = activeIndex === -1
+      ? (delta > 0 ? 0 : items.length - 1)
+      : (activeIndex + delta + items.length) % items.length;
+
+    items[nextIndex].focus();
+  }
+}
 
 /**
  * M3 Menu Item Component
@@ -40,8 +80,8 @@ export class M3MenuComponent {}
  * Anatomy:
  * - Height: 48dp (WCAG accessible touch target)
  * - Horizontal padding: 12dp (px-3)
- * - Leading icon: 24dp (text-muted)
- * - Label: text-label-lg (text-main)
+ * - Leading icon: 24dp (text-muted or text-error for danger tone)
+ * - Label: text-label-lg (text-main or text-error for danger tone)
  * - Trailing text/shortcut: text-label-md
  * - Layer 2: CSS .state-layer + .focus-ring-m3
  */
@@ -59,28 +99,37 @@ export class M3MenuComponent {}
       role="menuitem"
       [disabled]="disabled()"
       (click)="onClick()"
-      class="state-layer focus-ring-m3 relative flex items-center justify-between w-full h-12 px-3 disabled:opacity-[0.38] disabled:pointer-events-none cursor-pointer bg-transparent text-start overflow-hidden">
+      class="state-layer focus-ring-m3 relative flex items-center justify-between w-full h-12 px-3.5 disabled:opacity-[0.38] disabled:pointer-events-none cursor-pointer bg-transparent text-start overflow-hidden"
+      [class.text-error]="tone() === 'danger'"
+      [class.text-main]="tone() !== 'danger'">
 
       <!-- Leading section (Icon + Label) -->
-      <div class="flex items-center z-10 pointer-events-none">
+      <div class="flex items-center min-w-0 z-10 pointer-events-none">
         @if (leadingIcon()) {
-          <span class="material-symbols-rounded text-[24px] text-muted me-3 shrink-0" aria-hidden="true">
+          <span
+            class="material-symbols-rounded text-[22px] me-3 shrink-0"
+            [class.text-error]="tone() === 'danger'"
+            [class.text-muted]="tone() !== 'danger'"
+            aria-hidden="true">
             {{ leadingIcon() }}
           </span>
         }
-        <span class="text-label-lg text-main truncate">
+        <span
+          class="text-label-lg truncate"
+          [class.text-error]="tone() === 'danger'"
+          [class.text-main]="tone() !== 'danger'">
           <ng-content />
         </span>
       </div>
 
       <!-- Trailing section (Icon or shortcut text) -->
       @if (trailingIcon() || trailingText()) {
-        <div class="flex items-center ms-4 z-10 text-muted pointer-events-none shrink-0">
+        <div class="flex items-center ms-3 z-10 text-muted pointer-events-none shrink-0">
           @if (trailingText()) {
-            <span class="text-label-md me-2">{{ trailingText() }}</span>
+            <span class="text-label-md tabular-nums" [class.me-1.5]="!!trailingIcon()">{{ trailingText() }}</span>
           }
           @if (trailingIcon()) {
-            <span class="material-symbols-rounded text-[24px]" aria-hidden="true">{{ trailingIcon() }}</span>
+            <span class="material-symbols-rounded text-[20px]" aria-hidden="true">{{ trailingIcon() }}</span>
           }
         </div>
       }
@@ -92,6 +141,7 @@ export class M3MenuItemComponent {
   leadingIcon = input<string>('');
   trailingIcon = input<string>('');
   trailingText = input<string>('');
+  tone = input<'default' | 'danger'>('default');
   disabled = input<boolean>(false);
   itemClick = output<void>();
 

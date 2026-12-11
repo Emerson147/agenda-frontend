@@ -1,95 +1,109 @@
-  <div class="h-dvh overflow-hidden w-full font-sans text-main selection:bg-primary/20 relative flex flex-col transition-colors duration-500"
-      [class.bg-surface-low]="layoutService.effectiveNavigationStyle() === 'Guapa'"
-      [class.bg-surface]="layoutService.effectiveNavigationStyle() !== 'Guapa'">
-       
-      <!-- STAGE SHELL (Recesses behind Top Layer modals without ancestor blur) -->
-      <div id="app-stage"
-           class="flex-1 flex flex-col min-h-0 relative"
-           [class.stage-recessed]="isSettingsOpen() || stageOverlay.isOverlayOpen()"
-           [class.stage-normal]="!(isSettingsOpen() || stageOverlay.isOverlayOpen())">
+<div class="h-dvh overflow-hidden w-full bg-surface font-sans text-main selection:bg-primary/20 relative flex flex-col">
 
-        <!-- MAIN ROUTER CONTENT (Dynamic padding based on effective M3 navigation style) -->
-        <main class="flex-1 w-full h-dvh relative transition-[padding] duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] flex flex-col"
-              [class.ps-64]="layoutService.effectiveNavigationStyle() !== 'Dock' && layoutService.effectiveNavigationStyle() !== 'Tasks' && layoutService.effectiveNavigationStyle() !== 'Guapa'"
-              [class.ps-24]="layoutService.effectiveNavigationStyle() === 'Tasks'"
-              [ngClass]="layoutService.effectiveNavigationStyle() === 'Guapa' ? 'ps-70 pe-6 py-6' : ''">
-          
-          <div class="flex-1 w-full h-full relative transition-[background-color,border-radius,box-shadow] duration-500"
-               [ngClass]="layoutService.effectiveNavigationStyle() === 'Guapa' ? 'bg-surface rounded-[2.5rem] shadow-sm overflow-hidden' : ''">
-            <div id="route-stage"
-                 tabindex="-1"
-                 class="w-full h-full overflow-y-auto overscroll-contain"
-                 [class.m3-scrollbar]="layoutService.effectiveNavigationStyle() !== 'Guapa'"
-                 [class.scrollbar-none]="layoutService.effectiveNavigationStyle() === 'Guapa'">
-              <router-outlet></router-outlet>
-            </div>
-          </div>
-        </main>
+  <!-- Skip Link (WCAG 2.4.1 Bypass Blocks) -->
+  <a
+    href="#route-stage"
+    (click)="skipToMain($event)"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-60 focus:px-4 focus:py-2.5 focus:rounded-full focus:bg-primary focus:text-on-primary focus:shadow-m3-level3 focus-ring-m3 text-label-lg font-medium">
+    Saltar al contenido principal
+  </a>
 
-        <app-layout-sidebar></app-layout-sidebar>
+  <!-- Stage Shell (Recesses behind Top Layer dialogs without ancestor blur) -->
+  <div id="app-stage"
+       class="flex-1 flex flex-col min-h-0 relative"
+       [class.stage-recessed]="isSettingsOpen() || stageOverlay.isOverlayOpen()"
+       [class.stage-normal]="!(isSettingsOpen() || stageOverlay.isOverlayOpen())">
+
+    <!-- Main Router Viewport (Adapts horizontal offset to M3 Navigation Style) -->
+    <main [class]="'flex-1 w-full h-dvh relative transition-[padding] duration-m3-medium2 ease-m3-emphasized flex flex-col ' + mainPaddingClass()">
+      <div class="flex-1 w-full h-full relative">
+        <div id="route-stage"
+             tabindex="-1"
+             class="w-full h-full overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar"
+             [class.pb-28]="isDockMode()">
+          <router-outlet></router-outlet>
+        </div>
+      </div>
+    </main>
+
+    <app-layout-sidebar (openPreferences)="openSettings()" />
+  </div>
+
+  <!-- Preferences Dialog in Top Layer (Outside #app-stage) -->
+  <m3-dialog
+    [(open)]="isSettingsOpen"
+    variant="expressive"
+    tone="tertiary"
+    size="sm"
+    headline="Preferencias de sesión"
+    icon="tune"
+    [showCloseButton]="true">
+
+    <div class="flex flex-col gap-5 py-1">
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-main">
+          <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">self_improvement</span>
+          <span class="text-body-md">Enfoque</span>
+        </div>
+        <m3-button-group
+          variant="connected"
+          size="sm"
+          ariaLabel="Duración de enfoque"
+          [options]="focusOptions"
+          [value]="[layoutService.focusMinutes() + '']"
+          (selectionChange)="onDurationChange('focus', $event)" />
       </div>
 
-      <!-- SETTINGS MODAL DIALOG (M3 Dialog Suite — Top Layer outside #app-stage) -->
-      <m3-dialog
-        [(open)]="isSettingsOpen"
-        headline="Preferences & Sanctuary Timers"
-        icon="tune"
-        [showCloseButton]="true">
-        
-        <div class="flex flex-col gap-5 py-2">
-          <!-- Focus Duration -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-main">
-              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">self_improvement</span>
-              <span class="text-body-md">Focus duration</span>
-            </div>
-            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
-              45 min
-            </div>
-          </div>
-
-          <!-- Short Break Duration -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-main">
-              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
-              <span class="text-body-md">Short break</span>
-            </div>
-            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
-              5 min
-            </div>
-          </div>
-
-          <!-- Long Break Duration -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-main">
-              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
-              <span class="text-body-md">Long break</span>
-            </div>
-            <div class="px-3 py-1 bg-surface-highest text-main rounded-m3-sm text-label-lg font-semibold">
-              15 min
-            </div>
-          </div>
-
-          <div class="h-px w-full bg-outline-sub my-1"></div>
-
-          <!-- Soundscapes & Notifications -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3 text-main">
-              <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">notifications_active</span>
-              <span class="text-body-md">Chime at end of cycle</span>
-            </div>
-            <m3-switch [checked]="true" ariaLabel="Chime at end of cycle" />
-          </div>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-main">
+          <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
+          <span class="text-body-md">Pausa corta</span>
         </div>
+        <m3-button-group
+          variant="connected"
+          size="sm"
+          ariaLabel="Duración de pausa corta"
+          [options]="shortBreakOptions"
+          [value]="[layoutService.shortBreakMinutes() + '']"
+          (selectionChange)="onDurationChange('short', $event)" />
+      </div>
 
-        <!-- Dialog Actions Area -->
-        <div dialog-actions>
-          <m3-button
-            variant="filled"
-            (action)="isSettingsOpen.set(false)">
-            Done
-          </m3-button>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-main">
+          <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
+          <span class="text-body-md">Pausa larga</span>
         </div>
-      </m3-dialog>
+        <m3-button-group
+          variant="connected"
+          size="sm"
+          ariaLabel="Duración de pausa larga"
+          [options]="longBreakOptions"
+          [value]="[layoutService.longBreakMinutes() + '']"
+          (selectionChange)="onDurationChange('long', $event)" />
+      </div>
 
+      <div class="h-px w-full bg-outline-sub"></div>
+
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-main">
+          <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">notifications_active</span>
+          <span class="text-body-md">Sonido al finalizar ciclo</span>
+        </div>
+        <m3-switch
+          [checked]="layoutService.chimeEnabled()"
+          (changed)="layoutService.setChimeEnabled($event)"
+          ariaLabel="Sonido al finalizar el ciclo" />
+      </div>
     </div>
+
+    <div dialog-actions>
+      <m3-button
+        variant="filled"
+        [morph]="true"
+        (action)="isSettingsOpen.set(false)">
+        Listo
+      </m3-button>
+    </div>
+  </m3-dialog>
+
+</div>

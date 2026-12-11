@@ -1,11 +1,7 @@
 @import "./styles/m3-expressive.css";
+@import "./styles/_view-transitions.css";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-
-:root {
-  --container-duration: 600ms;
-  --container-ease: var(--md-sys-motion-easing-emphasized);
-}
 
 html {
   background-color: var(--md-sys-color-surface);
@@ -49,295 +45,6 @@ body {
 }
 
 /* ==========================================================================
-   VIEW TRANSITIONS API (Browser Native FLIP & Shared Element Navigation)
-   ========================================================================== */
-@layer utilities {
-  .vt-brand {
-    view-transition-name: auth-brand;
-    contain: layout;
-  }
-
-  .vt-media {
-    view-transition-name: auth-media;
-    contain: paint;
-    will-change: transform;
-  }
-
-  .vt-form {
-    view-transition-name: auth-form;
-    contain: layout;
-    will-change: transform;
-  }
-
-  .vt-footer {
-    view-transition-name: auth-footer;
-    contain: layout;
-  }
-}
-
-::view-transition-group(auth-media),
-::view-transition-group(auth-form),
-::view-transition-group(auth-brand),
-::view-transition-group(auth-footer) {
-  animation-duration: 380ms;
-  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
-}
-
-::view-transition-image-pair(auth-media),
-::view-transition-image-pair(auth-form) {
-  isolation: isolate;
-}
-
-::view-transition-old(auth-media),
-::view-transition-new(auth-media) {
-  animation-duration: 380ms;
-  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  mix-blend-mode: normal;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-}
-
-::view-transition-old(auth-form),
-::view-transition-new(auth-form) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
-  mix-blend-mode: normal;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-}
-
-/* ==========================================================================
-   THEME VIEW TRANSITION (Silky smooth Dark/Light mode crossfade)
-   Scoped to theme-transitioning so component transitions don't flash the background
-   ========================================================================== */
-html.theme-transitioning::view-transition-old(root),
-html.theme-transitioning::view-transition-new(root) {
-  animation-duration: 350ms;
-  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
-}
-
-html.theme-transitioning::view-transition-old(root) {
-  animation-name: m3ThemeFadeOut;
-}
-
-html.theme-transitioning::view-transition-new(root) {
-  animation-name: m3ThemeFadeIn;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-@keyframes m3ThemeFadeOut {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes m3ThemeFadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-/* ==========================================================================
-   M3 CONTAINER TRANSFORM (Options FAB/Button <-> Popover <-> Appearance)
-   Official M3 Motion Spec: https://m3.material.io/styles/motion/transitions
-   ========================================================================== */
-::view-transition-group(options-container) {
-  animation-duration: var(--container-duration, 600ms);
-  animation-timing-function: var(--container-ease);
-  overflow: clip;
-  border-radius: 20px;
-  box-shadow: var(--md-sys-elevation-level4);
-}
-
-::view-transition-old(options-container),
-::view-transition-new(options-container) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: bottom center;
-  mix-blend-mode: normal;
-}
-
-/* 1. Al abrir: el icono rota suavemente y se disuelve en blur */
-:root[data-view-transition="open"]::view-transition-old(options-container) {
-  inset: 0;
-  margin: auto;
-  width: auto;
-  height: auto;
-  object-fit: none;
-  animation: m3ContainerIconOut 250ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-@keyframes m3ContainerIconOut {
-  to {
-    opacity: 0;
-    transform: rotate(45deg) scale(0.6);
-    filter: blur(8px);
-  }
-}
-
-/* 2. Entrada de nuevo contenido con blur líquido y fade progresivo */
-:root[data-view-transition="open"]::view-transition-new(options-container),
-:root[data-view-transition="morph"]::view-transition-new(options-container) {
-  animation: m3OptionsContentIn 500ms 60ms var(--container-ease) both;
-}
-
-@keyframes m3OptionsContentIn {
-  from {
-    opacity: 0;
-    filter: blur(16px);
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateY(0);
-  }
-}
-
-/* 3. Salida de menús al cerrar: DISSOLVE LÍQUIDO con blur(32px) de PrettyModal */
-::view-transition-old(options-container) {
-  animation: m3ContainerContentOut 450ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-@keyframes m3ContainerContentOut {
-  to {
-    opacity: 0;
-    filter: blur(32px);
-  }
-}
-
-/* 4. Al cerrar: el botón emerge del blur líquido con total suavidad */
-:root[data-view-transition="close"]::view-transition-new(options-container) {
-  animation: m3ContainerButtonIn 450ms 150ms var(--container-ease) both;
-}
-
-@keyframes m3ContainerButtonIn {
-  from {
-    opacity: 0;
-    filter: blur(12px);
-    transform: scale(0.82);
-  }
-
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: scale(1);
-  }
-}
-
-/* Transición suave del scrim (backdrop) de fondo */
-::view-transition-group(options-scrim) {
-  animation-duration: 400ms;
-}
-
-::view-transition-old(options-scrim),
-::view-transition-new(options-scrim) {
-  animation-timing-function: var(--md-sys-motion-spring-default-effects);
-}
-
-/* ==========================================================================
-   DYNAMIC TITLE MORPHING (Hero Typography Transitions)
-   Los títulos SOLO se desacoplan cuando tienen un origen y destino real.
-   ========================================================================== */
-
-/* 1. Por defecto, son contenido estático del contenedor (viajan con blur y física natural) */
-.vt-title-options,
-.vt-title-appearance {
-  view-transition-name: none;
-}
-
-/* 2. options-title SOLO viaja si estamos en apertura/cierre del sidebar */
-:root[data-view-transition="open"] .vt-title-options,
-:root[data-view-transition="close"] .vt-title-options {
-  view-transition-name: options-title;
-}
-
-/* 3. appearance-title SOLO viaja durante el morph entre Opciones y Apariencia */
-:root[data-view-transition="morph"] .vt-title-appearance {
-  view-transition-name: appearance-title;
-}
-
-::view-transition-group(options-title),
-::view-transition-group(appearance-title) {
-  animation-duration: var(--container-duration, 600ms);
-  animation-timing-function: var(--container-ease);
-  overflow: visible;
-  z-index: 60;
-}
-
-::view-transition-old(options-title),
-::view-transition-new(options-title),
-::view-transition-old(appearance-title),
-::view-transition-new(appearance-title) {
-  height: 100%;
-  width: 100%;
-  object-fit: contain;
-  object-position: left center;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(options-title),
-::view-transition-old(appearance-title) {
-  animation: m3TitleFadeOut 180ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-::view-transition-new(options-title),
-::view-transition-new(appearance-title) {
-  animation: m3TitleFadeIn 350ms 100ms var(--container-ease) both;
-}
-
-@keyframes m3TitleFadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes m3TitleFadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  ::view-transition-group(options-container),
-  ::view-transition-old(options-container),
-  ::view-transition-new(options-container),
-  ::view-transition-group(options-scrim),
-  ::view-transition-old(options-scrim),
-  ::view-transition-new(options-scrim),
-  ::view-transition-group(options-title),
-  ::view-transition-old(options-title),
-  ::view-transition-new(options-title),
-  ::view-transition-group(appearance-title),
-  ::view-transition-old(appearance-title),
-  ::view-transition-new(appearance-title) {
-    animation: none !important;
-  }
-}
-
-/* ==========================================================================
    M3 EXPRESSIVE AUTH ENTRANCE & AMBIENT SETTLE (Pure CSS, Compositor-Only)
    ========================================================================== */
 .vt-media {
@@ -350,11 +57,9 @@ html.theme-transitioning::view-transition-new(root) {
 
 .m3-auth-media-night {
   opacity: 0;
-  background: radial-gradient(
-    circle at 75% 20%,
-    oklch(12% 0.012 var(--seed-hue, 75) / 0.14) 0%,
-    oklch(10% 0.014 var(--seed-hue, 75) / 0.34) 100%
-  );
+  background: radial-gradient(circle at 75% 20%,
+      oklch(12% 0.012 var(--seed-hue, 75) / 0.14) 0%,
+      oklch(10% 0.014 var(--seed-hue, 75) / 0.34) 100%);
   transition: opacity 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
@@ -382,7 +87,6 @@ html.theme-transitioning::view-transition-new(root) {
       filter 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
   }
 
-  /* Two-plane parallax: backdrop drifts down slightly while horizon caption lifts */
   .vt-media:hover {
     box-shadow: var(--md-sys-elevation-level2);
   }
@@ -420,6 +124,7 @@ html.vt-running .m3-auth-quote-card {
   from {
     transform: scale(1.045);
   }
+
   to {
     transform: scale(1);
   }
@@ -430,6 +135,7 @@ html.vt-running .m3-auth-quote-card {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -441,6 +147,7 @@ html.vt-running .m3-auth-quote-card {
     opacity: 0;
     transform: translateY(12px) scale(0.985);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -470,23 +177,24 @@ html.vt-running .m3-auth-quote-card {
     box-shadow var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects, cubic-bezier(0.31, 0.94, 0.34, 1)),
     border-color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects, cubic-bezier(0.31, 0.94, 0.34, 1));
 }
+
 .m3-spring-card:hover {
   transform: translateY(-2px);
 }
+
 .m3-spring-card:active {
   transform: scale(0.985);
 }
 
 /* ==========================================================================
-   CAPA 4: STAGE OVERLAY RECESS & ROUTE-STAGE VIEW TRANSITIONS
+   STAGE OVERLAY RECESS & ROUTE FOCUS RING
    ========================================================================== */
 #app-stage {
   transform-origin: center top;
-  will-change: transform, opacity;
 }
 
 .stage-normal {
-  transform: scale(1) translateZ(0);
+  transform: none;
   opacity: 1;
   transition:
     transform var(--md-sys-motion-spring-default-spatial-duration, 500ms) var(--md-sys-motion-spring-default-spatial, cubic-bezier(0.38, 1.21, 0.22, 1)),
@@ -494,6 +202,7 @@ html.vt-running .m3-auth-quote-card {
 }
 
 .stage-recessed {
+  will-change: transform, opacity;
   transform: scale(0.985) translateZ(0);
   opacity: 0.72;
   pointer-events: none;
@@ -507,10 +216,6 @@ html.vt-running #app-stage {
   will-change: transform, opacity;
 }
 
-#route-stage {
-  view-transition-name: route-stage;
-}
-
 #route-stage:focus:not(:focus-visible) {
   outline: 2px solid transparent;
 }
@@ -518,84 +223,6 @@ html.vt-running #app-stage {
 #route-stage:focus-visible {
   outline: 2px solid var(--md-sys-color-secondary);
   outline-offset: -4px;
-}
-
-html.theme-transition #route-stage,
-html.theme-transitioning #route-stage {
-  view-transition-name: none !important;
-}
-
-html.vt-route-nav {
-  view-transition-name: none;
-}
-
-html.vt-route-nav::view-transition-old(root),
-html.vt-route-nav::view-transition-new(root) {
-  display: none;
-  animation: none;
-}
-
-::view-transition-group(route-stage) {
-  animation-duration: var(--md-sys-motion-spring-default-spatial-duration, 420ms);
-  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
-}
-
-::view-transition-old(route-stage),
-::view-transition-new(route-stage) {
-  mix-blend-mode: normal;
-  backface-visibility: hidden;
-}
-
-html.vt-nav-forward::view-transition-old(route-stage) {
-  animation: m3RouteExitStart 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
-}
-
-html.vt-nav-forward::view-transition-new(route-stage) {
-  animation: m3RouteEnterEnd 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
-}
-
-html.vt-nav-backward::view-transition-old(route-stage) {
-  animation: m3RouteExitEnd 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
-}
-
-html.vt-nav-backward::view-transition-new(route-stage) {
-  animation: m3RouteEnterStart 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
-}
-
-:root[data-motion-scheme="standard"].vt-route-nav::view-transition-old(route-stage) {
-  animation: m3ThemeFadeOut 160ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-:root[data-motion-scheme="standard"].vt-route-nav::view-transition-new(route-stage) {
-  animation: m3ThemeFadeIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-@keyframes m3RouteExitStart {
-  to {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-}
-
-@keyframes m3RouteEnterEnd {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-}
-
-@keyframes m3RouteExitEnd {
-  to {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-}
-
-@keyframes m3RouteEnterStart {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -614,10 +241,6 @@ html.vt-nav-backward::view-transition-new(route-stage) {
     transform: none;
   }
 
-  #route-stage {
-    view-transition-name: none;
-  }
-
   .m3-spring-card {
     transition-property: box-shadow, border-color;
     transition-duration: 150ms;
@@ -627,19 +250,5 @@ html.vt-nav-backward::view-transition-new(route-stage) {
   .m3-spring-card:hover,
   .m3-spring-card:active {
     transform: none;
-  }
-
-  ::view-transition-group(route-stage),
-  ::view-transition-old(route-stage),
-  ::view-transition-new(route-stage),
-  ::view-transition-group(auth-media),
-  ::view-transition-group(auth-form),
-  ::view-transition-group(auth-brand),
-  ::view-transition-group(auth-footer),
-  ::view-transition-old(auth-media),
-  ::view-transition-new(auth-media),
-  ::view-transition-old(auth-form),
-  ::view-transition-new(auth-form) {
-    animation: none !important;
   }
 }

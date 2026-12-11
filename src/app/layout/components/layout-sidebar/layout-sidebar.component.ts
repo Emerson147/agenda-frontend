@@ -1,287 +1,259 @@
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
-  Component,
   ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
   ElementRef,
-  HostListener,
+  computed,
   effect,
   inject,
+  output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router, RouterModule } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthGatewayPort } from '../../../core/ports/auth.gateway';
+import { LayoutService, NavigationStyle } from '../../../core/services/layout.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
-import { AdaptiveLayoutService } from '../../../core/layout/adaptive-layout.service';
-import {
-  ContrastLevel,
-  LayoutService,
-  MotionScheme,
-  NavigationStyle,
-} from '../../../core/services/layout.service';
 import { ViewTransitionService } from '../../../core/services/view-transition.service';
-import {
-  M3MenuComponent,
-  M3MenuItemComponent,
-  M3DividerComponent,
-} from '../../../shared/ui';
+import { M3DividerComponent, M3MenuComponent, M3MenuItemComponent } from '../../../shared/ui';
+import { getFirstFocusable, trapFocusWithin } from '../../../shared/ui/utils/focus-trap.util';
+import { SidebarAppearancePanelComponent } from './components/sidebar-appearance-panel.component';
+import { SidebarFocusCardComponent } from './components/sidebar-focus-card.component';
 
 export interface NavItem {
   readonly label: string;
   readonly icon: string;
-  readonly path?: string;
+  readonly path: string;
   readonly exact?: boolean;
   readonly isSanctuary?: boolean;
 }
 
-type PendingFocusTarget = 'trigger' | 'menu' | 'appearance' | null;
+type PopoverView = 'closed' | 'options' | 'appearance';
+type PendingFocusTarget = 'trigger' | 'options' | 'appearance' | null;
+type SidebarDrawerStyle = Exclude<NavigationStyle, 'Dock'>;
+
+interface SidebarStyleClasses {
+  readonly container: string;
+  readonly header: string;
+  readonly brandBadge: string;
+  readonly nav: string;
+  readonly footer: string;
+  readonly footerShell: string;
+  readonly trigger: string;
+  readonly quickTheme: string;
+}
+
+const CONTAINER_BASE =
+  'fixed top-0 flex flex-col transition-[width,padding,background-color,border-radius,inset,box-shadow] duration-m3-medium2 ease-m3-emphasized z-50 ';
+const NAV_BASE =
+  'flex-1 overflow-y-auto overflow-x-hidden flex flex-col transition-[padding,gap] m3-transition-emphasized ';
+const FOOTER_BASE = 'relative transition-[padding] m3-transition-emphasized shrink-0 ';
+const TRIGGER_BASE =
+  'group state-layer focus-ring-m3 relative flex items-center justify-between transition-[background-color,color,border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none overflow-hidden flex-1 min-w-0 px-4 ';
+const QUICK_THEME_BASE =
+  'group state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer text-muted hover:text-main ';
+
+const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
+  // Official M3 Expressive Collapsed Navigation Rail (96dp tonal bar)
+  Rail: {
+    container:
+      CONTAINER_BASE + 'start-0 h-dvh w-24 items-center bg-surface-low border-e border-outline-sub/40 py-5 px-2',
+    header: 'flex items-center justify-center h-14 w-full shrink-0',
+    brandBadge:
+      'focus-ring-m3 w-12 h-12 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1 transition-[border-radius,transform,box-shadow] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-105',
+    nav: NAV_BASE + 'scrollbar-none w-full py-6 gap-5 items-center',
+    footer: FOOTER_BASE + 'w-full flex flex-col items-center gap-3 pt-2',
+    footerShell: '',
+    trigger: '',
+    quickTheme:
+      QUICK_THEME_BASE +
+      'w-12 h-12 rounded-full hover:rounded-m3-lg active:rounded-m3-md bg-surface-box hover:bg-surface-high',
+  },
+  // M3 Expressive Floating Island (sculpted ceramic panel detached from viewport edge)
+  Bonita: {
+    container:
+      CONTAINER_BASE +
+      'start-3 top-3 h-[calc(100dvh-1.5rem)] w-64 bg-surface-box m3-ceramic-surface rounded-m3-xl-inc border border-outline-sub/60 shadow-m3-level2 py-5 px-4',
+    header: 'flex items-center justify-start px-1 pb-4 shrink-0',
+    brandBadge:
+      'w-11 h-11 shrink-0 rounded-full group-hover:rounded-m3-lg bg-tertiary-box text-on-tertiary-box flex items-center justify-center shadow-m3-level1 transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
+    nav: NAV_BASE + 'scrollbar-none py-4 gap-3 justify-center',
+    footer: FOOTER_BASE + 'pt-3',
+    footerShell: 'p-1.5 rounded-full bg-surface-low flex items-center gap-1.5',
+    trigger:
+      TRIGGER_BASE +
+      'h-12 rounded-full hover:rounded-m3-lg active:rounded-m3-md bg-primary-box text-on-primary-box font-medium',
+    quickTheme:
+      QUICK_THEME_BASE +
+      'w-11 h-11 rounded-full hover:rounded-m3-lg active:rounded-m3-md bg-surface-box hover:bg-surface-high',
+  },
+  // Official M3 Expressive Expanded Navigation Rail (anchored tonal surface, zero heavy dividers)
+  Clásica: {
+    container:
+      CONTAINER_BASE +
+      'start-0 h-dvh w-64 bg-surface-low rounded-e-m3-xl border-e border-outline-sub/40 py-5 px-3.5',
+    header: 'flex items-center shrink-0 px-2 pb-5',
+    brandBadge:
+      'w-11 h-11 shrink-0 rounded-m3-lg group-hover:rounded-full bg-primary-box text-on-primary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
+    nav: NAV_BASE + 'm3-scrollbar py-2 gap-1.5',
+    footer: FOOTER_BASE + 'pt-3',
+    footerShell: 'flex items-center gap-2',
+    trigger:
+      TRIGGER_BASE +
+      'h-13 rounded-m3-lg hover:rounded-m3-lg-inc active:rounded-m3-md bg-surface-box text-main hover:bg-surface-high',
+    quickTheme:
+      QUICK_THEME_BASE +
+      'w-12 h-12 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-surface-box hover:bg-surface-high',
+  },
+};
+
+const DOCK_QUICK_THEME_CLASS =
+  QUICK_THEME_BASE + 'w-12 h-12 rounded-full hover:rounded-m3-lg active:rounded-m3-md hover:bg-surface-highest';
+
+const NAV_ITEM_BASE =
+  'group state-layer focus-ring-m3 relative flex items-center transition-[background-color,color,border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none overflow-hidden ';
 
 @Component({
   selector: 'app-layout-sidebar',
   standalone: true,
   imports: [
-    CommonModule,
+    NgTemplateOutlet,
     RouterModule,
     M3MenuComponent,
     M3MenuItemComponent,
     M3DividerComponent,
+    SidebarFocusCardComponent,
+    SidebarAppearancePanelComponent,
   ],
   templateUrl: './layout-sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:pointerdown)': 'onDocumentPointerDown($event)',
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class LayoutSidebarComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly authService = inject(AuthGatewayPort);
   private readonly router = inject(Router);
-  public readonly tareaService = inject(TareaEnfoqueService);
-  public readonly layoutService = inject(LayoutService);
-  public readonly adaptiveLayout = inject(AdaptiveLayoutService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly viewTransitionService = inject(ViewTransitionService);
 
+  readonly tareaService = inject(TareaEnfoqueService);
+  readonly layoutService = inject(LayoutService);
+
+  readonly openPreferences = output<void>();
+
   private readonly optionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('optionsTrigger');
-  private readonly optionsCloseBtn = viewChild<ElementRef<HTMLButtonElement>>('optionsCloseBtn');
-  private readonly appearanceBackBtn = viewChild<ElementRef<HTMLButtonElement>>('appearanceBackBtn');
+  private readonly activeDialogPanel = viewChild<ElementRef<HTMLElement>>('activeDialogPanel');
   private readonly pendingFocus = signal<PendingFocusTarget>(null);
 
-  readonly isOptionsOpen = signal(false);
-  readonly isAppearanceOpen = signal(false);
+  readonly popoverView = signal<PopoverView>('closed');
+  readonly isOptionsOpen = computed(() => this.popoverView() !== 'closed');
+  readonly isAppearanceOpen = computed(() => this.popoverView() === 'appearance');
 
   readonly navItems: ReadonlyArray<NavItem> = [
-    { path: '/', icon: 'home', label: 'Dashboard', exact: true },
-    { path: '/sanctuary', icon: 'timer', label: 'Sanctuary', isSanctuary: true },
-    { icon: 'task_alt', label: 'Focus Intentions' },
-    { icon: 'analytics', label: 'Metrics & Insights' },
-    { icon: 'graphic_eq', label: 'Soundscapes' },
-    { icon: 'event_note', label: 'Weekly Review' },
+    { path: '/', icon: 'space_dashboard', label: 'Tablero', exact: true },
+    { path: '/sanctuary', icon: 'timer', label: 'Santuario', isSanctuary: true },
   ];
 
-  readonly colors = this.layoutService.themePresets;
+  readonly isDock = computed(() => this.layoutService.effectiveNavigationStyle() === 'Dock');
+  readonly isRail = computed(() => this.layoutService.effectiveNavigationStyle() === 'Rail');
+  readonly isBonita = computed(() => this.layoutService.effectiveNavigationStyle() === 'Bonita');
 
-  readonly navStyles: ReadonlyArray<NavigationStyle> = ['Clásica', 'Bonita', 'Dock', 'Guapa', 'Tasks', 'Melon', 'Tunnel'];
+  readonly styleClasses = computed<SidebarStyleClasses>(() => {
+    const style = this.layoutService.effectiveNavigationStyle();
+    return style === 'Dock' ? SIDEBAR_STYLE_MAP.Clásica : SIDEBAR_STYLE_MAP[style];
+  });
 
-  readonly contrastOptions: ReadonlyArray<{ id: ContrastLevel; label: string }> = [
-    { id: 'standard', label: 'Estándar' },
-    { id: 'medium', label: 'Medio' },
-    { id: 'high', label: 'Alto' },
-  ];
+  readonly dockQuickThemeClass = DOCK_QUICK_THEME_CLASS;
 
-  readonly motionOptions: ReadonlyArray<{ id: MotionScheme; label: string }> = [
-    { id: 'standard', label: 'Zen' },
-    { id: 'expressive', label: 'Expressive' },
-  ];
+  readonly pomodoroCadenceLabel = computed(
+    () => `${this.layoutService.focusMinutes()}/${this.layoutService.shortBreakMinutes()}m`
+  );
+
+  readonly themeToggleAriaLabel = computed(() =>
+    this.layoutService.isDarkMode() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+  );
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationStart => event instanceof NavigationStart),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        if (this.isOptionsOpen()) {
+          this.resetPopoverState();
+        }
+      });
+
+    let lastNavStyle = this.layoutService.effectiveNavigationStyle();
+    effect(() => {
+      const nextStyle = this.layoutService.effectiveNavigationStyle();
+      if (nextStyle !== lastNavStyle) {
+        lastNavStyle = nextStyle;
+        const activeView = untracked(() => this.popoverView());
+        if (activeView !== 'closed') {
+          this.pendingFocus.set(activeView);
+        }
+      }
+    });
+
     effect(() => {
       const target = this.pendingFocus();
       if (!target) return;
 
-      const el =
-        target === 'trigger'
-          ? this.optionsTrigger()?.nativeElement
-          : target === 'menu'
-            ? this.optionsCloseBtn()?.nativeElement
-            : this.appearanceBackBtn()?.nativeElement;
-
+      const el = this.resolvePendingFocusElement(target);
       if (el) {
         queueMicrotask(() => {
-          el.focus();
+          el.focus({ preventScroll: true });
           this.pendingFocus.set(null);
         });
       }
     });
   }
 
-  get isDock(): boolean {
-    return this.layoutService.effectiveNavigationStyle() === 'Dock';
-  }
-
-  get isTasksStyle(): boolean {
-    return this.layoutService.effectiveNavigationStyle() === 'Tasks';
-  }
-
-  get hideIcons(): boolean {
-    const style = this.layoutService.effectiveNavigationStyle();
-    return style === 'Tunnel' || style === 'Bonita';
-  }
-
-  get hideDividers(): boolean {
-    return this.layoutService.effectiveNavigationStyle() === 'Bonita';
-  }
-
-  get showLabels(): boolean {
-    return this.layoutService.effectiveNavigationStyle() !== 'Tasks';
-  }
-
-  get sidebarContainerClass(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    const base = 'fixed start-0 top-0 h-screen flex flex-col transition-[width,padding,background-color] duration-m3-medium2 ease-m3-emphasized z-50 ';
-    switch (style) {
-      case 'Tasks':
-        return base + 'w-24 bg-transparent py-4 px-2';
-      case 'Bonita':
-        return base + 'w-64 bg-transparent py-4 px-4';
-      case 'Guapa':
-      case 'Melon':
-      case 'Tunnel':
-        return base + 'w-64 bg-transparent py-4';
-      case 'Clásica':
-      default:
-        return base + 'w-64 bg-surface/85 backdrop-blur-xl border-e border-outline-sub shadow-m3-level3';
-    }
-  }
-
-  get headerClass(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-
-    if (style === 'Bonita') {
-      return 'hidden';
-    }
-
-    const base = 'flex items-center shrink-0 transition-[height,padding] m3-transition-emphasized ';
-    switch (style) {
-      case 'Tasks':
-        return base + 'h-16 justify-center w-full';
-      case 'Guapa':
-        return base + 'h-20 px-4';
-      default:
-        return base + 'h-20 px-6 border-b border-outline-sub';
-    }
-  }
-
-  get navContainerClass(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    let base = 'flex-1 overflow-y-auto overflow-x-hidden flex flex-col transition-[padding,gap] m3-transition-emphasized ';
-
-    if (style === 'Guapa' || style === 'Tasks') {
-      base += 'scrollbar-none ';
-    } else {
-      base += 'm3-scrollbar ';
-    }
-
-    switch (style) {
-      case 'Bonita':
-        return base + 'py-4 gap-3 justify-center';
-      case 'Tasks':
-        return base + 'py-6 gap-4 items-center';
-      case 'Guapa':
-      case 'Melon':
-        return base + 'py-4 gap-1 px-4';
-      case 'Tunnel':
-        return base + 'py-4 gap-2 px-6';
-      default:
-        return base + 'py-4 gap-2 px-3';
-    }
-  }
-
-  get footerClass(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    const base = 'relative transition-[padding] m3-transition-emphasized ';
-    switch (style) {
-      case 'Tasks':
-        return base + 'flex justify-center p-0 pb-4';
-      case 'Bonita':
-      case 'Guapa':
-        return base + 'px-0';
-      default:
-        return base + 'p-4 border-t border-outline-sub';
-    }
-  }
-
   getDockItemClass(isActive: boolean): string {
     return isActive
-      ? 'w-20 bg-primary text-on-primary'
-      : 'w-12 hover:w-16 text-muted hover:bg-surface-highest hover:text-main';
+      ? 'px-4 sm:px-5 gap-2 min-w-26 sm:min-w-30 rounded-full active:rounded-m3-lg bg-sec-box text-on-sec-box font-semibold'
+      : 'w-12 justify-center rounded-full hover:rounded-m3-lg active:rounded-m3-md text-muted hover:bg-surface-highest hover:text-main';
   }
 
   getItemClass(isActive: boolean): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    const base = 'group state-layer focus-ring-m3 relative flex items-center transition-[width,padding,background-color,color,box-shadow] m3-transition-emphasized cursor-pointer font-medium select-none overflow-hidden ';
-
-    let shapeAndLayout = '';
-    let activeState = '';
-    let inactiveState = 'text-muted hover:text-main ';
-
-    switch (style) {
-      case 'Tasks':
-        shapeAndLayout = 'justify-center h-12 rounded-2xl text-sm ';
-        activeState = 'bg-primary text-on-primary shadow-m3-level2 w-16 ';
-        inactiveState += 'w-12 hover:w-16 bg-surface-low shadow-m3-level1 ';
-        break;
-      case 'Bonita':
-        shapeAndLayout = 'py-2.5 rounded-full w-fit text-sm justify-center ';
-        activeState = 'bg-surface-highest text-main shadow-m3-level1 px-8 ';
-        inactiveState += 'px-5 hover:px-8 bg-surface-low ';
-        break;
-      case 'Guapa':
-        shapeAndLayout = 'gap-3 py-3 rounded-2xl w-full text-sm ';
-        activeState = 'text-primary font-bold px-6 bg-primary-box/40 ';
-        inactiveState += 'px-4 hover:px-6 hover:bg-surface-low ';
-        break;
-      case 'Melon':
-        shapeAndLayout = 'gap-3 py-3 rounded-xl w-full text-sm ';
-        activeState = 'bg-surface-high text-primary font-bold shadow-m3-level1 px-6 ';
-        inactiveState += 'px-4 hover:px-6 hover:bg-surface-low ';
-        break;
-      case 'Tunnel':
-        shapeAndLayout = 'gap-3 py-2 w-full justify-start text-base ';
-        activeState = 'text-primary font-bold px-4 ';
-        inactiveState += 'px-2 hover:px-4 ';
-        break;
-      case 'Clásica':
-      default:
-        shapeAndLayout = 'gap-3 h-14 rounded-full w-full text-sm ';
-        activeState = 'bg-sec-box text-on-sec-box font-semibold px-6 ';
-        inactiveState += 'px-4 hover:px-6 ';
-        break;
+    if (this.isBonita()) {
+      return (
+        NAV_ITEM_BASE +
+        'gap-3.5 h-13 px-4 text-body-md ' +
+        (isActive
+          ? 'rounded-m3-lg-inc active:rounded-m3-md bg-primary text-on-primary shadow-m3-level2 font-semibold'
+          : 'rounded-full hover:rounded-m3-lg-inc active:rounded-m3-md bg-surface-low text-main hover:bg-surface-high font-medium')
+      );
     }
 
-    return base + shapeAndLayout + (isActive ? activeState : inactiveState);
+    return (
+      NAV_ITEM_BASE +
+      'gap-3.5 h-14 w-full px-4 text-body-md ' +
+      (isActive
+        ? 'rounded-full active:rounded-m3-lg bg-sec-box text-on-sec-box font-semibold'
+        : 'rounded-m3-lg hover:rounded-full active:rounded-m3-md text-muted hover:text-main hover:bg-surface-high font-medium')
+    );
   }
 
-  private getButtonRadius(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    if (style === 'Dock') return '20px';
-    if (style === 'Bonita') return '24px';
-    return '16px';
-  }
-
-  private resolveCssToken(token: string, fallback: string): string {
-    if (typeof document === 'undefined' || typeof window === 'undefined') {
-      return fallback;
+  onQuickThemeToggle(event: MouseEvent): void {
+    if (this.isOptionsOpen()) {
+      this.resetPopoverState();
     }
-    return window.getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+    this.layoutService.toggleDarkMode(event);
   }
 
-  private getButtonColor(): string {
-    const isDock = this.layoutService.effectiveNavigationStyle() === 'Dock';
-    return isDock
-      ? this.resolveCssToken('--md-sys-color-primary', 'var(--md-sys-color-primary)')
-      : this.resolveCssToken('--md-sys-color-surface-container-low', 'var(--md-sys-color-surface-container-low)');
-  }
-
-  private getSurfaceColor(role: 'menu' | 'appearance'): string {
-    return role === 'menu'
-      ? this.resolveCssToken('--md-sys-color-surface-container', 'var(--md-sys-color-surface-container)')
-      : this.resolveCssToken('--md-sys-color-surface-container-high', 'var(--md-sys-color-surface-container-high)');
+  openPreferencesModal(): void {
+    this.resetPopoverState();
+    this.openPreferences.emit();
   }
 
   toggleOptionsMenu(): void {
@@ -290,65 +262,127 @@ export class LayoutSidebarComponent {
       return;
     }
 
-    this.pendingFocus.set('menu');
+    this.pendingFocus.set('options');
     this.viewTransitionService.startContainerTransform({
-      action: () => this.isOptionsOpen.set(true),
+      action: () => this.popoverView.set('options'),
       transitionName: 'options-container',
       direction: 'open',
-      borderRadiusPair: [this.getButtonRadius(), '28px'],
-      backgroundColorPair: [this.getButtonColor(), this.getSurfaceColor('menu')],
+      borderRadiusPair: [this.getButtonRadius(), '24px'],
+      backgroundColorPair: [this.getButtonColor(), this.getSurfaceColor('options')],
     });
   }
 
   openAppearance(): void {
     this.pendingFocus.set('appearance');
     this.viewTransitionService.startContainerTransform({
-      action: () => this.isAppearanceOpen.set(true),
+      action: () => this.popoverView.set('appearance'),
       transitionName: 'options-container',
       direction: 'morph',
-      borderRadiusPair: ['28px', '32px'],
-      backgroundColorPair: [this.getSurfaceColor('menu'), this.getSurfaceColor('appearance')],
+      borderRadiusPair: ['24px', '32px'],
+      backgroundColorPair: [this.getSurfaceColor('options'), this.getSurfaceColor('appearance')],
     });
   }
 
   closeAppearance(): void {
-    this.pendingFocus.set('menu');
+    this.pendingFocus.set('options');
     this.viewTransitionService.startContainerTransform({
-      action: () => this.isAppearanceOpen.set(false),
+      action: () => this.popoverView.set('options'),
       transitionName: 'options-container',
       direction: 'morph',
-      borderRadiusPair: ['32px', '28px'],
-      backgroundColorPair: [this.getSurfaceColor('appearance'), this.getSurfaceColor('menu')],
+      borderRadiusPair: ['32px', '24px'],
+      backgroundColorPair: [this.getSurfaceColor('appearance'), this.getSurfaceColor('options')],
     });
   }
 
-  closeOptionsMenu(): void {
-    if (!this.isOptionsOpen()) return;
-    const isApp = this.isAppearanceOpen();
+  closeOptionsMenu(restoreFocus = true): void {
+    const view = this.popoverView();
+    if (view === 'closed') return;
 
-    this.pendingFocus.set('trigger');
+    this.pendingFocus.set(restoreFocus ? 'trigger' : null);
     this.viewTransitionService.startContainerTransform({
-      action: () => {
-        this.isOptionsOpen.set(false);
-        this.isAppearanceOpen.set(false);
-      },
+      action: () => this.popoverView.set('closed'),
       transitionName: 'options-container',
       direction: 'close',
-      borderRadiusPair: [isApp ? '32px' : '28px', this.getButtonRadius()],
-      backgroundColorPair: [
-        this.getSurfaceColor(isApp ? 'appearance' : 'menu'),
-        this.getButtonColor()
-      ],
+      borderRadiusPair: [view === 'appearance' ? '32px' : '24px', this.getButtonRadius()],
+      backgroundColorPair: [this.getSurfaceColor(view), this.getButtonColor()],
     });
   }
 
-  @HostListener('document:keydown.escape')
+  onDialogKeydown(event: KeyboardEvent): void {
+    const panel = this.activeDialogPanel()?.nativeElement;
+    if (panel) {
+      trapFocusWithin(panel, event, this.document);
+    }
+  }
+
+  onDocumentPointerDown(event: PointerEvent): void {
+    if (!this.isOptionsOpen()) return;
+    const target = event.target as Node | null;
+    if (!target) return;
+
+    if (this.activeDialogPanel()?.nativeElement.contains(target)) {
+      return;
+    }
+
+    if (target instanceof Element && target.closest('a[href]')) {
+      this.resetPopoverState();
+      return;
+    }
+
+    this.closeOptionsMenu(false);
+  }
+
   onEscape(): void {
     this.closeOptionsMenu();
   }
 
   logout(): void {
+    this.resetPopoverState();
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  private resetPopoverState(): void {
+    this.popoverView.set('closed');
+    this.pendingFocus.set(null);
+  }
+
+  private resolvePendingFocusElement(target: Exclude<PendingFocusTarget, null>): HTMLElement | null {
+    if (target === 'trigger') {
+      return this.optionsTrigger()?.nativeElement ?? null;
+    }
+    const panel = this.activeDialogPanel()?.nativeElement;
+    if (!panel) return null;
+
+    return target === 'options'
+      ? getFirstFocusable(panel, '[role="menuitem"]:not(:disabled)')
+      : getFirstFocusable(panel);
+  }
+
+  private getButtonRadius(): string {
+    const style = this.layoutService.effectiveNavigationStyle();
+    if (style === 'Bonita') return '24px';
+    return '16px';
+  }
+
+  private resolveColor(token: string): string {
+    return this.viewTransitionService.resolveCssToken(token, `var(${token})`);
+  }
+
+  private getButtonColor(): string {
+    const style = this.layoutService.effectiveNavigationStyle();
+    if (style === 'Dock') {
+      return this.resolveColor('--md-sys-color-primary');
+    }
+    if (style === 'Rail' || style === 'Bonita') {
+      return this.resolveColor('--md-sys-color-primary-container');
+    }
+    return this.resolveColor('--md-sys-color-surface-container');
+  }
+
+  private getSurfaceColor(role: 'options' | 'appearance'): string {
+    return this.resolveColor(
+      role === 'options' ? '--md-sys-color-surface-container' : '--md-sys-color-surface-container-high'
+    );
   }
 }

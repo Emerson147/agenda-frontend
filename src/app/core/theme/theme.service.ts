@@ -1,8 +1,20 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable, signal } from '@angular/core';
+import { ApplicationRef, inject, Injectable, signal } from '@angular/core';
+import { readJsonStorage, writeJsonStorage } from '../adapters/storage.helper';
 
 export type ContrastLevel = 'standard' | 'medium' | 'high';
 export type MotionScheme = 'expressive' | 'standard';
+
+interface StoredThemePrefs {
+  preset?: ThemeColor;
+  isDark?: boolean;
+  contrast?: ContrastLevel;
+  motion?: MotionScheme;
+}
+
+const THEME_STORAGE_KEY = 'santuario:theme-prefs';
+const VALID_CONTRAST_LEVELS: ReadonlySet<ContrastLevel> = new Set(['standard', 'medium', 'high']);
+const VALID_MOTION_SCHEMES: ReadonlySet<MotionScheme> = new Set(['expressive', 'standard']);
 
 export type ThemeColor =
   | 'zen'
@@ -146,20 +158,26 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
 })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
+  private readonly appRef = inject(ApplicationRef);
+  private readonly storedPrefs = this.readStoredPrefs();
+  private transitionSeq = 0;
 
   readonly presets = THEME_SEED_PRESETS;
-  readonly activePreset = signal<ThemeColor>('zen');
+  readonly activePreset = signal<ThemeColor>(this.readInitialPreset());
   readonly isDarkMode = signal<boolean>(this.readInitialDarkState());
   readonly currentHue = signal<number>(75);
   readonly seedChroma = signal<number>(0.015);
-  readonly contrastLevel = signal<ContrastLevel>('standard');
+  readonly contrastLevel = signal<ContrastLevel>(this.readInitialContrastLevel());
   readonly motionScheme = signal<MotionScheme>(this.readInitialMotionScheme());
 
   constructor() {
-    this.applySeedPreset(this.activePreset());
+    this.applySeedPreset(this.activePreset(), false);
+    this.syncDarkDomState(this.isDarkMode());
+    this.syncContrastDomState(this.contrastLevel());
+    this.syncMotionDomState(this.motionScheme());
   }
 
-  applySeedPreset(id: ThemeColor): void {
+  applySeedPreset(id: ThemeColor, persist = true): void {
     const preset = this.presets.find(p => p.id === id);
     if (!preset) return;
 
@@ -168,13 +186,18 @@ export class ThemeService {
     this.seedChroma.set(preset.seedChroma);
 
     const rootStyle = this.document.documentElement?.style;
-    if (!rootStyle) return;
-    rootStyle.setProperty('--seed-hue', String(preset.seedHue));
-    rootStyle.setProperty('--seed-chroma', String(preset.seedChroma));
-    rootStyle.setProperty('--secondary-hue', String(preset.secondaryHue));
-    rootStyle.setProperty('--secondary-chroma', String(preset.secondaryChroma));
-    rootStyle.setProperty('--tertiary-hue', String(preset.tertiaryHue));
-    rootStyle.setProperty('--tertiary-chroma', String(preset.tertiaryChroma));
+    if (rootStyle) {
+      rootStyle.setProperty('--seed-hue', String(preset.seedHue));
+      rootStyle.setProperty('--seed-chroma', String(preset.seedChroma));
+      rootStyle.setProperty('--secondary-hue', String(preset.secondaryHue));
+      rootStyle.setProperty('--secondary-chroma', String(preset.secondaryChroma));
+      rootStyle.setProperty('--tertiary-hue', String(preset.tertiaryHue));
+      rootStyle.setProperty('--tertiary-chroma', String(preset.tertiaryChroma));
+    }
+
+    if (persist) {
+      this.persistPrefs();
+    }
   }
 
   setThemeHue(hue: number): void {
@@ -192,24 +215,14 @@ export class ThemeService {
 
   setContrastLevel(level: ContrastLevel): void {
     this.contrastLevel.set(level);
-    const root = this.document.documentElement;
-    if (!root) return;
-    if (level === 'standard') {
-      root.removeAttribute('data-contrast');
-    } else {
-      root.setAttribute('data-contrast', level);
-    }
+    this.syncContrastDomState(level);
+    this.persistPrefs();
   }
 
   setMotionScheme(scheme: MotionScheme): void {
     this.motionScheme.set(scheme);
-    const root = this.document.documentElement;
-    if (!root) return;
-    if (scheme === 'standard') {
-      root.setAttribute('data-motion-scheme', 'standard');
-    } else {
-      root.removeAttribute('data-motion-scheme');
-    }
+    this.syncMotionDomState(scheme);
+    this.persistPrefs();
   }
 
   toggleThemeMode(event?: MouseEvent): void {
@@ -241,24 +254,69 @@ export class ThemeService {
     return typeof (this.document as unknown as { startViewTransition?: unknown }).startViewTransition === 'function';
   }
 
+  private readStoredPrefs(): StoredThemePrefs | null {
+    return readJsonStorage<StoredThemePrefs>(this.document, THEME_STORAGE_KEY);
+  }
+
+  private persistPrefs(): void {
+    writeJsonStorage<StoredThemePrefs>(this.document, THEME_STORAGE_KEY, {
+      preset: this.activePreset(),
+      isDark: this.isDarkMode(),
+      contrast: this.contrastLevel(),
+      motion: this.motionScheme(),
+    });
+  }
+
+  private readInitialPreset(): ThemeColor {
+    const candidate = this.storedPrefs?.preset;
+    return candidate && THEME_SEED_PRESETS.some((p) => p.id === candidate) ? candidate : 'zen';
+  }
+
+  private readInitialContrastLevel(): ContrastLevel {
+    const candidate = this.storedPrefs?.contrast;
+    return candidate && VALID_CONTRAST_LEVELS.has(candidate) ? candidate : 'standard';
+  }
+
   private readInitialDarkState(): boolean {
+    if (typeof this.storedPrefs?.isDark === 'boolean') {
+      return this.storedPrefs.isDark;
+    }
     const root = this.document.documentElement;
     if (!root) return false;
     return root.classList.contains('dark') || root.getAttribute('data-theme') === 'dark';
   }
 
   private readInitialMotionScheme(): MotionScheme {
+    const candidate = this.storedPrefs?.motion;
+    if (candidate && VALID_MOTION_SCHEMES.has(candidate)) {
+      return candidate;
+    }
     const root = this.document.documentElement;
     if (!root) return 'standard';
     return root.getAttribute('data-motion-scheme') === 'standard' ? 'standard' : 'expressive';
   }
 
-  private prefersReducedMotion(): boolean {
-    return !!this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  private syncContrastDomState(level: ContrastLevel): void {
+    const root = this.document.documentElement;
+    if (!root) return;
+    if (level === 'standard') {
+      root.removeAttribute('data-contrast');
+    } else {
+      root.setAttribute('data-contrast', level);
+    }
   }
 
-  private applyThemeState(isDark: boolean): void {
-    this.isDarkMode.set(isDark);
+  private syncMotionDomState(scheme: MotionScheme): void {
+    const root = this.document.documentElement;
+    if (!root) return;
+    if (scheme === 'standard') {
+      root.setAttribute('data-motion-scheme', 'standard');
+    } else {
+      root.removeAttribute('data-motion-scheme');
+    }
+  }
+
+  private syncDarkDomState(isDark: boolean): void {
     const root = this.document.documentElement;
     if (!root) return;
     root.classList.toggle('dark', isDark);
@@ -269,11 +327,42 @@ export class ThemeService {
     }
   }
 
+  private prefersReducedMotion(): boolean {
+    return !!this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  }
+
+  private applyThemeState(isDark: boolean): void {
+    this.isDarkMode.set(isDark);
+    this.syncDarkDomState(isDark);
+    this.persistPrefs();
+  }
+
   private getRadialGeometry(event: MouseEvent): { x: number; y: number; endRadius: number } {
-    const { clientX: x, clientY: y } = event;
     const win = this.document.defaultView;
     const vw = win?.innerWidth ?? 1280;
     const vh = win?.innerHeight ?? 720;
+
+    let x = event.clientX;
+    let y = event.clientY;
+
+    // Keyboard activation (Enter/Space) fires click with (0, 0); anchor at the trigger's center.
+    if (x === 0 && y === 0) {
+      const source =
+        event.currentTarget instanceof Element
+          ? event.currentTarget
+          : event.target instanceof Element
+            ? event.target
+            : null;
+      const rect = source?.getBoundingClientRect();
+      if (rect && (rect.width > 0 || rect.height > 0)) {
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
+      } else {
+        x = vw / 2;
+        y = vh / 2;
+      }
+    }
+
     const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
     return { x, y, endRadius };
   }
@@ -286,49 +375,55 @@ export class ThemeService {
       return;
     }
 
+    const seq = ++this.transitionSeq;
     docEl.style.setProperty('--theme-x', `${x}px`);
     docEl.style.setProperty('--theme-y', `${y}px`);
     docEl.style.setProperty('--theme-r', `${endRadius}px`);
+    docEl.classList.remove('theme-transitioning');
     docEl.classList.add('theme-transition');
 
-    const doc = this.document as unknown as {
-      startViewTransition: (cb: () => void) => {
-        ready?: Promise<unknown>;
-        finished?: Promise<unknown>;
-      };
-    };
-    const transition = doc.startViewTransition(() => {
+    const transition = this.document.startViewTransition(() => {
       this.applyThemeState(nextDark);
+      this.flushDom();
     });
 
     transition?.ready?.catch(() => {});
     transition?.finished
-      ?.finally(() => {
-        docEl.classList.remove('theme-transition');
-      })
-      .catch(() => {});
+      ?.catch(() => {})
+      .finally(() => {
+        if (this.transitionSeq === seq) {
+          docEl.classList.remove('theme-transition');
+        }
+      });
   }
 
   private runCrossfadeViewTransition(nextDark: boolean): void {
     const docEl = this.document.documentElement;
+    const seq = ++this.transitionSeq;
+    docEl?.classList.remove('theme-transition');
     docEl?.classList.add('theme-transitioning');
 
-    const doc = this.document as unknown as {
-      startViewTransition: (cb: () => void) => {
-        ready?: Promise<unknown>;
-        finished?: Promise<unknown>;
-      };
-    };
-    const transition = doc.startViewTransition(() => {
+    const transition = this.document.startViewTransition(() => {
       this.applyThemeState(nextDark);
+      this.flushDom();
     });
 
     transition?.ready?.catch(() => {});
     transition?.finished
-      ?.finally(() => {
-        docEl?.classList.remove('theme-transitioning');
-      })
-      .catch(() => {});
+      ?.catch(() => {})
+      .finally(() => {
+        if (this.transitionSeq === seq) {
+          docEl?.classList.remove('theme-transitioning');
+        }
+      });
+  }
+
+  private flushDom(): void {
+    try {
+      this.appRef.tick();
+    } catch {
+      // Safe when invoked inside an active tick or synchronous test spy.
+    }
   }
 
   private runRippleThemeTransition(nextDark: boolean, event: MouseEvent): void {

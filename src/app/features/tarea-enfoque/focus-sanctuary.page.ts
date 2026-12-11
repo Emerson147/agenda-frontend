@@ -30,9 +30,9 @@ type CycleMode = 'FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="bg-surface text-main antialiased h-full flex m3-anim-fade-through">
+    <div class="bg-surface text-main antialiased min-h-full flex m3-anim-fade-through">
       <!-- Main Content -->
-      <div class="flex-1 flex flex-col h-full">
+      <div class="flex-1 flex flex-col min-h-full">
         
         <header class="sticky top-0 h-16 bg-surface/80 backdrop-blur-xl z-40 flex items-center justify-between px-6 lg:px-12 border-b border-outline/10">
           <div class="flex items-center gap-4 sm:gap-4">
@@ -42,13 +42,13 @@ type CycleMode = 'FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK';
           </div>
         </header>
 
-        <main class="relative flex-1 bg-surface px-4 sm:px-6 lg:px-12 max-w-5xl mx-auto w-full pt-8 pb-20">
+        <main class="relative flex-1 bg-surface px-4 sm:px-6 lg:px-12 max-w-5xl mx-auto w-full pt-8 pb-12">
           <div class="flex flex-col w-full">
             
             <div class="relative w-full max-w-4xl mx-auto flex flex-col items-center">
               
               <!-- Mode Tabs -->
-              <div class="w-full flex justify-center py-2 sm:py-6">
+              <div class="w-full flex justify-start sm:justify-center py-2 sm:py-6 max-w-full overflow-x-auto scrollbar-none">
                 <m3-button-group
                   variant="connected"
                   size="sm"
