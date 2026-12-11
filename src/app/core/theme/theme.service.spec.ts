@@ -7,12 +7,14 @@ describe('ThemeService', () => {
   let doc: Document;
 
   beforeEach(() => {
+    window.localStorage.removeItem('santuario:theme-prefs');
     TestBed.configureTestingModule({});
     service = TestBed.inject(ThemeService);
     doc = TestBed.inject(DOCUMENT);
   });
 
   afterEach(() => {
+    window.localStorage.removeItem('santuario:theme-prefs');
     doc.documentElement.style.removeProperty('--seed-hue');
     doc.documentElement.style.removeProperty('--seed-chroma');
     doc.documentElement.style.removeProperty('--secondary-hue');
@@ -109,5 +111,94 @@ describe('ThemeService', () => {
     expect(service.isDarkMode()).toBeTrue();
     expect(doc.documentElement.classList.contains('dark')).toBeTrue();
     expect(doc.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('persists and restores theme preferences from localStorage', () => {
+    spyOn(service, 'hasViewTransitions').and.returnValue(false);
+    service.applySeedPreset('matcha');
+    service.setContrastLevel('high');
+    service.setMotionScheme('standard');
+    service.setDarkMode(true);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const restored = TestBed.inject(ThemeService);
+
+    expect(restored.activePreset()).toBe('matcha');
+    expect(restored.contrastLevel()).toBe('high');
+    expect(restored.motionScheme()).toBe('standard');
+    expect(restored.isDarkMode()).toBeTrue();
+  });
+
+  it('anchors radial View Transition to trigger center when activated via keyboard (0, 0)', async () => {
+    spyOn(doc, 'startViewTransition').and.callFake(((cb: ViewTransitionUpdateCallback) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        finished: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        skipTransition: () => {},
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    }) as Document['startViewTransition']);
+
+    const trigger = doc.createElement('button');
+    spyOn(trigger, 'getBoundingClientRect').and.returnValue({
+      left: 100,
+      top: 200,
+      width: 48,
+      height: 40,
+      right: 148,
+      bottom: 240,
+      x: 100,
+      y: 200,
+      toJSON: () => ({}),
+    });
+
+    const keyboardClick = new MouseEvent('click', { clientX: 0, clientY: 0 });
+    Object.defineProperty(keyboardClick, 'currentTarget', { value: trigger });
+
+    service.toggleThemeMode(keyboardClick);
+    await Promise.resolve();
+
+    expect(doc.documentElement.style.getPropertyValue('--theme-x')).toBe('124px');
+    expect(doc.documentElement.style.getPropertyValue('--theme-y')).toBe('220px');
+  });
+
+  it('keeps .theme-transition active when a rapid superseded transition aborts', async () => {
+    let rejectFirst!: (reason?: unknown) => void;
+    let resolveSecond!: () => void;
+
+    const firstFinished = new Promise<void>((_, reject) => {
+      rejectFirst = reject;
+    });
+    const secondFinished = new Promise<void>((resolve) => {
+      resolveSecond = resolve;
+    });
+
+    const queue = [firstFinished, secondFinished];
+    spyOn(doc, 'startViewTransition').and.callFake(((cb: ViewTransitionUpdateCallback) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        finished: queue.shift()!,
+        updateCallbackDone: Promise.resolve(),
+        skipTransition: () => {},
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    }) as Document['startViewTransition']);
+
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 40, clientY: 50 }));
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 40, clientY: 50 }));
+
+    rejectFirst(new DOMException('Transition aborted', 'AbortError'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(doc.documentElement.classList.contains('theme-transition')).toBeTrue();
+
+    resolveSecond();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(doc.documentElement.classList.contains('theme-transition')).toBeFalse();
   });
 });

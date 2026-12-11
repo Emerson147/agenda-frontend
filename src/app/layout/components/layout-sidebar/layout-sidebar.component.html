@@ -1,350 +1,321 @@
-<!-- Backdrop Scrim para cerrar al tocar afuera -->
+<!-- Scrim para cerrar al tocar fuera -->
 @if (isOptionsOpen()) {
-<div class="fixed inset-0 z-40 bg-black/10 backdrop-blur-[0.5px]" (click)="closeOptionsMenu()" aria-hidden="true"></div>
+  <div class="fixed inset-0 z-40 bg-black/15 backdrop-blur-[0.5px]" aria-hidden="true"></div>
 }
 
-@if (layoutService.effectiveNavigationStyle() === 'Dock') {
-<!-- Dock Wrapper -->
-<div class="fixed bottom-6 start-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 z-50 flex items-center gap-3 w-max max-w-[calc(100vw-2rem)]">
+@if (isDock()) {
+  <!-- FLOATING TOOLBAR + DETACHED FAB (M3 Expressive Dock) -->
+  <div class="vt-nav-shell fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+    <div class="relative flex items-center justify-center gap-2.5 sm:gap-3 max-w-full max-sm:w-full pointer-events-none">
 
-    <!-- Dock Navigation -->
-    <nav aria-label="Floating Navigation Dock"
-        class="flex items-center p-2 gap-1 bg-surface rounded-full shadow-m3-level3 select-none border border-outline-sub overflow-x-auto scrollbar-none">
-
-        @for (item of navItems; track item.label) {
-        @if (item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active-dock-item"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }" #rla="routerLinkActive"
-            class="group state-layer focus-ring-m3 relative flex items-center justify-center h-12 shrink-0 transition-[width,background-color,color] m3-transition-emphasized cursor-pointer rounded-full overflow-hidden"
-            [ngClass]="getDockItemClass(rla.isActive)" [title]="item.label" [attr.aria-label]="item.label">
-            <span
-                class="material-symbols-rounded text-[22px] transition-transform m3-transition-emphasized z-10 pointer-events-none"
-                [class.icon-filled]="rla.isActive" aria-hidden="true">
-                {{ item.icon }}
-            </span>
-
-            <!-- Badge si el pomodoro está activo -->
-            @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-            <span class="absolute top-2 end-2 flex h-2 w-2 z-10 pointer-events-none">
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
-            </span>
-            }
-        </a>
-        } @else {
-        <!-- Item de acción / botón futuro -->
-        <button type="button"
-            class="group state-layer focus-ring-m3 relative flex items-center justify-center h-12 w-12 shrink-0 sm:hover:w-16 rounded-full text-muted hover:text-main hover:bg-surface-highest transition-[width,background-color,color] m3-transition-emphasized cursor-pointer overflow-hidden"
-            [title]="item.label" [attr.aria-label]="item.label">
-            <span
-                class="material-symbols-rounded text-[22px] transition-transform m3-transition-emphasized z-10 pointer-events-none"
+      <div class="pointer-events-auto flex items-center h-16 px-2 gap-1.5 bg-surface-high rounded-full shadow-m3-level3 select-none border border-outline-sub/50">
+        <nav aria-label="Navegación principal" class="flex items-center gap-1">
+          @for (item of navItems; track item.path) {
+            <a [routerLink]="item.path"
+               routerLinkActive="active-dock-item"
+               [routerLinkActiveOptions]="{ exact: !!item.exact }"
+               ariaCurrentWhenActive="page"
+               #rla="routerLinkActive"
+               [class]="'group state-layer focus-ring-m3 relative flex items-center justify-center h-12 shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden ' + getDockItemClass(rla.isActive)"
+               [attr.aria-label]="item.label"
+               [attr.title]="rla.isActive ? null : item.label">
+              <span
+                class="material-symbols-rounded text-[22px] transition-transform group-hover:scale-105 duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
+                [class.icon-filled]="rla.isActive"
                 aria-hidden="true">
                 {{ item.icon }}
-            </span>
-        </button>
-        }
-        }
+              </span>
 
-    </nav>
+              @if (rla.isActive) {
+                <span class="text-label-lg z-10 pointer-events-none whitespace-nowrap">
+                  {{ item.label }}
+                </span>
+              }
 
-    <!-- Separate Options FAB Slot (Preserves dock footprint) -->
-    <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+              @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
+                <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-2 end-2.5 h-2 w-2' }"></ng-container>
+              }
+            </a>
+          }
+        </nav>
+
+        <span class="w-px h-6 bg-outline-sub/60 mx-0.5 shrink-0" aria-hidden="true"></span>
+
+        <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: dockQuickThemeClass }"></ng-container>
+      </div>
+
+      <!-- Detached M3 Expressive 56dp FAB con Container Transform -->
+      <div class="relative w-14 h-14 shrink-0 flex items-center justify-center"
+           [class.pointer-events-auto]="!isOptionsOpen()"
+           [class.pointer-events-none]="isOptionsOpen()">
         @if (!isOptionsOpen()) {
-        <button #optionsTrigger type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()" aria-label="Opciones"
-            class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-2xl shadow-m3-level2 hover:shadow-m3-level3 transition-[box-shadow,background-color,border-radius,transform] m3-transition-emphasized cursor-pointer bg-primary text-on-primary overflow-hidden"
-            style="view-transition-name: options-container;" title="Opciones">
-            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">apps</span>
-        </button>
+          <button #optionsTrigger
+                  type="button"
+                  (click)="toggleOptionsMenu()"
+                  aria-haspopup="dialog"
+                  aria-controls="sidebar-options-panel"
+                  [attr.aria-expanded]="isOptionsOpen()"
+                  aria-label="Opciones"
+                  class="vt-options-container state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md shadow-m3-level3 hover:shadow-m3-level4 transition-[box-shadow,background-color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer bg-primary text-on-primary overflow-hidden"
+                  title="Opciones">
+            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
+          </button>
         }
+      </div>
 
-        <!-- Options Popover -->
-        @if (isOptionsOpen() && !isAppearanceOpen()) {
-        <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 end-0' }"></ng-container>
-        }
-
-        <!-- Appearance Sub-Popover -->
-        @if (isOptionsOpen() && isAppearanceOpen()) {
-        <ng-container
-            *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 end-0' }"></ng-container>
-        }
+      <ng-container *ngTemplateOutlet="popoverHost; context: {
+        optionsClass: 'pointer-events-auto w-64 bottom-[calc(100%+0.75rem)] end-0 max-sm:inset-x-0 max-sm:w-full',
+        appearanceClass: 'pointer-events-auto bottom-[calc(100%+0.75rem)] end-0 max-sm:inset-x-0 max-sm:w-full max-sm:max-w-none'
+      }"></ng-container>
     </div>
-</div>
+  </div>
 } @else {
-<aside [class]="sidebarContainerClass">
-    <!-- Header / Logo -->
-    <div [class]="headerClass">
-        <span class="text-xl font-bold text-main flex items-center justify-center gap-2">
-            <span
-                class="material-symbols-rounded text-2xl text-primary transition-transform hover:rotate-12 m3-transition-emphasized"
-                aria-hidden="true">auto_awesome</span>
-            @if (showLabels) {
-            <span class="whitespace-nowrap transition-opacity m3-transition-emphasized">Pomodoro App</span>
-            }
-        </span>
+  <!-- NAVEGACIÓN LATERAL: CLÁSICA / BONITA / RAIL -->
+  <aside [class]="'vt-nav-shell ' + styleClasses().container">
+
+    <!-- Cabecera con sello de marca Santuario de Enfoque -->
+    <div [class]="styleClasses().header">
+      @if (isRail()) {
+        <a routerLink="/"
+           aria-label="Santuario de Enfoque — Tablero"
+           [class]="styleClasses().brandBadge">
+          <span class="material-symbols-rounded text-2xl icon-filled" aria-hidden="true">eco</span>
+        </a>
+      } @else {
+        <a routerLink="/"
+           class="group focus-ring-m3 flex items-center gap-3 min-w-0 rounded-m3-lg p-1 -m-1 transition-colors">
+          <div [class]="styleClasses().brandBadge">
+            <span class="material-symbols-rounded text-2xl icon-filled" aria-hidden="true">eco</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-serif text-title-md font-medium tracking-tight text-main leading-tight truncate">
+              Santuario de Enfoque
+            </p>
+            <p class="text-[13px] text-muted font-normal leading-snug">Agenda consciente</p>
+          </div>
+        </a>
+      }
     </div>
 
-    <!-- Navigation Links Dinámicos -->
-    <nav [class]="navContainerClass">
-        @for (item of navItems; track item.label; let i = $index) {
-
-        <!-- Si tiene ruta: enlace <a> -->
-        @if (item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active-sidebar-item"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }" #rla="routerLinkActive"
-            [class]="getItemClass(rla.isActive)" [class.active-item-custom]="rla.isActive">
-
-            @if (!hideIcons) {
+    <!-- Navegación principal -->
+    <nav aria-label="Navegación principal" [class]="styleClasses().nav">
+      @for (item of navItems; track item.path) {
+        @if (isRail()) {
+          <a [routerLink]="item.path"
+             routerLinkActive="active-rail-item"
+             [routerLinkActiveOptions]="{ exact: !!item.exact }"
+             ariaCurrentWhenActive="page"
+             #rla="routerLinkActive"
+             class="group focus-ring-m3 flex flex-col items-center gap-1.5 w-full py-0.5 select-none">
             <span
-                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized z-10 pointer-events-none"
-                [class.icon-filled]="rla.isActive" aria-hidden="true">
-                {{ item.icon }}
-            </span>
-            }
-
-            @if (showLabels) {
-            <span class="z-10 pointer-events-none">{{ item.label }}</span>
-            }
-
-            <!-- Badge del Pomodoro activo -->
-            @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-            <span class="absolute flex h-2 w-2 z-10 pointer-events-none" [ngClass]="showLabels ? 'top-4 end-4' : 'top-2 end-2'">
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
-            </span>
-            }
-        </a>
-        } @else {
-        <!-- Si no tiene ruta: botón interactivo -->
-        <button type="button"
-            [class]="getItemClass(false)">
-            @if (!hideIcons) {
-            <span
-                class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized z-10 pointer-events-none"
+              class="state-layer relative flex items-center justify-center h-8 w-14 group-active:rounded-m3-md transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial overflow-hidden"
+              [class.rounded-full]="rla.isActive"
+              [class.bg-sec-box]="rla.isActive"
+              [class.text-on-sec-box]="rla.isActive"
+              [class.rounded-m3-lg]="!rla.isActive"
+              [class.group-hover:rounded-full]="!rla.isActive"
+              [class.text-muted]="!rla.isActive"
+              [class.group-hover:text-main]="!rla.isActive"
+              [class.group-hover:bg-surface-high]="!rla.isActive">
+              <span
+                class="material-symbols-rounded text-[22px] z-10 pointer-events-none transition-transform group-hover:scale-105 duration-m3-short4 ease-m3-spring-fast-spatial"
+                [class.icon-filled]="rla.isActive"
                 aria-hidden="true">
                 {{ item.icon }}
-            </span>
-            }
-            @if (showLabels) {
-            <span class="z-10 pointer-events-none">{{ item.label }}</span>
-            }
-        </button>
-        }
+              </span>
 
-        <!-- Divisor M3 después de las secciones principales (entre Sanctuary y los demás) -->
-        @if (i === 1 && !isTasksStyle) {
-        <m3-divider inset="middle" class="my-2" [class.hidden]="hideDividers" />
+              @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
+                <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-1 end-2 h-2 w-2' }"></ng-container>
+              }
+            </span>
+            <span
+              class="text-[13px] leading-tight transition-colors m3-transition-fast"
+              [class.font-semibold]="rla.isActive"
+              [class.text-main]="rla.isActive"
+              [class.font-medium]="!rla.isActive"
+              [class.text-muted]="!rla.isActive">
+              {{ item.label }}
+            </span>
+          </a>
+        } @else {
+          <a [routerLink]="item.path"
+             routerLinkActive="active-sidebar-item"
+             [routerLinkActiveOptions]="{ exact: !!item.exact }"
+             ariaCurrentWhenActive="page"
+             #rla="routerLinkActive"
+             [class]="getItemClass(rla.isActive)">
+            <span
+              class="material-symbols-rounded text-[22px] group-hover:scale-105 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
+              [class.icon-filled]="rla.isActive"
+              aria-hidden="true">
+              {{ item.icon }}
+            </span>
+            <span class="z-10 pointer-events-none truncate">{{ item.label }}</span>
+
+            @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
+              <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'ms-auto relative h-2.5 w-2.5 shrink-0' }"></ng-container>
+            }
+          </a>
         }
-        }
+      }
     </nav>
 
-    <!-- Footer / Options -->
-    <div [class]="footerClass">
-        <div class="relative w-full flex items-center min-h-12">
-            @if (!isOptionsOpen()) {
-            <button #optionsTrigger type="button" (click)="toggleOptionsMenu()" [attr.aria-expanded]="isOptionsOpen()"
-                aria-label="Opciones"
-                [class]="getItemClass(false)" style="view-transition-name: options-container;">
-                <div class="flex items-center gap-3 z-10 pointer-events-none">
-                    @if (!hideIcons) {
-                    <span
-                        class="material-symbols-rounded text-xl group-hover:scale-110 transition-transform m3-transition-emphasized"
-                        aria-hidden="true">category</span>
-                    }
-                    @if (showLabels) { <span class="vt-title-options inline-block">Opciones</span> }
-                </div>
-                @if (showLabels) {
-                <span
-                    class="material-symbols-rounded text-sm transition-transform m3-transition-emphasized z-10 pointer-events-none"
-                    aria-hidden="true">expand_more</span>
-                }
+    <!-- Estado de enfoque Pomodoro en Clásica y Bonita -->
+    @if (!isRail()) {
+      <div class="pb-1 shrink-0">
+        <app-sidebar-focus-card
+          [task]="tareaService.tareaActiva()"
+          [isPomodoroActivo]="tareaService.isPomodoroActivo()"
+          [cadenceLabel]="pomodoroCadenceLabel()"
+          [ceramic]="isBonita()" />
+      </div>
+    } @else if (tareaService.isPomodoroActivo()) {
+      <!-- Indicador táctil de foco activo exclusivo para Rail -->
+      <a routerLink="/sanctuary"
+         aria-label="Enfoque activo — abrir Santuario"
+         title="Enfoque activo — abrir Santuario"
+         class="state-layer focus-ring-m3 relative mb-3 w-12 h-12 rounded-full hover:rounded-m3-lg active:rounded-m3-md bg-tertiary-box text-on-tertiary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-105 shrink-0">
+        <span class="material-symbols-rounded text-[20px] icon-filled z-10 pointer-events-none" aria-hidden="true">spa</span>
+        <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-2 end-2 h-2 w-2' }"></ng-container>
+      </a>
+    }
+
+    <!-- Pie de barra con acceso rápido a tema y trigger de Opciones -->
+    <div [class]="styleClasses().footer">
+      @if (isRail()) {
+        <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
+
+        <div class="relative w-full flex items-center justify-center min-h-14">
+          @if (!isOptionsOpen()) {
+            <button #optionsTrigger
+                    type="button"
+                    (click)="toggleOptionsMenu()"
+                    aria-haspopup="dialog"
+                    aria-controls="sidebar-options-panel"
+                    [attr.aria-expanded]="isOptionsOpen()"
+                    aria-label="Opciones"
+                    class="vt-options-container state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box shadow-m3-level2 hover:shadow-m3-level3 transition-[border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden"
+                    title="Opciones">
+              <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
             </button>
-            }
+          }
 
-            <!-- Options Popover -->
-            @if (isOptionsOpen() && !isAppearanceOpen()) {
-            <ng-container *ngTemplateOutlet="optionsMenu; context: { positionClass: 'bottom-0 start-0' }"></ng-container>
-            }
-
-            <!-- Appearance Sub-Popover -->
-            @if (isOptionsOpen() && isAppearanceOpen()) {
-            <ng-container
-                *ngTemplateOutlet="appearancePopover; context: { positionClass: 'bottom-0 start-0' }"></ng-container>
-            }
+          <ng-container *ngTemplateOutlet="popoverHost; context: {
+            optionsClass: 'w-64 bottom-0 start-0',
+            appearanceClass: 'bottom-0 start-0'
+          }"></ng-container>
         </div>
+      } @else {
+        <div class="relative w-full min-h-13 flex items-center">
+          @if (!isOptionsOpen()) {
+            <div [class]="'w-full ' + styleClasses().footerShell">
+              <button #optionsTrigger
+                      type="button"
+                      (click)="toggleOptionsMenu()"
+                      aria-haspopup="dialog"
+                      aria-controls="sidebar-options-panel"
+                      [attr.aria-expanded]="isOptionsOpen()"
+                      aria-label="Opciones"
+                      [class]="'vt-options-container ' + styleClasses().trigger">
+                <div class="flex items-center gap-2.5 min-w-0 z-10 pointer-events-none">
+                  <span class="material-symbols-rounded text-[20px] group-hover:rotate-12 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial shrink-0" aria-hidden="true">tune</span>
+                  <span class="vt-title-options inline-block text-body-md font-medium truncate">Opciones</span>
+                </div>
+                <span class="material-symbols-rounded text-[18px] opacity-75 z-10 pointer-events-none shrink-0" aria-hidden="true">expand_less</span>
+              </button>
+
+              <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
+            </div>
+          }
+
+          <ng-container *ngTemplateOutlet="popoverHost; context: {
+            optionsClass: 'w-full min-w-60 bottom-0 start-0',
+            appearanceClass: 'bottom-0 start-0'
+          }"></ng-container>
+        </div>
+      }
     </div>
-</aside>
+  </aside>
 }
 
-<!-- MOLDE REUTILIZABLE DE NAVEGACIÓN -->
-<ng-template #optionsMenu let-positionClass="positionClass">
-    <m3-menu [class]="'absolute w-56 z-50 ' + positionClass"
-        style="view-transition-name: options-container;">
-        <div class="px-3.5 py-2.5 mb-1 flex items-center justify-between border-b border-outline-sub">
-            <span [class.vt-title-options]="!isDock" class="text-xs font-bold text-muted uppercase tracking-wider inline-block">Opciones</span>
-            <button #optionsCloseBtn type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
-                class="state-layer focus-ring-m3 touch-target-48 relative w-8 h-8 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-                <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
-            </button>
-        </div>
-
-        <m3-menu-item leadingIcon="add">Crear transferencia</m3-menu-item>
-        <m3-menu-item leadingIcon="view_column">Campos adicionales</m3-menu-item>
-        <m3-menu-item leadingIcon="settings">Configuración</m3-menu-item>
-        <m3-menu-item leadingIcon="refresh">Recargar App</m3-menu-item>
-        <m3-menu-item leadingIcon="palette" (itemClick)="openAppearance()">
-            <span class="vt-title-appearance inline-block">Apariencia</span>
-        </m3-menu-item>
-        <m3-menu-item leadingIcon="feedback">Enviar Feedback</m3-menu-item>
-        <m3-menu-item leadingIcon="logout" (itemClick)="logout()">Cerrar Sesión</m3-menu-item>
-    </m3-menu>
+<!-- Acceso rápido reutilizable a tema Claro/Oscuro -->
+<ng-template #quickThemeButton let-buttonClass="buttonClass">
+  <button type="button"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="onQuickThemeToggle($event)"
+          [attr.aria-label]="themeToggleAriaLabel()"
+          [attr.aria-pressed]="layoutService.isDarkMode()"
+          [title]="themeToggleAriaLabel()"
+          [class]="buttonClass">
+    <span class="material-symbols-rounded text-[20px] transition-transform group-hover:rotate-12 m3-transition-emphasized z-10 pointer-events-none" aria-hidden="true">
+      {{ layoutService.isDarkMode() ? 'light_mode' : 'dark_mode' }}
+    </span>
+  </button>
 </ng-template>
 
+<!-- Indicador pulsante accesible de ciclo Pomodoro activo -->
+<ng-template #pomodoroPulse let-dotClass="dotClass">
+  <span class="sr-only">Ciclo de enfoque activo</span>
+  <span [class]="'flex z-10 pointer-events-none ' + dotClass" aria-hidden="true">
+    <span class="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-70"></span>
+    <span class="relative inline-flex rounded-full h-full w-full bg-tertiary"></span>
+  </span>
+</ng-template>
 
-<!-- MOLDE REUTILIZABLE DE APARIENCIA -->
-<ng-template #appearancePopover let-positionClass="positionClass">
-    <div class="absolute w-88 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto m3-scrollbar bg-surface-high rounded-m3-xl-inc p-5 shadow-m3-level3 border border-outline-sub flex flex-col gap-6 z-50"
-        style="view-transition-name: options-container;" [ngClass]="positionClass">
-
-        <!-- 1. Header con botón volver y cerrar -->
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <button #appearanceBackBtn type="button" (click)="closeAppearance()" aria-label="Volver a opciones"
-                    class="state-layer focus-ring-m3 touch-target-48 relative w-10 h-10 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-                    <span class="material-symbols-rounded text-[22px] z-10 pointer-events-none" aria-hidden="true">arrow_back</span>
-                </button>
-                <span class="vt-title-appearance text-lg font-bold text-main flex items-center gap-2">
-                    Apariencia
-                </span>
-            </div>
-
-            <button type="button" (click)="closeOptionsMenu()" aria-label="Cerrar opciones"
-                class="state-layer focus-ring-m3 touch-target-48 relative w-8 h-8 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-                <span class="material-symbols-rounded text-xl z-10 pointer-events-none" aria-hidden="true">close</span>
-            </button>
+<!-- Contenedor único de popovers Opciones / Apariencia -->
+<ng-template #popoverHost let-optionsClass="optionsClass" let-appearanceClass="appearanceClass">
+  @switch (popoverView()) {
+    @case ('options') {
+      <div #activeDialogPanel
+           id="sidebar-options-panel"
+           role="dialog"
+           aria-modal="true"
+           aria-label="Opciones"
+           tabindex="-1"
+           (keydown)="onDialogKeydown($event)"
+           [class]="'vt-options-container absolute z-50 rounded-m3-xl bg-surface-box text-main shadow-m3-level3 border border-outline-sub overflow-hidden ' + optionsClass">
+        <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-outline-sub">
+          <span [class.vt-title-options]="!isDock() && !isRail()" class="text-[13px] font-semibold text-muted inline-block">
+            Opciones
+          </span>
+          <button type="button"
+                  (click)="closeOptionsMenu()"
+                  aria-label="Cerrar opciones"
+                  class="state-layer focus-ring-m3 touch-target-48 relative w-8 h-8 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
+            <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
+          </button>
         </div>
 
-        <!-- 2. Tema (Modo Oscuro con Sliding Pill) -->
-        <div class="relative flex p-1 bg-surface-highest rounded-2xl h-12 select-none">
-            <div class="absolute start-1 top-1 bottom-1 w-[calc(50%-4px)] bg-surface rounded-xl shadow-m3-level1 transition-transform m3-transition-emphasized"
-                [class.translate-x-0]="!layoutService.isDarkMode()"
-                [class.ltr:translate-x-[calc(100%+8px)]]="layoutService.isDarkMode()"
-                [class.rtl:-translate-x-[calc(100%+8px)]]="layoutService.isDarkMode()">
-            </div>
+        <m3-menu [embedded]="true">
+          <m3-menu-item leadingIcon="palette" trailingIcon="chevron_right" (itemClick)="openAppearance()">
+            <span class="vt-title-appearance inline-block">Apariencia</span>
+          </m3-menu-item>
 
-            <button type="button" (click)="layoutService.setDarkMode(false, $event)" [attr.aria-pressed]="!layoutService.isDarkMode()" aria-label="Modo claro"
-                class="focus-ring-m3 relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors m3-transition-fast cursor-pointer"
-                [class.text-main]="!layoutService.isDarkMode()"
-                [class.text-muted]="layoutService.isDarkMode()">
-                <span class="material-symbols-rounded text-[20px] transition-transform m3-transition-emphasized"
-                    [class.rotate-90]="layoutService.isDarkMode()" [class.icon-filled]="!layoutService.isDarkMode()"
-                    aria-hidden="true">
-                    light_mode
-                </span>
-                Claro
-            </button>
+          <m3-menu-item leadingIcon="timer" [trailingText]="pomodoroCadenceLabel()" (itemClick)="openPreferencesModal()">
+            Preferencias
+          </m3-menu-item>
 
-            <button type="button" (click)="layoutService.setDarkMode(true, $event)" [attr.aria-pressed]="layoutService.isDarkMode()" aria-label="Modo oscuro"
-                class="focus-ring-m3 relative z-10 flex-1 flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors m3-transition-fast cursor-pointer"
-                [class.text-main]="layoutService.isDarkMode()"
-                [class.text-muted]="!layoutService.isDarkMode()">
-                <span class="material-symbols-rounded text-[20px] transition-transform m3-transition-emphasized"
-                    [class.-rotate-12]="!layoutService.isDarkMode()" [class.icon-filled]="layoutService.isDarkMode()"
-                    aria-hidden="true">
-                    dark_mode
-                </span>
-                Oscuro
-            </button>
-        </div>
+          <m3-divider class="my-1" />
 
-        <!-- 3. Acento (Semillas OKLCH Zen) -->
-        <div class="flex flex-col gap-3">
-            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Semilla OKLCH</span>
-            <div class="grid grid-cols-5 gap-3">
-                @for (color of colors; track color.id) {
-                <button type="button" (click)="layoutService.setThemeColor(color.id)"
-                    [attr.aria-label]="'Semilla ' + color.label"
-                    [attr.aria-pressed]="layoutService.themeColor() === color.id"
-                    [title]="color.label"
-                    class="focus-ring-m3 touch-target-48 relative w-11 h-11 transition-[transform,border-radius] m3-transition-emphasized hover:scale-110 hover:rounded-2xl flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer border border-outline-sub"
-                    [class.rounded-[50%]]="layoutService.themeColor() !== color.id"
-                    [class.rounded-2xl]="layoutService.themeColor() === color.id"
-                    [class.scale-110]="layoutService.themeColor() === color.id" [style.background]="color.previewBg">
-                    @if (layoutService.themeColor() === color.id) {
-                    <span
-                        class="material-symbols-rounded text-white text-[22px] drop-shadow-md m3-anim-spring-pop"
-                        aria-hidden="true">check</span>
-                    }
-                </button>
-                }
-            </div>
-        </div>
-
-        <!-- 4. Navegación (Estilos de Sidebar) -->
-        <div class="flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2 ms-1">
-                <span class="text-xs font-bold text-muted uppercase tracking-wider">Navegación</span>
-                @if (adaptiveLayout.isCompact()) {
-                <span class="text-[11px] font-medium text-tertiary">Dock activo (&lt;600dp)</span>
-                }
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-                @for (style of navStyles; track style) {
-                <button type="button" (click)="layoutService.setNavigationStyle(style)"
-                    [attr.aria-pressed]="layoutService.navigationStyle() === style"
-                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-3 px-2 hover:px-4 text-sm font-medium rounded-2xl transition-[padding,background-color,color,border-color] m3-transition-emphasized border-2 cursor-pointer overflow-hidden"
-                    [class.col-span-3]="style === 'Tunnel'"
-                    [class.border-primary]="layoutService.navigationStyle() === style"
-                    [class.bg-primary-box]="layoutService.navigationStyle() === style"
-                    [class.text-on-primary-box]="layoutService.navigationStyle() === style"
-                    [class.border-transparent]="layoutService.navigationStyle() !== style"
-                    [class.bg-surface-highest]="layoutService.navigationStyle() !== style"
-                    [class.text-muted]="layoutService.navigationStyle() !== style"
-                    [class.hover:bg-surface-high]="layoutService.navigationStyle() !== style">
-                    <span class="z-10 pointer-events-none">{{ style }}</span>
-                </button>
-                }
-            </div>
-        </div>
-
-        <!-- 5. Contraste -->
-        <div class="flex flex-col gap-3">
-            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Contraste</span>
-            <div class="grid grid-cols-3 gap-2">
-                @for (option of contrastOptions; track option.id) {
-                <button type="button" (click)="layoutService.setContrastLevel(option.id)"
-                    [attr.aria-pressed]="layoutService.contrastLevel() === option.id"
-                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-2.5 px-2 text-sm font-medium rounded-2xl transition-[background-color,color,border-color] m3-transition-fast border-2 cursor-pointer overflow-hidden"
-                    [class.border-primary]="layoutService.contrastLevel() === option.id"
-                    [class.bg-primary-box]="layoutService.contrastLevel() === option.id"
-                    [class.text-on-primary-box]="layoutService.contrastLevel() === option.id"
-                    [class.border-transparent]="layoutService.contrastLevel() !== option.id"
-                    [class.bg-surface-highest]="layoutService.contrastLevel() !== option.id"
-                    [class.text-muted]="layoutService.contrastLevel() !== option.id"
-                    [class.hover:bg-surface-high]="layoutService.contrastLevel() !== option.id">
-                    <span class="z-10 pointer-events-none">{{ option.label }}</span>
-                </button>
-                }
-            </div>
-        </div>
-
-        <!-- 6. Movimiento -->
-        <div class="flex flex-col gap-3">
-            <span class="text-xs font-bold text-muted uppercase tracking-wider ms-1">Movimiento</span>
-            <div class="grid grid-cols-2 gap-2">
-                @for (option of motionOptions; track option.id) {
-                <button type="button" (click)="layoutService.setMotionScheme(option.id)"
-                    [attr.aria-pressed]="layoutService.motionScheme() === option.id"
-                    class="state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center py-2.5 px-2 text-sm font-medium rounded-2xl transition-[background-color,color,border-color] m3-transition-fast border-2 cursor-pointer overflow-hidden"
-                    [class.border-primary]="layoutService.motionScheme() === option.id"
-                    [class.bg-primary-box]="layoutService.motionScheme() === option.id"
-                    [class.text-on-primary-box]="layoutService.motionScheme() === option.id"
-                    [class.border-transparent]="layoutService.motionScheme() !== option.id"
-                    [class.bg-surface-highest]="layoutService.motionScheme() !== option.id"
-                    [class.text-muted]="layoutService.motionScheme() !== option.id"
-                    [class.hover:bg-surface-high]="layoutService.motionScheme() !== option.id">
-                    <span class="z-10 pointer-events-none">{{ option.label }}</span>
-                </button>
-                }
-            </div>
-        </div>
-
-    </div>
+          <m3-menu-item leadingIcon="logout" tone="danger" (itemClick)="logout()">
+            Cerrar sesión
+          </m3-menu-item>
+        </m3-menu>
+      </div>
+    }
+    @case ('appearance') {
+      <div #activeDialogPanel
+           id="sidebar-options-panel"
+           role="dialog"
+           aria-modal="true"
+           aria-label="Apariencia"
+           tabindex="-1"
+           (keydown)="onDialogKeydown($event)"
+           [class]="'vt-options-container absolute w-88 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto m3-scrollbar bg-surface-high rounded-m3-xl-inc p-5 shadow-m3-level3 border border-outline-sub z-50 ' + appearanceClass">
+        <app-sidebar-appearance-panel
+          (back)="closeAppearance()"
+          (closePanel)="closeOptionsMenu()" />
+      </div>
+    }
+  }
 </ng-template>
