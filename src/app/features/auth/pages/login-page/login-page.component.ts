@@ -9,6 +9,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthGatewayPort, LoginCredentials } from '../../../../core/ports/auth.gateway';
+import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
 import {
   AUTH_HELP_CONTENT,
@@ -25,6 +26,7 @@ import {
   M3ButtonComponent,
   M3CardComponent,
   M3DialogComponent,
+  M3SwitchComponent,
   M3TextFieldComponent
 } from '../../../../shared/ui';
 
@@ -38,7 +40,8 @@ import {
     M3ButtonAnchorComponent,
     M3TextFieldComponent,
     M3DialogComponent,
-    M3CardComponent
+    M3CardComponent,
+    M3SwitchComponent
   ],
   templateUrl: './login-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,6 +49,7 @@ import {
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authGateway = inject(AuthGatewayPort);
+  private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
   public readonly themeService = inject(ThemeService);
 
@@ -60,6 +64,7 @@ export class LoginPageComponent {
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
   readonly submitAttempted = signal(false);
+  readonly rememberMe = signal(true);
   readonly activeTopic = signal<AuthHelpTopic | null>(null);
   readonly infoDialogOpen = computed(() => this.activeTopic() !== null);
   readonly activeTopicContent = computed<AuthHelpContent>(() => {
@@ -111,14 +116,27 @@ export class LoginPageComponent {
     this.errorMessage.set('');
 
     const credentials: LoginCredentials = this.loginForm.getRawValue();
-    this.authGateway.login(credentials).subscribe({
+    const request$ = this.rememberMe()
+      ? this.authGateway.login(credentials)
+      : this.authGateway.login(credentials, false);
+
+    request$.subscribe({
       next: () => {
         this.isLoading.set(false);
+        this.profileService.loadProfile().subscribe();
         this.router.navigate(['/']);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Credenciales inválidas o error de conexión. Inténtalo nuevamente.');
+        if (err?.status === 401) {
+          this.errorMessage.set('Correo o contraseña incorrectos. Verifica tus datos.');
+        } else if (err?.status === 0) {
+          this.errorMessage.set('No se pudo conectar con el servidor. Verifica que la API esté activa.');
+        } else {
+          this.errorMessage.set(
+            err?.error?.message || 'Credenciales inválidas o error de conexión. Inténtalo nuevamente.'
+          );
+        }
       }
     });
   }

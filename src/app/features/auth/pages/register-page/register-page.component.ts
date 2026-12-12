@@ -10,6 +10,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthGatewayPort, RegisterPayload } from '../../../../core/ports/auth.gateway';
+import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
 import {
   AUTH_HELP_CONTENT,
@@ -52,6 +53,7 @@ const PASSWORD_PATTERN = '^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=_!]).{
 export class RegisterPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authGateway = inject(AuthGatewayPort);
+  private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
   public readonly themeService = inject(ThemeService);
 
@@ -158,15 +160,22 @@ export class RegisterPageComponent {
         this.isLoading.set(false);
         // Enter dashboard directly when registration returns a session token.
         if (response?.token || this.authGateway.isAuthenticated()) {
+          this.profileService.loadProfile().subscribe();
           this.router.navigate(['/']);
           return;
         }
         this.router.navigate(['/login']);
       },
       error: (err) => {
-        this.errorMessage.set(
-          err?.error?.message || 'No se pudo completar el registro. Inténtalo nuevamente.'
-        );
+        if (err?.status === 409) {
+          this.errorMessage.set('Ya existe una cuenta registrada con este correo.');
+        } else if (err?.status === 0) {
+          this.errorMessage.set('No se pudo conectar con el servidor. Verifica que la API esté activa.');
+        } else {
+          this.errorMessage.set(
+            err?.error?.message || 'No se pudo completar el registro. Inténtalo nuevamente.'
+          );
+        }
         this.isLoading.set(false);
       }
     });

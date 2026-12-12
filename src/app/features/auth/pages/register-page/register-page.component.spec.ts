@@ -149,4 +149,20 @@ describe('RegisterPageComponent (Minimalismo Zen)', () => {
     expect(component.passwordStrength().label).toBe('Segura');
     expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('100');
   });
+
+  it('shows clear duplicate account alert on 409 Conflict', () => {
+    authGatewaySpy.register.and.returnValue(throwError(() => ({ status: 409 })));
+
+    component.registerForm.setValue({
+      nombres: 'Emerson',
+      apellidos: 'Dev',
+      email: 'emerson@test.com',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    const alertEl = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement | null;
+    expect(alertEl?.textContent).toContain('Ya existe una cuenta registrada con este correo.');
+  });
 });

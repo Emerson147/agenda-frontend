@@ -15,13 +15,16 @@ import {
   withPreloading,
   withViewTransitions
 } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { HttpAuthAdapter } from './core/adapters/http-auth.adapter';
+import { HttpPracticanteAdapter } from './core/adapters/http-practicante.adapter';
 import { LocalFocusAdapter } from './core/adapters/local-focus.adapter';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthGatewayPort } from './core/ports/auth.gateway';
 import { FocusGatewayPort } from './core/ports/focus.gateway';
+import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
 import { routes } from './app.routes';
 
 const SHELL_STEPS: readonly string[] = ['', 'sanctuary'];
@@ -98,8 +101,9 @@ export const appConfig: ApplicationConfig = {
           inject(RouteTransitionCoordinator).onViewTransitionCreated(info)
       })
     ),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([authInterceptor])),
     { provide: AuthGatewayPort, useClass: HttpAuthAdapter },
+    { provide: PracticanteGatewayPort, useClass: HttpPracticanteAdapter },
     { provide: FocusGatewayPort, useClass: LocalFocusAdapter },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -17,6 +17,7 @@ import { NavigationStart, Router, RouterModule } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthGatewayPort } from '../../../core/ports/auth.gateway';
 import { LayoutService, NavigationStyle } from '../../../core/services/layout.service';
+import { PracticanteProfileService } from '../../../core/services/practicante-profile.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
 import { ViewTransitionService } from '../../../core/services/view-transition.service';
 import { M3DividerComponent, M3MenuComponent, M3MenuItemComponent } from '../../../shared/ui';
@@ -83,7 +84,7 @@ const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
       'start-3 top-3 h-[calc(100dvh-1.5rem)] w-64 bg-surface-box m3-ceramic-surface rounded-m3-xl-inc border border-outline-sub/60 shadow-m3-level2 py-5 px-4',
     header: 'flex items-center justify-start px-1 pb-4 shrink-0',
     brandBadge:
-      'w-11 h-11 shrink-0 rounded-full group-hover:rounded-m3-lg bg-tertiary-box text-on-tertiary-box flex items-center justify-center shadow-m3-level1 transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
+      'w-10 h-10 shrink-0 rounded-full group-hover:rounded-m3-lg bg-tertiary-box text-on-tertiary-box flex items-center justify-center shadow-m3-level1 transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
     nav: NAV_BASE + 'scrollbar-none py-4 gap-3 justify-center',
     footer: FOOTER_BASE + 'pt-3',
     footerShell: 'p-1.5 rounded-full bg-surface-low flex items-center gap-1.5',
@@ -99,9 +100,9 @@ const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
     container:
       CONTAINER_BASE +
       'start-0 top-0 h-dvh w-64 bg-surface-low rounded-e-m3-xl border-e border-outline-sub/40 py-5 px-3.5',
-    header: 'flex items-center shrink-0 px-2 pb-5',
+    header: 'flex items-center shrink-0 px-1 pb-5',
     brandBadge:
-      'w-11 h-11 shrink-0 rounded-m3-lg group-hover:rounded-full bg-primary-box text-on-primary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
+      'w-10 h-10 shrink-0 rounded-m3-lg group-hover:rounded-full bg-primary-box text-on-primary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
     nav: NAV_BASE + 'm3-scrollbar py-2 gap-1.5',
     footer: FOOTER_BASE + 'pt-3',
     footerShell: 'flex items-center gap-2',
@@ -142,6 +143,7 @@ const NAV_ITEM_BASE =
 export class LayoutSidebarComponent {
   private readonly document = inject(DOCUMENT);
   private readonly authService = inject(AuthGatewayPort);
+  private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewTransitionService = inject(ViewTransitionService);
@@ -341,6 +343,7 @@ export class LayoutSidebarComponent {
 
   logout(): void {
     this.resetPopoverState();
+    this.profileService.clearProfile();
     this.authService.logout();
     this.router.navigate(['/login']);
   }

@@ -7,7 +7,7 @@
 
     <!-- Left Column (Desktop / Tablet): Architectural Zen Garden Canvas -->
     <div class="hidden md:flex lg:flex-1 relative">
-      <div class="relative w-full md:h-48 lg:h-full lg:min-h-160 rounded-m3-xl-inc overflow-hidden border border-outline-sub shadow-m3-level1 bg-surface-box flex flex-col justify-end items-start p-6 sm:p-7 lg:p-10 xl:p-12 vt-media">
+      <div class="relative w-full md:h-48 lg:h-full lg:min-h-160 rounded-m3-xl-inc overflow-hidden shadow-m3-level1 bg-surface-box flex flex-col justify-end items-start p-6 sm:p-7 lg:p-10 xl:p-12 vt-media">
 
         <img
           src="assets/images/zen-sanctuary-art.jpg"
@@ -27,10 +27,10 @@
 
         <!-- Quiet typographic horizon caption (zero card borders or badges) -->
         <div class="m3-auth-quote-card relative z-10 max-w-sm">
-          <p class="text-title-md font-light leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
+          <p class="font-serif text-headline-sm font-normal leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
             Cultiva enfoque sin prisa.
           </p>
-          <p class="text-[13px] mt-1" style="color: oklch(88% 0.012 var(--seed-hue, 75));">
+          <p class="text-[13px] mt-1.5" style="color: oklch(88% 0.012 var(--seed-hue, 75));">
             Empieza un ritmo diario sereno con una sola intención.
           </p>
         </div>
@@ -39,16 +39,18 @@
     </div>
 
     <!-- Right Column: Calm Editorial Registration Panel -->
-    <div class="flex-1 lg:flex-none w-full lg:w-[46%] xl:w-[42%] flex flex-col justify-between py-2 px-1 sm:px-8 lg:px-10 xl:px-12 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
+    <div class="flex-1 lg:flex-none w-full lg:w-[48%] xl:w-[44%] flex flex-col justify-between py-2 px-1 sm:px-6 lg:px-8 xl:px-10 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
 
       <!-- Top Header -->
       <header class="anim-stagger flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6" style="--stagger-step: 0">
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0 vt-brand">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-m3-lg bg-surface-high border border-outline-sub flex items-center justify-center text-tertiary shadow-m3-level1">
-            <span class="material-symbols-rounded text-xl sm:text-2xl icon-filled" aria-hidden="true">eco</span>
+        <div class="flex items-center gap-2.5 min-w-0 vt-brand">
+          <div class="w-10 h-10 shrink-0 rounded-m3-lg bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1">
+            <span class="material-symbols-rounded text-[22px] icon-filled" aria-hidden="true">eco</span>
           </div>
           <div class="min-w-0">
-            <p class="text-[14px] sm:text-title-md font-medium tracking-tight text-main leading-tight whitespace-nowrap">Santuario de Enfoque</p>
+            <p class="font-serif text-[15px] sm:text-title-md font-medium tracking-tight text-main leading-tight whitespace-nowrap">
+              Santuario de Enfoque
+            </p>
             <p class="text-[13px] text-muted font-normal leading-snug">Agenda consciente</p>
           </div>
         </div>
@@ -66,7 +68,7 @@
 
           <a m3-button
              routerLink="/login"
-             variant="outlined"
+             variant="tonal"
              size="sm"
              [morph]="true">
             Iniciar sesión
@@ -74,133 +76,134 @@
         </div>
       </header>
 
-      <!-- Center: Main Sign-Up Form -->
-      <main class="my-auto py-6 w-full max-w-105 mx-auto vt-form">
+      <!-- Center: Sculpted M3 Expressive Sign-Up Card -->
+      <main class="my-auto py-4 lg:py-6 w-full max-w-116 mx-auto vt-form">
+        <div class="rounded-m3-xl-inc bg-surface-low m3-ceramic-surface p-6 sm:p-8 lg:p-9">
+          <h1 id="register-heading"
+              class="anim-stagger font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
+              style="--stagger-step: 1">
+            Crea tu santuario<span class="text-tertiary">.</span>
+          </h1>
+          <p class="anim-stagger text-body-md text-muted mb-7 leading-relaxed" style="--stagger-step: 2">
+            Configura tu espacio para planificar intenciones, bloques Pomodoro y cierres conscientes.
+          </p>
 
-        <h1 id="register-heading"
-            class="anim-stagger text-display-md font-light text-main tracking-[-0.03em] mb-2"
-            style="--stagger-step: 1">
-          Crear cuenta
-        </h1>
-        <p class="anim-stagger text-body-md text-muted mb-7 sm:mb-8 leading-relaxed" style="--stagger-step: 2">
-          Configura tu espacio para planificar intenciones y sesiones de enfoque.
-        </p>
+          <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" aria-labelledby="register-heading" novalidate class="space-y-4">
 
-        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" aria-labelledby="register-heading" novalidate class="space-y-4">
+            <!-- First & Last Name -->
+            <div class="anim-stagger grid grid-cols-1 sm:grid-cols-2 gap-3.5" style="--stagger-step: 3">
+              <m3-text-field
+                #firstNameField
+                name="given-name"
+                formControlName="nombres"
+                type="text"
+                variant="outlined"
+                label="Nombre *"
+                placeholder="Sofía"
+                icon="person"
+                autocomplete="given-name"
+                enterkeyhint="next"
+                [required]="true"
+                [errorText]="getFirstNameError()" />
 
-          <!-- First & Last Name -->
-          <div class="anim-stagger grid grid-cols-1 sm:grid-cols-2 gap-3.5" style="--stagger-step: 3">
-            <m3-text-field
-              #firstNameField
-              name="given-name"
-              formControlName="nombres"
-              type="text"
-              variant="outlined"
-              label="Nombre *"
-              placeholder="Sofía"
-              icon="person"
-              autocomplete="given-name"
-              enterkeyhint="next"
-              [required]="true"
-              [errorText]="getFirstNameError()" />
+              <m3-text-field
+                #lastNameField
+                name="family-name"
+                formControlName="apellidos"
+                type="text"
+                variant="outlined"
+                label="Apellido *"
+                placeholder="Navarro"
+                icon="badge"
+                autocomplete="family-name"
+                enterkeyhint="next"
+                [required]="true"
+                [errorText]="getLastNameError()" />
+            </div>
 
-            <m3-text-field
-              #lastNameField
-              name="family-name"
-              formControlName="apellidos"
-              type="text"
-              variant="outlined"
-              label="Apellido *"
-              placeholder="Navarro"
-              icon="badge"
-              autocomplete="family-name"
-              enterkeyhint="next"
-              [required]="true"
-              [errorText]="getLastNameError()" />
-          </div>
+            <!-- Email -->
+            <div class="anim-stagger" style="--stagger-step: 4">
+              <m3-text-field
+                #emailField
+                name="email"
+                formControlName="email"
+                type="email"
+                variant="outlined"
+                label="Correo electrónico *"
+                placeholder="nombre@ejemplo.com"
+                icon="mail"
+                autocomplete="username"
+                enterkeyhint="next"
+                [required]="true"
+                [errorText]="getEmailError()" />
+            </div>
 
-          <!-- Email -->
-          <div class="anim-stagger" style="--stagger-step: 4">
-            <m3-text-field
-              #emailField
-              name="email"
-              formControlName="email"
-              type="email"
-              variant="outlined"
-              label="Correo electrónico *"
-              placeholder="nombre@ejemplo.com"
-              icon="mail"
-              autocomplete="username"
-              enterkeyhint="next"
-              [required]="true"
-              [errorText]="getEmailError()" />
-          </div>
+            <!-- Password -->
+            <div class="anim-stagger" style="--stagger-step: 5">
+              <m3-text-field
+                #passwordField
+                name="new-password"
+                formControlName="password"
+                type="password"
+                variant="outlined"
+                label="Contraseña *"
+                placeholder="••••••••"
+                icon="lock"
+                autocomplete="new-password"
+                enterkeyhint="done"
+                [required]="true"
+                [passwordToggle]="true"
+                supportingText="Usa 8+ caracteres con mayúscula, minúscula, número y símbolo."
+                [errorText]="getPasswordError()" />
 
-          <!-- Password -->
-          <div class="anim-stagger" style="--stagger-step: 5">
-            <m3-text-field
-              #passwordField
-              name="new-password"
-              formControlName="password"
-              type="password"
-              variant="outlined"
-              label="Contraseña *"
-              placeholder="••••••••"
-              icon="lock"
-              autocomplete="new-password"
-              enterkeyhint="done"
-              [required]="true"
-              [passwordToggle]="true"
-              supportingText="Usa 8+ caracteres con mayúscula, minúscula, número y símbolo."
-              [errorText]="getPasswordError()" />
-
-            @if (passwordStrength().percent > 0) {
-              <div class="mt-2 flex items-center gap-3 px-0.5">
-                <m3-linear-progress
-                  class="flex-1"
-                  size="sm"
-                  [showStop]="false"
-                  [value]="passwordStrength().percent"
-                  [color]="passwordStrength().color"
-                  ariaLabel="Seguridad de contraseña" />
-                <span class="text-[13px] font-medium text-muted shrink-0">
-                  {{ passwordStrength().label }}
-                </span>
-              </div>
-            }
-          </div>
-
-          <!-- Accessible Registration Error Banner -->
-          <div aria-live="polite" aria-atomic="true">
-            @if (errorMessage()) {
-              <m3-card variant="outlined" tone="error" padding="sm" shape="lg" customClass="m3-anim-spring-pop">
-                <div role="alert" class="flex items-center gap-2.5 text-label-md">
-                  <span class="material-symbols-rounded text-lg shrink-0" aria-hidden="true">error</span>
-                  <span>{{ errorMessage() }}</span>
+              @if (passwordStrength().percent > 0) {
+                <div class="mt-2 flex items-center gap-3 px-0.5">
+                  <m3-linear-progress
+                    class="flex-1"
+                    size="sm"
+                    [showStop]="false"
+                    [value]="passwordStrength().percent"
+                    [color]="passwordStrength().color"
+                    ariaLabel="Seguridad de contraseña" />
+                  <span class="text-[13px] font-medium text-muted shrink-0">
+                    {{ passwordStrength().label }}
+                  </span>
                 </div>
-              </m3-card>
-            }
-          </div>
+              }
+            </div>
 
-          <!-- Primary M3 Submit CTA -->
-          <div class="anim-stagger pt-2" style="--stagger-step: 6">
-            <m3-button
-              type="submit"
-              variant="filled"
-              size="lg"
-              [morph]="true"
-              [loading]="isLoading()"
-              icon="arrow_forward"
-              [iconTrailing]="true"
-              customClass="w-full justify-center">
-              {{ isLoading() ? 'Creando cuenta...' : 'Crear cuenta' }}
-            </m3-button>
-          </div>
-        </form>
+            <!-- Accessible Registration Error Banner -->
+            <div aria-live="polite" aria-atomic="true">
+              @if (errorMessage()) {
+                <m3-card variant="outlined" tone="error" padding="sm" shape="lg" customClass="m3-anim-spring-pop">
+                  <div role="alert" class="flex items-center gap-2.5 text-label-md">
+                    <span class="material-symbols-rounded text-lg shrink-0" aria-hidden="true">error</span>
+                    <span>{{ errorMessage() }}</span>
+                  </div>
+                </m3-card>
+              }
+            </div>
+
+            <!-- Primary M3 Submit CTA -->
+            <div class="anim-stagger pt-2" style="--stagger-step: 6">
+              <m3-button
+                type="submit"
+                variant="filled"
+                size="lg"
+                [morph]="true"
+                [loading]="isLoading()"
+                icon="arrow_forward"
+                [iconTrailing]="true"
+                customClass="w-full justify-center">
+                {{ isLoading() ? 'Creando espacio...' : 'Crear mi santuario' }}
+              </m3-button>
+            </div>
+          </form>
+        </div>
       </main>
 
       <!-- Bottom Quiet Footer -->
-      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub vt-footer" style="--stagger-step: 7">
+      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer" style="--stagger-step: 7">
         <span>Santuario de Enfoque</span>
         <nav aria-label="Enlaces legales y de ayuda" class="flex items-center gap-1">
           <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacidad</m3-button>
