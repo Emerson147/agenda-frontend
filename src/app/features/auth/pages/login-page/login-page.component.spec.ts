@@ -109,4 +109,21 @@ describe('LoginPageComponent (M3 Expressive)', () => {
     fixture.detectChanges();
     expect(component.infoDialogOpen()).toBeFalse();
   });
+
+  it('passes rememberMe=false when user disables persistent session switch', () => {
+    authGatewaySpy.login.and.returnValue(of({ token: 'sess-jwt' }));
+    spyOn(router, 'navigate').and.resolveTo(true);
+
+    component.rememberMe.set(false);
+    component.loginForm.setValue({
+      email: 'zen@sanctuary.dev',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+
+    expect(authGatewaySpy.login).toHaveBeenCalledWith(
+      { email: 'zen@sanctuary.dev', password: 'Password1!' },
+      false
+    );
+  });
 });

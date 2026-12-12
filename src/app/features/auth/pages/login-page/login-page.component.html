@@ -6,16 +6,18 @@
        [class.stage-normal]="!infoDialogOpen()">
 
     <!-- Left Column: Calm Editorial Sign-In Panel -->
-    <div class="flex-1 lg:flex-none w-full lg:w-[46%] xl:w-[42%] flex flex-col justify-between py-2 px-1 sm:px-8 lg:px-10 xl:px-12 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
+    <div class="flex-1 lg:flex-none w-full lg:w-[48%] xl:w-[44%] flex flex-col justify-between py-2 px-1 sm:px-6 lg:px-8 xl:px-10 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
 
       <!-- Top Header -->
       <header class="anim-stagger flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6" style="--stagger-step: 0">
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0 vt-brand">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-m3-lg bg-surface-high border border-outline-sub flex items-center justify-center text-tertiary shadow-m3-level1">
-            <span class="material-symbols-rounded text-xl sm:text-2xl icon-filled" aria-hidden="true">eco</span>
+        <div class="flex items-center gap-2.5 min-w-0 vt-brand">
+          <div class="w-10 h-10 shrink-0 rounded-m3-lg bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1">
+            <span class="material-symbols-rounded text-[22px] icon-filled" aria-hidden="true">eco</span>
           </div>
           <div class="min-w-0">
-            <p class="text-[14px] sm:text-title-md font-medium tracking-tight text-main leading-tight whitespace-nowrap">Santuario de Enfoque</p>
+            <p class="font-serif text-[15px] sm:text-title-md font-medium tracking-tight text-main leading-tight whitespace-nowrap">
+              Santuario de Enfoque
+            </p>
             <p class="text-[13px] text-muted font-normal leading-snug">Agenda consciente</p>
           </div>
         </div>
@@ -33,7 +35,7 @@
 
           <a m3-button
              routerLink="/register"
-             variant="outlined"
+             variant="tonal"
              size="sm"
              [morph]="true">
             Crear cuenta
@@ -41,95 +43,107 @@
         </div>
       </header>
 
-      <!-- Center: Main Sign-In Form (Starts directly with primary display heading) -->
-      <main class="my-auto py-6 lg:py-8 w-full max-w-100 mx-auto vt-form">
+      <!-- Center: Sculpted M3 Expressive Sign-In Card -->
+      <main class="my-auto py-4 lg:py-6 w-full max-w-112 mx-auto vt-form">
+        <div class="rounded-m3-xl-inc bg-surface-low m3-ceramic-surface p-6 sm:p-8 lg:p-9">
+          <h1 id="login-heading"
+              class="anim-stagger font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
+              style="--stagger-step: 1">
+            Vuelve a tu centro<span class="text-tertiary">.</span>
+          </h1>
+          <p class="anim-stagger text-body-md text-muted mb-8 leading-relaxed" style="--stagger-step: 2">
+            Retoma tus intenciones diarias y tus bloques de enfoque con calma.
+          </p>
 
-        <h1 id="login-heading"
-            class="anim-stagger text-display-md font-light text-main tracking-[-0.03em] mb-2"
-            style="--stagger-step: 1">
-          Iniciar sesión
-        </h1>
-        <p class="anim-stagger text-body-md text-muted mb-9 leading-relaxed" style="--stagger-step: 2">
-          Retoma tus intenciones diarias y tus bloques de enfoque.
-        </p>
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-labelledby="login-heading" novalidate class="space-y-5">
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-labelledby="login-heading" novalidate class="space-y-5">
-
-          <!-- Email -->
-          <div class="anim-stagger" style="--stagger-step: 3">
-            <m3-text-field
-              #emailField
-              name="email"
-              formControlName="email"
-              type="email"
-              variant="outlined"
-              label="Correo electrónico *"
-              placeholder="nombre@ejemplo.com"
-              icon="mail"
-              autocomplete="username"
-              enterkeyhint="next"
-              [required]="true"
-              [errorText]="getEmailError()" />
-          </div>
-
-          <!-- Password + Clean Forgot Trigger Underneath -->
-          <div class="anim-stagger flex flex-col gap-1.5" style="--stagger-step: 4">
-            <m3-text-field
-              #passwordField
-              name="password"
-              formControlName="password"
-              type="password"
-              variant="outlined"
-              label="Contraseña *"
-              placeholder="••••••••"
-              icon="lock"
-              autocomplete="current-password"
-              enterkeyhint="done"
-              [required]="true"
-              [passwordToggle]="true"
-              [errorText]="getPasswordError()" />
-
-            <div class="flex justify-end">
-              <button
-                type="button"
-                (click)="openTopic('forgot')"
-                class="focus-ring-m3 touch-target-48 text-[13px] font-medium text-muted hover:text-tertiary transition-colors px-2 py-1 -me-2 rounded-m3-sm cursor-pointer">
-                ¿Olvidaste tu contraseña?
-              </button>
+            <!-- Email -->
+            <div class="anim-stagger" style="--stagger-step: 3">
+              <m3-text-field
+                #emailField
+                name="email"
+                formControlName="email"
+                type="email"
+                variant="outlined"
+                label="Correo electrónico *"
+                placeholder="nombre@ejemplo.com"
+                icon="mail"
+                autocomplete="username"
+                enterkeyhint="next"
+                [required]="true"
+                [errorText]="getEmailError()" />
             </div>
-          </div>
 
-          <!-- Accessible Auth Error Banner -->
-          <div aria-live="polite" aria-atomic="true">
-            @if (errorMessage()) {
-              <m3-card variant="outlined" tone="error" padding="sm" shape="lg" customClass="m3-anim-spring-pop">
-                <div role="alert" class="flex items-center gap-2.5 text-label-md">
-                  <span class="material-symbols-rounded text-lg shrink-0" aria-hidden="true">error</span>
-                  <span>{{ errorMessage() }}</span>
-                </div>
-              </m3-card>
-            }
-          </div>
+            <!-- Password + Clean Recovery Link -->
+            <div class="anim-stagger flex flex-col gap-1.5" style="--stagger-step: 4">
+              <m3-text-field
+                #passwordField
+                name="password"
+                formControlName="password"
+                type="password"
+                variant="outlined"
+                label="Contraseña *"
+                placeholder="••••••••"
+                icon="lock"
+                autocomplete="current-password"
+                enterkeyhint="done"
+                [required]="true"
+                [passwordToggle]="true"
+                [errorText]="getPasswordError()" />
 
-          <!-- Primary Submit CTA -->
-          <div class="anim-stagger pt-2" style="--stagger-step: 5">
-            <m3-button
-              type="submit"
-              variant="filled"
-              size="lg"
-              [morph]="true"
-              [loading]="isLoading()"
-              icon="arrow_forward"
-              [iconTrailing]="true"
-              customClass="w-full justify-center">
-              {{ isLoading() ? 'Iniciando sesión...' : 'Entrar al santuario' }}
-            </m3-button>
-          </div>
-        </form>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  (click)="openTopic('forgot')"
+                  class="focus-ring-m3 touch-target-48 text-[13px] font-medium text-muted hover:text-tertiary transition-colors px-2 py-1 -me-2 rounded-m3-sm cursor-pointer">
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
+            </div>
+
+            <!-- Real Session Persistence Switch (localStorage vs sessionStorage) -->
+            <div class="anim-stagger flex items-center justify-between gap-3 pt-0.5" style="--stagger-step: 5">
+              <span class="text-[13px] text-muted leading-snug">
+                Mantener sesión abierta en este dispositivo
+              </span>
+              <m3-switch
+                [checked]="rememberMe()"
+                (changed)="rememberMe.set($event)"
+                ariaLabel="Mantener sesión abierta en este dispositivo" />
+            </div>
+
+            <!-- Accessible Auth Error Banner -->
+            <div aria-live="polite" aria-atomic="true">
+              @if (errorMessage()) {
+                <m3-card variant="outlined" tone="error" padding="sm" shape="lg" customClass="m3-anim-spring-pop">
+                  <div role="alert" class="flex items-center gap-2.5 text-label-md">
+                    <span class="material-symbols-rounded text-lg shrink-0" aria-hidden="true">error</span>
+                    <span>{{ errorMessage() }}</span>
+                  </div>
+                </m3-card>
+              }
+            </div>
+
+            <!-- Primary Submit CTA -->
+            <div class="anim-stagger pt-2" style="--stagger-step: 6">
+              <m3-button
+                type="submit"
+                variant="filled"
+                size="lg"
+                [morph]="true"
+                [loading]="isLoading()"
+                icon="arrow_forward"
+                [iconTrailing]="true"
+                customClass="w-full justify-center">
+                {{ isLoading() ? 'Iniciando sesión...' : 'Entrar al espacio de enfoque' }}
+              </m3-button>
+            </div>
+          </form>
+        </div>
       </main>
 
       <!-- Bottom Quiet Footer -->
-      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub vt-footer" style="--stagger-step: 6">
+      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer" style="--stagger-step: 7">
         <span>Santuario de Enfoque</span>
         <nav aria-label="Enlaces legales y de ayuda" class="flex items-center gap-1">
           <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacidad</m3-button>
@@ -141,7 +155,7 @@
 
     <!-- Right Column (Desktop / Tablet): Architectural Zen Study Canvas -->
     <div class="hidden md:flex lg:flex-1 relative order-first lg:order-last">
-      <div class="relative w-full md:h-48 lg:h-full lg:min-h-160 rounded-m3-xl-inc overflow-hidden border border-outline-sub shadow-m3-level1 bg-surface-box flex flex-col justify-end items-end text-end p-6 sm:p-7 lg:p-10 xl:p-12 vt-media">
+      <div class="relative w-full md:h-48 lg:h-full lg:min-h-160 rounded-m3-xl-inc overflow-hidden shadow-m3-level1 bg-surface-box flex flex-col justify-end items-end text-end p-6 sm:p-7 lg:p-10 xl:p-12 vt-media">
 
         <img
           src="assets/images/login-zen-study.jpg"
@@ -161,11 +175,11 @@
 
         <!-- Quiet typographic caption anchored cleanly in calm lower-right shadow zone -->
         <div class="m3-auth-quote-card relative z-10 max-w-sm">
-          <p class="text-title-md font-light leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
+          <p class="font-serif text-headline-sm font-normal leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
             Un bloque consciente a la vez.
           </p>
-          <p class="text-[13px] mt-1" style="color: oklch(88% 0.012 var(--seed-hue, 75));">
-            Prepara tu espacio y protege tu atención.
+          <p class="text-[13px] mt-1.5" style="color: oklch(88% 0.012 var(--seed-hue, 75));">
+            Prepara tu espacio y protege tu atención sin distracciones.
           </p>
         </div>
 

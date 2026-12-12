@@ -13,15 +13,21 @@ export interface RegisterPayload {
 
 export interface LoginResponse {
   readonly token: string;
+  readonly refreshToken?: string;
 }
 
 /**
  * Domain Port separating authentication use cases from HTTP/token persistence adapters.
  */
 export abstract class AuthGatewayPort {
-  abstract login(credentials: LoginCredentials): Observable<LoginResponse>;
+  abstract login(credentials: LoginCredentials, rememberMe?: boolean): Observable<LoginResponse>;
   abstract register(userData: RegisterPayload): Observable<LoginResponse>;
-  abstract setToken(token: string): void;
+  abstract refreshSession(): Observable<LoginResponse>;
+  abstract getAccessToken(): string | null;
+  abstract getRefreshToken(): string | null;
+  abstract isTokenExpiringSoon(bufferMs?: number): boolean;
+  abstract setToken(token: string, refreshToken?: string, rememberMe?: boolean): void;
+  abstract clearSession(): void;
   abstract logout(): void;
   abstract isAuthenticated(): boolean;
 }

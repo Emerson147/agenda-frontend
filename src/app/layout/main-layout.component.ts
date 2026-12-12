@@ -1,8 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { StageOverlayService } from '../core/dialog/stage-overlay.service';
+import { AuthGatewayPort } from '../core/ports/auth.gateway';
 import { LayoutService } from '../core/services/layout.service';
+import { PracticanteProfileService } from '../core/services/practicante-profile.service';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
@@ -35,8 +38,20 @@ import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sideb
 })
 export class MainLayoutComponent {
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authGateway = inject(AuthGatewayPort, { optional: true });
+  private readonly profileService = inject(PracticanteProfileService);
   public readonly layoutService = inject(LayoutService);
   public readonly stageOverlay = inject(StageOverlayService);
+
+  constructor() {
+    if (this.authGateway?.isAuthenticated()) {
+      this.profileService
+        .loadProfile()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe();
+    }
+  }
 
   readonly isSettingsOpen = signal<boolean>(false);
 
