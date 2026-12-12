@@ -7,6 +7,12 @@
   --container-ease: var(--md-sys-motion-easing-emphasized);
 }
 
+:root[data-motion-scheme="standard"] {
+  --container-duration: var(--md-sys-motion-duration-medium2, 300ms);
+  --container-close-duration: var(--md-sys-motion-duration-short4, 200ms);
+  --container-ease: var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
 /* --- 1. Auth Shared Elements --- */
 @layer utilities {
   .vt-brand {
@@ -30,8 +36,7 @@
     view-transition-name: auth-footer;
     contain: layout;
   }
-}
-
+} 
 ::view-transition-group(auth-media),
 ::view-transition-group(auth-form),
 ::view-transition-group(auth-brand),
@@ -216,6 +221,25 @@ html.theme-transitioning::view-transition-new(root) {
     filter: blur(0px);
     transform: scale(1);
   }
+}
+
+/* Zen motion scheme: calm dissolve without rotation or liquid blur */
+:root[data-motion-scheme="standard"][data-view-transition="open"]::view-transition-old(options-container),
+:root[data-motion-scheme="standard"][data-view-transition="morph"]::view-transition-old(options-container) {
+  animation: m3ThemeFadeOut 160ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"][data-view-transition="close"]::view-transition-old(options-container) {
+  animation: m3ThemeFadeOut 120ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"][data-view-transition="open"]::view-transition-new(options-container),
+:root[data-motion-scheme="standard"][data-view-transition="morph"]::view-transition-new(options-container) {
+  animation: m3ThemeFadeIn 220ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"][data-view-transition="close"]::view-transition-new(options-container) {
+  animation: m3ThemeFadeIn 140ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
 }
 
 /* --- 4. Dynamic Title Morphing --- */

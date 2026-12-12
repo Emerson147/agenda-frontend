@@ -44,7 +44,7 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
     <!-- 1. Tema con View Transition radial desde puntero -->
     <div class="relative flex p-1 bg-surface-highest rounded-2xl h-12 select-none overflow-hidden">
       <div
-        class="absolute start-1 top-1 bottom-1 w-[calc(50%-4px)] bg-surface rounded-xl shadow-m3-level1 transition-transform m3-transition-emphasized"
+        class="absolute start-1 top-1 bottom-1 w-[calc(50%-4px)] bg-surface rounded-xl shadow-m3-level1 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial"
         [class.translate-x-0]="!layoutService.isDarkMode()"
         [class.ltr:translate-x-full]="layoutService.isDarkMode()"
         [class.rtl:-translate-x-full]="layoutService.isDarkMode()">

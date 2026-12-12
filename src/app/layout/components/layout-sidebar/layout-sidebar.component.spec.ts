@@ -13,6 +13,7 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
   let layoutService: LayoutService;
   let adaptiveLayout: AdaptiveLayoutService;
   let authGatewaySpy: jasmine.SpyObj<AuthGatewayPort>;
+  let viewTransitionSpy: jasmine.Spy<(options: ContainerTransformOptions) => null>;
   let router: Router;
 
   beforeEach(async () => {
@@ -44,10 +45,12 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
           provide: ViewTransitionService,
           useValue: {
             resolveCssToken: (_token: string, fallback: string) => fallback,
-            startContainerTransform: ({ action }: ContainerTransformOptions) => {
-              action();
-              return null;
-            },
+            startContainerTransform: (viewTransitionSpy = jasmine
+              .createSpy('startContainerTransform')
+              .and.callFake(({ action }: ContainerTransformOptions) => {
+                action();
+                return null;
+              })),
           },
         },
       ],
@@ -84,6 +87,8 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     expect(component.isBonita()).toBeTrue();
     expect(el.querySelector('aside')?.className).toContain('rounded-m3-xl-inc');
     expect(el.querySelector('aside')?.className).toContain('m3-ceramic-surface');
+    expect(el.querySelector('aside')?.className).toContain('top-3');
+    expect(el.querySelector('aside')?.className).not.toContain('top-0');
 
     layoutService.setNavigationStyle('Rail');
     fixture.detectChanges();
@@ -233,5 +238,16 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     expect(component.popoverView()).toBe('appearance');
     expect(activePanel).not.toBeNull();
     expect(activePanel?.contains(document.activeElement)).toBeTrue();
+  });
+
+  it('matches Container Transform border radii to M3 panel tokens (28px options, 32px appearance)', () => {
+    component.toggleOptionsMenu();
+    expect(viewTransitionSpy.calls.mostRecent().args[0].borderRadiusPair).toEqual(['16px', '28px']);
+
+    component.openAppearance();
+    expect(viewTransitionSpy.calls.mostRecent().args[0].borderRadiusPair).toEqual(['28px', '32px']);
+
+    component.closeOptionsMenu();
+    expect(viewTransitionSpy.calls.mostRecent().args[0].borderRadiusPair).toEqual(['32px', '16px']);
   });
 });

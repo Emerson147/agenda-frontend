@@ -33,6 +33,7 @@ export class RouteTransitionCoordinator {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private currentUrl = '';
+  private transitionSeq = 0;
 
   constructor() {
     this.currentUrl = this.router.url;
@@ -60,13 +61,18 @@ export class RouteTransitionCoordinator {
       return;
     }
 
+    const seq = ++this.transitionSeq;
     const directionClass = toStep > fromStep ? 'vt-nav-forward' : 'vt-nav-backward';
     const root = this.document.documentElement;
+    root.classList.remove('vt-nav-forward', 'vt-nav-backward');
     root.classList.add('vt-route-nav', directionClass);
 
     void info.transition.finished
       .catch(() => undefined)
       .finally(() => {
+        if (this.transitionSeq !== seq) {
+          return;
+        }
         root.classList.remove('vt-route-nav', directionClass);
         const stage = this.document.getElementById('route-stage');
         if (stage instanceof HTMLElement) {

@@ -48,7 +48,7 @@ interface SidebarStyleClasses {
 }
 
 const CONTAINER_BASE =
-  'fixed top-0 flex flex-col transition-[width,padding,background-color,border-radius,inset,box-shadow] duration-m3-medium2 ease-m3-emphasized z-50 ';
+  'fixed flex flex-col transition-[width,padding,background-color,border-radius,inset,box-shadow] duration-m3-medium2 ease-m3-emphasized z-50 ';
 const NAV_BASE =
   'flex-1 overflow-y-auto overflow-x-hidden flex flex-col transition-[padding,gap] m3-transition-emphasized ';
 const FOOTER_BASE = 'relative transition-[padding] m3-transition-emphasized shrink-0 ';
@@ -57,11 +57,14 @@ const TRIGGER_BASE =
 const QUICK_THEME_BASE =
   'group state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer text-muted hover:text-main ';
 
+const OPTIONS_PANEL_RADIUS = '28px';
+const APPEARANCE_PANEL_RADIUS = '32px';
+
 const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
   // Official M3 Expressive Collapsed Navigation Rail (96dp tonal bar)
   Rail: {
     container:
-      CONTAINER_BASE + 'start-0 h-dvh w-24 items-center bg-surface-low border-e border-outline-sub/40 py-5 px-2',
+      CONTAINER_BASE + 'start-0 top-0 h-dvh w-24 items-center bg-surface-low border-e border-outline-sub/40 py-5 px-2',
     header: 'flex items-center justify-center h-14 w-full shrink-0',
     brandBadge:
       'focus-ring-m3 w-12 h-12 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1 transition-[border-radius,transform,box-shadow] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-105',
@@ -95,7 +98,7 @@ const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
   Clásica: {
     container:
       CONTAINER_BASE +
-      'start-0 h-dvh w-64 bg-surface-low rounded-e-m3-xl border-e border-outline-sub/40 py-5 px-3.5',
+      'start-0 top-0 h-dvh w-64 bg-surface-low rounded-e-m3-xl border-e border-outline-sub/40 py-5 px-3.5',
     header: 'flex items-center shrink-0 px-2 pb-5',
     brandBadge:
       'w-11 h-11 shrink-0 rounded-m3-lg group-hover:rounded-full bg-primary-box text-on-primary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105',
@@ -267,7 +270,7 @@ export class LayoutSidebarComponent {
       action: () => this.popoverView.set('options'),
       transitionName: 'options-container',
       direction: 'open',
-      borderRadiusPair: [this.getButtonRadius(), '24px'],
+      borderRadiusPair: [this.getButtonRadius(), OPTIONS_PANEL_RADIUS],
       backgroundColorPair: [this.getButtonColor(), this.getSurfaceColor('options')],
     });
   }
@@ -278,7 +281,7 @@ export class LayoutSidebarComponent {
       action: () => this.popoverView.set('appearance'),
       transitionName: 'options-container',
       direction: 'morph',
-      borderRadiusPair: ['24px', '32px'],
+      borderRadiusPair: [OPTIONS_PANEL_RADIUS, APPEARANCE_PANEL_RADIUS],
       backgroundColorPair: [this.getSurfaceColor('options'), this.getSurfaceColor('appearance')],
     });
   }
@@ -289,7 +292,7 @@ export class LayoutSidebarComponent {
       action: () => this.popoverView.set('options'),
       transitionName: 'options-container',
       direction: 'morph',
-      borderRadiusPair: ['32px', '24px'],
+      borderRadiusPair: [APPEARANCE_PANEL_RADIUS, OPTIONS_PANEL_RADIUS],
       backgroundColorPair: [this.getSurfaceColor('appearance'), this.getSurfaceColor('options')],
     });
   }
@@ -303,7 +306,7 @@ export class LayoutSidebarComponent {
       action: () => this.popoverView.set('closed'),
       transitionName: 'options-container',
       direction: 'close',
-      borderRadiusPair: [view === 'appearance' ? '32px' : '24px', this.getButtonRadius()],
+      borderRadiusPair: [view === 'appearance' ? APPEARANCE_PANEL_RADIUS : OPTIONS_PANEL_RADIUS, this.getButtonRadius()],
       backgroundColorPair: [this.getSurfaceColor(view), this.getButtonColor()],
     });
   }
