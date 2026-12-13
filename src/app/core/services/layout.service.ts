@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { readJsonStorage, writeJsonStorage } from '../adapters/storage.helper';
+import { SoundProfile } from '../audio/session-sound.util';
 import { AdaptiveLayoutService } from '../layout/adaptive-layout.service';
 import {
   ContrastLevel,
@@ -12,7 +13,7 @@ import {
 } from '../theme/theme.service';
 
 export type NavigationStyle = 'Clásica' | 'Bonita' | 'Dock' | 'Rail';
-export type { ContrastLevel, MotionScheme, ThemeColor, ThemeSeedPreset };
+export type { ContrastLevel, MotionScheme, SoundProfile, ThemeColor, ThemeSeedPreset };
 export { THEME_SEED_PRESETS };
 
 interface StoredLayoutPrefs {
@@ -20,11 +21,17 @@ interface StoredLayoutPrefs {
   focusMinutes?: number;
   shortBreakMinutes?: number;
   longBreakMinutes?: number;
+  longBreakInterval?: number;
   chimeEnabled?: boolean;
+  soundProfile?: SoundProfile;
+  soundVolume?: number;
+  desktopNotifications?: boolean;
+  showTimerInTitle?: boolean;
 }
 
 const LAYOUT_STORAGE_KEY = 'santuario:layout-prefs';
 const VALID_NAVIGATION_STYLES: ReadonlySet<NavigationStyle> = new Set(['Clásica', 'Bonita', 'Dock', 'Rail']);
+const VALID_SOUND_PROFILES: ReadonlySet<SoundProfile> = new Set(['bowl', 'orbit', 'crystal', 'drop']);
 
 @Injectable({
   providedIn: 'root'
@@ -52,8 +59,21 @@ export class LayoutService {
   readonly focusMinutes = signal<number>(this.readInitialMinutes(this.storedPrefs?.focusMinutes, 25));
   readonly shortBreakMinutes = signal<number>(this.readInitialMinutes(this.storedPrefs?.shortBreakMinutes, 5));
   readonly longBreakMinutes = signal<number>(this.readInitialMinutes(this.storedPrefs?.longBreakMinutes, 15));
+  readonly longBreakInterval = signal<number>(
+    this.readInitialInterval(this.storedPrefs?.longBreakInterval, 4)
+  );
   readonly chimeEnabled = signal<boolean>(
     typeof this.storedPrefs?.chimeEnabled === 'boolean' ? this.storedPrefs.chimeEnabled : true
+  );
+  readonly soundProfile = signal<SoundProfile>(this.readInitialSoundProfile());
+  readonly soundVolume = signal<number>(this.readInitialVolume(this.storedPrefs?.soundVolume, 70));
+  readonly desktopNotifications = signal<boolean>(
+    typeof this.storedPrefs?.desktopNotifications === 'boolean'
+      ? this.storedPrefs.desktopNotifications
+      : false
+  );
+  readonly showTimerInTitle = signal<boolean>(
+    typeof this.storedPrefs?.showTimerInTitle === 'boolean' ? this.storedPrefs.showTimerInTitle : true
   );
 
   readonly marginDp = this.adaptiveLayout.marginDp;
@@ -108,8 +128,39 @@ export class LayoutService {
     }
   }
 
+  setLongBreakInterval(blocks: number): void {
+    if (Number.isInteger(blocks) && blocks >= 2 && blocks <= 8) {
+      this.longBreakInterval.set(blocks);
+      this.persistPrefs();
+    }
+  }
+
   setChimeEnabled(enabled: boolean): void {
     this.chimeEnabled.set(enabled);
+    this.persistPrefs();
+  }
+
+  setSoundProfile(profile: SoundProfile): void {
+    if (VALID_SOUND_PROFILES.has(profile)) {
+      this.soundProfile.set(profile);
+      this.persistPrefs();
+    }
+  }
+
+  setSoundVolume(volume: number): void {
+    if (typeof volume === 'number' && Number.isFinite(volume)) {
+      this.soundVolume.set(Math.min(100, Math.max(0, Math.round(volume))));
+      this.persistPrefs();
+    }
+  }
+
+  setDesktopNotifications(enabled: boolean): void {
+    this.desktopNotifications.set(enabled);
+    this.persistPrefs();
+  }
+
+  setShowTimerInTitle(enabled: boolean): void {
+    this.showTimerInTitle.set(enabled);
     this.persistPrefs();
   }
 
@@ -118,8 +169,25 @@ export class LayoutService {
     return candidate && VALID_NAVIGATION_STYLES.has(candidate) ? candidate : 'Dock';
   }
 
+  private readInitialSoundProfile(): SoundProfile {
+    const candidate = this.storedPrefs?.soundProfile;
+    return candidate && VALID_SOUND_PROFILES.has(candidate) ? candidate : 'bowl';
+  }
+
   private readInitialMinutes(value: number | undefined, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+  }
+
+  private readInitialInterval(value: number | undefined, fallback: number): number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 8
+      ? value
+      : fallback;
+  }
+
+  private readInitialVolume(value: number | undefined, fallback: number): number {
+    return typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(100, Math.max(0, Math.round(value)))
+      : fallback;
   }
 
   private persistPrefs(): void {
@@ -128,7 +196,12 @@ export class LayoutService {
       focusMinutes: this.focusMinutes(),
       shortBreakMinutes: this.shortBreakMinutes(),
       longBreakMinutes: this.longBreakMinutes(),
+      longBreakInterval: this.longBreakInterval(),
       chimeEnabled: this.chimeEnabled(),
+      soundProfile: this.soundProfile(),
+      soundVolume: this.soundVolume(),
+      desktopNotifications: this.desktopNotifications(),
+      showTimerInTitle: this.showTimerInTitle(),
     });
   }
 }

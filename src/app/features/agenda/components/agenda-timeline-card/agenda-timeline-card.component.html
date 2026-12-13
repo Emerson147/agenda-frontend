@@ -1,0 +1,145 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col gap-5">
+  <section aria-labelledby="agenda-timeline-heading" class="flex-1 flex flex-col gap-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="agenda-timeline-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Flujo del día
+        </h2>
+        <p class="text-[13px] text-muted tabular-nums">
+          {{ totalScheduled() }} {{ totalScheduled() === 1 ? 'bloque planificado' : 'bloques planificados' }}
+        </p>
+      </div>
+
+      <m3-button
+        variant="tonal"
+        size="sm"
+        [morph]="true"
+        icon="add"
+        [disabled]="diaCerrado()"
+        (action)="planRequested.emit()">
+        Planificar
+      </m3-button>
+    </div>
+
+    @if (diaCerrado()) {
+      <div class="px-4 py-3 rounded-m3-lg bg-surface-box text-[14px] text-muted flex items-center gap-2.5">
+        <span class="material-symbols-rounded text-[20px] text-tertiary shrink-0" aria-hidden="true">nights_stay</span>
+        <span>Jornada cerrada. La planificación de este día es de solo lectura.</span>
+      </div>
+    }
+
+    <div class="flex flex-col gap-5 flex-1">
+      @for (section of sections(); track section.phase; let last = $last) {
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 text-main">
+              <span class="material-symbols-rounded text-[19px] text-tertiary" aria-hidden="true">{{ section.icon }}</span>
+              <h3 class="text-[15px] font-medium tracking-tight">{{ section.label }}</h3>
+            </div>
+            <span class="text-[13px] text-muted tabular-nums">
+              {{ section.items.length }}
+            </span>
+          </div>
+
+          @if (section.items.length > 0) {
+            <ul class="flex flex-col gap-2" role="list">
+              @for (item of section.items; track item.tipo + '-' + item.itemId) {
+                <li class="px-3.5 py-3 rounded-m3-lg bg-surface-box flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0 flex-1">
+                    <span class="text-[13px] font-medium text-muted tabular-nums pt-0.5 w-11 shrink-0">
+                      {{ item.horaProgramada || '--:--' }}
+                    </span>
+
+                    <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                      <span
+                        class="text-[15px] font-medium text-main leading-snug break-words"
+                        [class.line-through]="item.completado"
+                        [class.opacity-60]="item.completado">
+                        {{ item.titulo }}
+                      </span>
+                      <span class="text-[13px] text-muted">
+                        {{ getTipoLabel(item.tipo) }}
+                        @if (item.tipo === 'ENFOQUE' && item.pomodorosEstimados) {
+                          · {{ item.pomodorosCompletados ?? 0 }}/{{ item.pomodorosEstimados }} ciclos
+                        } @else if (item.tipo === 'RUTINA' && item.seriesTotales) {
+                          · {{ item.seriesCompletadas ?? 0 }}/{{ item.seriesTotales }} series
+                        }
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0 ms-auto">
+                    @if (item.tipo === 'ENFOQUE' && !item.completado) {
+                      <m3-button
+                        variant="tonal"
+                        size="xs"
+                        [morph]="true"
+                        icon="play_arrow"
+                        (action)="focusItem.emit(item)">
+                        Enfocar
+                      </m3-button>
+                    } @else if (item.tipo === 'RECORDATORIO' && !item.completado) {
+                      <m3-button
+                        [iconOnly]="true"
+                        variant="text"
+                        size="sm"
+                        icon="check_circle"
+                        ariaLabel="Completar recordatorio"
+                        (action)="completeReminder.emit(item.itemId)" />
+                    } @else if (item.tipo === 'RUTINA' && !item.completado) {
+                      <m3-button
+                        variant="tonal"
+                        size="xs"
+                        [morph]="true"
+                        icon="add"
+                        (action)="markRoutineSeries.emit(item.itemId)">
+                        +1 serie
+                      </m3-button>
+                    }
+
+                    @if (!diaCerrado()) {
+                      <m3-button
+                        [iconOnly]="true"
+                        variant="text"
+                        size="sm"
+                        icon="close"
+                        customClass="hover:text-error"
+                        [ariaLabel]="'Quitar de la agenda: ' + item.titulo"
+                        (action)="unscheduleItem.emit(item)" />
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-[14px] text-muted ps-1 py-1">
+              Sin bloques programados.
+            </p>
+          }
+        </div>
+
+        @if (!last) {
+          <m3-divider />
+        }
+      }
+    </div>
+
+    @if (reflexiones().length > 0) {
+      <m3-divider />
+      <div class="flex flex-col gap-2.5">
+        <h3 class="text-[15px] font-medium text-main">Reflexiones del cierre</h3>
+        @for (ref of reflexiones(); track ref.pregunta) {
+          <div class="px-3.5 py-2.5 rounded-m3-lg bg-surface-box flex flex-col gap-1">
+            <span class="text-[13px] font-medium text-muted">{{ ref.pregunta }}</span>
+            <p class="text-[14px] text-main leading-snug">{{ ref.respuesta }}</p>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</m3-card>

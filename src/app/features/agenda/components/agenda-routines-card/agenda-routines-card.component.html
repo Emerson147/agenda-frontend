@@ -1,0 +1,134 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="agenda-routines-heading" class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="agenda-routines-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Rutinas diarias
+        </h2>
+        <p class="text-[13px] text-muted tabular-nums">
+          {{ completedCount() }}/{{ rutinas().length }} completadas en esta fecha
+        </p>
+      </div>
+    </div>
+
+    @if (rutinas().length > 0) {
+      <ul
+        class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+        role="list">
+        @for (rutina of rutinas(); track rutina.id) {
+          <li class="ps-3.5 pe-2 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+              <span
+                class="text-[14px] font-medium text-main truncate"
+                [class.opacity-60]="isCompleted(rutina)">
+                {{ rutina.titulo }}
+              </span>
+              <div class="flex items-center gap-1.5 text-[13px] text-muted tabular-nums">
+                @for (done of getProgressDots(rutina); track $index) {
+                  <span
+                    class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
+                    [class.bg-tertiary]="done"
+                    [class.bg-surface-highest]="!done">
+                  </span>
+                }
+                <span class="ms-1">
+                  {{ rutina.seriesCompletadasHoy ?? 0 }}/{{ rutina.seriesTotales }}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <m3-button
+                [variant]="isCompleted(rutina) ? 'text' : 'tonal'"
+                size="xs"
+                [morph]="true"
+                [icon]="isCompleted(rutina) ? 'check' : 'add'"
+                [disabled]="isCompleted(rutina)"
+                (action)="markSeries.emit(rutina.id)">
+                {{ isCompleted(rutina) ? 'Hecha' : '+1' }}
+              </m3-button>
+
+              @if (!diaCerrado()) {
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="schedule"
+                  [ariaLabel]="'Planificar rutina: ' + rutina.titulo"
+                  (action)="quickPlan.emit(rutina)" />
+              }
+
+              <m3-button
+                [iconOnly]="true"
+                variant="text"
+                size="sm"
+                icon="delete_outline"
+                customClass="hover:text-error"
+                [ariaLabel]="'Eliminar rutina: ' + rutina.titulo"
+                (action)="deleteRoutine.emit(rutina.id)" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="py-4 text-center text-[14px] text-muted">
+        Crea hábitos con series diarias (ej. lectura, hidratación, ejercicio).
+      </p>
+    }
+
+    <m3-divider />
+
+    <form class="flex flex-col gap-3" (submit)="onSubmit($event)">
+      <m3-text-field
+        [ngModel]="draftTitle()"
+        (ngModelChange)="draftTitle.set($event)"
+        name="newRoutineTitle"
+        label="Nueva rutina diaria"
+        placeholder="Ej. Flexiones, lectura técnica..."
+        variant="filled"
+        class="w-full block" />
+
+      <div class="flex items-center justify-between gap-2">
+        <div
+          class="inline-flex items-center h-10 px-1 rounded-full bg-surface-box gap-0.5"
+          role="group"
+          aria-label="Series diarias">
+          <m3-button
+            [iconOnly]="true"
+            variant="text"
+            size="xs"
+            icon="remove"
+            [disabled]="draftSeries() <= 1"
+            ariaLabel="Reducir series"
+            (action)="stepSeries(-1)" />
+          <span class="text-[13px] font-medium text-main tabular-nums px-2">
+            {{ draftSeries() }} {{ draftSeries() === 1 ? 'serie' : 'series' }}
+          </span>
+          <m3-button
+            [iconOnly]="true"
+            variant="text"
+            size="xs"
+            icon="add"
+            [disabled]="draftSeries() >= 10"
+            ariaLabel="Aumentar series"
+            (action)="stepSeries(1)" />
+        </div>
+
+        <m3-button
+          type="submit"
+          variant="filled"
+          size="sm"
+          [morph]="true"
+          icon="add"
+          [disabled]="!canCreate()">
+          Añadir
+        </m3-button>
+      </div>
+    </form>
+  </section>
+</m3-card>

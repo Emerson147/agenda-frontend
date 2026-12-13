@@ -1,0 +1,84 @@
+<m3-card
+  variant="filled"
+  surface="box"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col">
+  <section aria-labelledby="agenda-reminders-heading" class="flex-1 flex flex-col justify-between gap-4">
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h2 id="agenda-reminders-heading" class="text-headline-sm font-medium tracking-tight text-main">
+            Recordatorios
+          </h2>
+          <p class="text-[13px] text-muted tabular-nums">
+            {{ pendingCount() }} {{ pendingCount() === 1 ? 'pendiente' : 'pendientes' }}
+          </p>
+        </div>
+      </div>
+
+      @if (recordatorios().length > 0) {
+        <ul
+          class="flex flex-col gap-2 max-h-56 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+          role="list">
+          @for (item of recordatorios(); track item.id) {
+            <li class="ps-3 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <m3-checkbox
+                  [checked]="item.completado"
+                  [disabled]="item.completado"
+                  [ariaLabel]="'Completar recordatorio: ' + item.titulo"
+                  (changed)="completeReminder.emit(item.id)" />
+                <span
+                  class="text-[14px] text-main leading-snug min-w-0 break-words"
+                  [class.line-through]="item.completado"
+                  [class.opacity-55]="item.completado">
+                  {{ item.titulo }}
+                </span>
+              </div>
+
+              @if (!diaCerrado() && !item.completado) {
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="schedule"
+                  [ariaLabel]="'Planificar recordatorio: ' + item.titulo"
+                  (action)="quickPlan.emit(item)" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-4 text-center text-[14px] text-muted">
+          Anota pendientes rápidos que no necesitan bloque Pomodoro.
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-4">
+      <m3-divider />
+
+      <form class="flex items-start gap-2.5" (submit)="onSubmit($event)">
+        <m3-text-field
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          name="newReminderTitle"
+          label="Anotar recordatorio rápido..."
+          variant="filled"
+          class="flex-1 min-w-0" />
+
+        <m3-button
+          type="submit"
+          [iconOnly]="true"
+          variant="filled"
+          size="md"
+          [morph]="true"
+          icon="arrow_upward"
+          customClass="mt-[9px]"
+          ariaLabel="Crear recordatorio"
+          [disabled]="!canSubmit()" />
+      </form>
+    </div>
+  </section>
+</m3-card>

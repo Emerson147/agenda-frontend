@@ -1,0 +1,117 @@
+<div class="flex flex-col items-center justify-center select-none w-full">
+  <!-- Anillo circular escultórico M3 Expressive -->
+  <div class="relative w-72 h-72 sm:w-84 sm:h-84 xl:w-92 xl:h-92 flex items-center justify-center">
+    <svg
+      aria-hidden="true"
+      class="w-full h-full -rotate-90 transform"
+      viewBox="0 0 260 260">
+      <circle
+        class="text-surface-highest"
+        cx="130"
+        cy="130"
+        fill="none"
+        r="118"
+        stroke="currentColor"
+        stroke-width="2.5">
+      </circle>
+      <circle
+        class="focus-timer-ring"
+        [class.text-tertiary]="isRunning()"
+        [class.text-primary]="!isRunning()"
+        cx="130"
+        cy="130"
+        fill="none"
+        r="118"
+        stroke="currentColor"
+        [attr.stroke-dasharray]="circumference"
+        [attr.stroke-dashoffset]="dashOffset()"
+        stroke-linecap="round"
+        stroke-width="4.5">
+      </circle>
+    </svg>
+
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-8">
+      <span class="text-[13px] font-medium text-muted mb-2.5">
+        {{ modeCaption() }}
+      </span>
+      <div
+        role="timer"
+        aria-live="off"
+        [attr.aria-label]="'Tiempo restante: ' + formattedTime()"
+        class="font-sans text-[64px] sm:text-[82px] leading-none text-main font-light tracking-[-0.035em] tabular-nums">
+        {{ formattedTime() }}
+      </div>
+      <div class="inline-flex items-center gap-1.5 mt-4 text-[13px] font-medium text-muted tabular-nums">
+        <span
+          class="material-symbols-rounded text-[16px]"
+          [class.text-tertiary]="isRunning()"
+          [class.text-primary]="!isRunning()"
+          aria-hidden="true">
+          spa
+        </span>
+        <span>{{ phaseLabel() }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Foco activo integrado debajo del reloj (lectura limpia, cero ruido de formulario) -->
+  <div class="mt-6 flex flex-col items-center text-center max-w-md px-2 min-h-[3.5rem] justify-center gap-2">
+    @if (focusTitle().trim()) {
+      <p class="font-serif text-headline-sm font-normal text-main tracking-tight leading-snug line-clamp-2">
+        {{ focusTitle() }}
+      </p>
+      @if (rhythmDots().length > 0) {
+        <div
+          class="flex items-center gap-1.5 text-[13px] text-muted tabular-nums"
+          role="img"
+          [attr.aria-label]="'Ritmo: ' + completedCycles() + ' de ' + estimatedCycles() + ' ciclos completados'">
+          @for (done of rhythmDots(); track $index) {
+            <span
+              class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
+              [class.bg-tertiary]="done"
+              [class.bg-surface-highest]="!done">
+            </span>
+          }
+        </div>
+      }
+    } @else {
+      <p class="text-[14px] text-muted">
+        Define tu intención en el panel de foco para iniciar el ciclo.
+      </p>
+    }
+  </div>
+
+  <!-- Controles principales M3 Expressive -->
+  <div class="flex items-center gap-4 sm:gap-5 mt-6">
+    <m3-button
+      [iconOnly]="true"
+      variant="tonal"
+      size="md"
+      [morph]="true"
+      icon="restart_alt"
+      [disabled]="!canReset()"
+      ariaLabel="Restablecer duración del temporizador"
+      (action)="reset.emit()" />
+
+    <m3-button
+      [variant]="isRunning() ? 'tonal' : 'filled'"
+      size="lg"
+      [morph]="true"
+      [loading]="isLoading()"
+      [icon]="isRunning() ? 'stop' : 'play_arrow'"
+      customClass="min-w-44 justify-center"
+      (action)="toggleStartStop.emit()">
+      {{ isRunning() ? 'Interrumpir' : startLabel() }}
+    </m3-button>
+
+    <m3-button
+      variant="tonal"
+      size="md"
+      [morph]="true"
+      [disabled]="isRunning()"
+      ariaLabel="Añadir 5 minutos antes de iniciar"
+      (action)="addFiveMinutes.emit()">
+      +5m
+    </m3-button>
+  </div>
+</div>

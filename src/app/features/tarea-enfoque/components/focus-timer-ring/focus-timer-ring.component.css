@@ -1,0 +1,8 @@
+@media (prefers-reduced-motion: no-preference) {
+  .focus-timer-ring {
+    transition:
+      stroke-dashoffset var(--md-sys-motion-duration-long2, 500ms)
+        var(--md-sys-motion-easing-standard-decelerate, cubic-bezier(0, 0, 0, 1)),
+      color var(--md-sys-motion-duration-medium1, 250ms) ease;
+  }
+}

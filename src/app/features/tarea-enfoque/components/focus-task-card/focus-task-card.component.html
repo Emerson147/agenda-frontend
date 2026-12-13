@@ -1,0 +1,182 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex flex-col gap-5">
+  <section aria-labelledby="focus-task-heading" class="flex flex-col gap-4">
+    <!-- Cabecera -->
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span
+          class="w-2.5 h-2.5 rounded-full shrink-0"
+          [class.bg-tertiary]="isRunning()"
+          [class.bg-primary]="!isRunning()"
+          aria-hidden="true">
+        </span>
+        <h2 id="focus-task-heading" class="text-headline-sm font-medium tracking-tight text-main truncate">
+          Foco único activo
+        </h2>
+      </div>
+
+      @if (activeTask() && !activeTask()?.completada && !isRunning() && !editing()) {
+        <m3-button
+          variant="text"
+          size="sm"
+          icon="add"
+          (action)="requestNewTask()">
+          Nueva
+        </m3-button>
+      }
+    </div>
+
+    <!-- Vista lectura limpia vs editor M3 -->
+    @if (showEditor()) {
+      <div class="flex flex-col gap-3">
+        <m3-text-field
+          [ngModel]="title()"
+          (ngModelChange)="titleChange.emit($event)"
+          (keyup.enter)="confirmSave()"
+          label="¿Cuál es tu foco único ahora?"
+          placeholder="Define una sola intención clara..."
+          variant="filled"
+          [errorText]="errorText()"
+          class="w-full block" />
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div
+            class="inline-flex items-center h-11 px-1 rounded-full bg-surface-box gap-0.5"
+            role="group"
+            aria-label="Ciclos Pomodoro estimados">
+            <m3-button
+              [iconOnly]="true"
+              variant="text"
+              size="xs"
+              icon="remove"
+              [disabled]="estimatedCycles() <= 1"
+              ariaLabel="Reducir ciclos estimados"
+              (action)="stepCycles(-1)" />
+            <span class="text-[13px] font-medium text-main tabular-nums px-2">
+              {{ estimatedCycles() }} {{ estimatedCycles() === 1 ? 'ciclo' : 'ciclos' }} · {{ estimatedCycles() * focusMinutes() }}m
+            </span>
+            <m3-button
+              [iconOnly]="true"
+              variant="text"
+              size="xs"
+              icon="add"
+              [disabled]="estimatedCycles() >= 8"
+              ariaLabel="Aumentar ciclos estimados"
+              (action)="stepCycles(1)" />
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            @if (editing()) {
+              <m3-button
+                variant="text"
+                size="sm"
+                (action)="cancelEdit()">
+                Cancelar
+              </m3-button>
+            }
+            <m3-button
+              variant="tonal"
+              size="sm"
+              [morph]="true"
+              icon="check"
+              [disabled]="!title().trim()"
+              (action)="confirmSave()">
+              Guardar
+            </m3-button>
+          </div>
+        </div>
+      </div>
+    } @else {
+      @if (activeTask(); as task) {
+        <div class="flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <p class="text-[16px] font-medium text-main leading-snug break-words">
+              {{ task.titulo }}
+            </p>
+            <p class="text-[13px] text-muted tabular-nums">
+              {{ completedCycles() }}/{{ estimatedCycles() }} ciclos completados · {{ estimatedCycles() * focusMinutes() }}m estimados
+            </p>
+          </div>
+
+          @if (!isRunning()) {
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <m3-button
+                variant="tonal"
+                size="sm"
+                [morph]="true"
+                icon="task_alt"
+                (action)="completeTask.emit(task.id)">
+                Completar tarea
+              </m3-button>
+
+              <div class="flex items-center gap-1">
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="edit"
+                  ariaLabel="Editar intención activa"
+                  (action)="startEdit()" />
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="delete_outline"
+                  customClass="hover:text-error"
+                  [ariaLabel]="'Eliminar tarea ' + task.titulo"
+                  (action)="deleteTask.emit(task.id)" />
+              </div>
+            </div>
+          } @else {
+            <p class="text-[13px] text-tertiary font-medium">
+              Sesión en curso · Solo este foco importa ahora.
+            </p>
+          }
+        </div>
+      }
+    }
+
+    <!-- Cola rápida de otras intenciones pendientes -->
+    @if (otherPendingTasks().length > 0) {
+      <m3-divider />
+
+      <div class="flex flex-col gap-2">
+        <p class="text-[13px] font-medium text-muted">
+          Otras intenciones en cola ({{ otherPendingTasks().length }})
+        </p>
+        <ul
+          class="flex flex-col gap-1.5 max-h-44 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+          role="list">
+          @for (item of otherPendingTasks(); track item.id) {
+            <li class="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                [disabled]="isRunning()"
+                (click)="selectQueuedTask(item)"
+                class="state-layer focus-ring-m3 flex-1 min-w-0 min-h-11 px-3.5 py-2 rounded-m3-lg text-start flex items-center justify-between gap-2 bg-surface-box text-main hover:bg-surface-high transition-[background-color,color] m3-transition-fast cursor-pointer disabled:opacity-60">
+                <span class="text-[14px] font-medium truncate">{{ item.titulo }}</span>
+                <span class="text-[13px] text-muted tabular-nums shrink-0">
+                  {{ item.pomodorosCompletados ?? 0 }}/{{ item.pomodorosEstimados }}
+                </span>
+              </button>
+
+              <m3-button
+                [iconOnly]="true"
+                variant="text"
+                size="sm"
+                icon="close"
+                [disabled]="isRunning()"
+                customClass="shrink-0 hover:text-error"
+                [ariaLabel]="'Eliminar tarea ' + item.titulo"
+                (action)="deleteTask.emit(item.id)" />
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+</m3-card>

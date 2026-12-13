@@ -1,0 +1,235 @@
+<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 max-w-[1600px] mx-auto flex flex-col gap-6">
+
+  <!-- Cabecera Mobile-First: Título + Navegador de fecha + Ritual de cierre -->
+  <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.08]">
+        Agenda del día<span class="text-tertiary">.</span>
+      </h1>
+      <p class="inline-flex flex-wrap items-center gap-2 text-[14px] text-muted font-medium">
+        <span>Planificación consciente por fases</span>
+        <span aria-hidden="true">·</span>
+        <span class="tabular-nums">{{ profileService.zonaHoraria() }}</span>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+      <!-- Navegador de fecha con una sola mano -->
+      <div class="inline-flex items-center gap-1 rounded-full bg-surface-low px-1.5 py-1 border border-outline-sub/45">
+        <m3-button
+          [iconOnly]="true"
+          variant="text"
+          size="sm"
+          icon="chevron_left"
+          ariaLabel="Día anterior"
+          (action)="shiftDate(-1)" />
+
+        <button
+          type="button"
+          (click)="goToToday()"
+          [title]="isTodaySelected() ? 'Fecha actual' : 'Volver a hoy'"
+          class="state-layer focus-ring-m3 px-3 h-9 rounded-full text-[14px] font-medium text-main tabular-nums cursor-pointer">
+          {{ formattedSelectedDate() }}
+        </button>
+
+        <m3-button
+          [iconOnly]="true"
+          variant="text"
+          size="sm"
+          icon="chevron_right"
+          ariaLabel="Día siguiente"
+          (action)="shiftDate(1)" />
+      </div>
+
+      <m3-button
+        [variant]="agendaService.diaCerrado() ? 'tonal' : 'filled'"
+        size="md"
+        [morph]="true"
+        icon="nights_stay"
+        [disabled]="agendaService.diaCerrado()"
+        (action)="openCloseDayDialog()">
+        {{ agendaService.diaCerrado() ? 'Día cerrado' : 'Cerrar día' }}
+      </m3-button>
+    </div>
+  </header>
+
+  <!-- Selector táctil para celular (< lg): cambia entre Flujo, Rutinas y Pendientes en un toque -->
+  <div class="lg:hidden max-w-full overflow-x-auto scrollbar-none">
+    <m3-button-group
+      variant="connected"
+      size="sm"
+      ariaLabel="Secciones de la agenda"
+      [options]="mobileTabOptions()"
+      [value]="[activeMobileTab()]"
+      (selectionChange)="onMobileTabChange($event)" />
+  </div>
+
+  <!-- Layout responsivo: 1 sección activa en celular / 2 columnas equilibradas en desktop -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-stretch flex-1">
+    <div
+      class="lg:col-span-7 flex flex-col"
+      [class.hidden]="activeMobileTab() !== 'FLOW'"
+      [class.lg:flex]="true">
+      <app-agenda-timeline-card
+        [itemsByPhase]="agendaService.itemsByPhase()"
+        [diaCerrado]="agendaService.diaCerrado()"
+        [reflexiones]="agendaService.agenda().reflexiones ?? []"
+        (planRequested)="openPlanDialog()"
+        (focusItem)="onFocusScheduledItem($event)"
+        (completeReminder)="onCompleteReminder($event)"
+        (markRoutineSeries)="onMarkRoutineSeries($event)"
+        (unscheduleItem)="onUnscheduleItem($event)" />
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-6">
+      <div
+        [class.hidden]="activeMobileTab() !== 'ROUTINES'"
+        [class.lg:block]="true">
+        <app-agenda-routines-card
+          [rutinas]="agendaService.rutinas()"
+          [diaCerrado]="agendaService.diaCerrado()"
+          (createRoutine)="onCreateRoutine($event)"
+          (markSeries)="onMarkRoutineSeries($event)"
+          (deleteRoutine)="onDeleteRoutine($event)"
+          (quickPlan)="onQuickPlanRoutine($event)" />
+      </div>
+
+      <div
+        class="flex-1 flex flex-col"
+        [class.hidden]="activeMobileTab() !== 'REMINDERS'"
+        [class.lg:flex]="true">
+        <app-agenda-reminders-card
+          [recordatorios]="agendaService.recordatorios()"
+          [diaCerrado]="agendaService.diaCerrado()"
+          (createReminder)="onCreateReminder($event)"
+          (completeReminder)="onCompleteReminder($event)"
+          (quickPlan)="onQuickPlanReminder($event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Diálogo M3: Planificar bloque en el día -->
+  <m3-dialog
+    [(open)]="isPlanDialogOpen"
+    variant="expressive"
+    tone="tertiary"
+    size="md"
+    headline="Planificar bloque"
+    icon="event_available"
+    [showCloseButton]="true">
+    <div class="flex flex-col gap-5 py-1">
+      <div class="flex flex-col gap-2">
+        <span class="text-[13px] font-medium text-muted">Tipo de bloque</span>
+        <m3-button-group
+          variant="connected"
+          size="sm"
+          ariaLabel="Tipo de bloque a planificar"
+          [options]="planTypeOptions"
+          [value]="[planType()]"
+          (selectionChange)="onPlanTypeChange($event)" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="agenda-plan-item-select" class="text-[13px] font-medium text-muted">
+          Elemento a programar
+        </label>
+        @if (availablePlanItems().length > 0) {
+          <select
+            id="agenda-plan-item-select"
+            [ngModel]="planItemId()"
+            (ngModelChange)="planItemId.set($event)"
+            class="w-full h-12 px-4 rounded-m3-lg bg-surface-low border border-outline-sub text-[14px] text-main focus-ring-m3 outline-none">
+            @for (option of availablePlanItems(); track option.id) {
+              <option [value]="option.id">{{ option.label }}</option>
+            }
+          </select>
+        } @else {
+          <p class="text-[14px] text-muted px-3.5 py-3 rounded-m3-lg bg-surface-low">
+            No tienes elementos pendientes de este tipo todavía. Créalo primero en su panel.
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-[13px] font-medium text-muted">Fase del día</span>
+        <m3-button-group
+          variant="connected"
+          size="sm"
+          ariaLabel="Fase del día"
+          [options]="planPhaseOptions"
+          [value]="[planPhase()]"
+          (selectionChange)="onPlanPhaseChange($event)" />
+      </div>
+
+      <m3-text-field
+        type="time"
+        label="Hora programada"
+        variant="filled"
+        [ngModel]="planHour()"
+        (ngModelChange)="planHour.set($event)"
+        name="planHour" />
+    </div>
+
+    <div dialog-actions>
+      <m3-button variant="text" (action)="isPlanDialogOpen.set(false)">
+        Cancelar
+      </m3-button>
+      <m3-button
+        variant="filled"
+        [morph]="true"
+        [loading]="isSavingPlan()"
+        [disabled]="!canConfirmPlan()"
+        (action)="confirmPlan()">
+        Agendar
+      </m3-button>
+    </div>
+  </m3-dialog>
+
+  <!-- Diálogo M3: Ritual de Cierre del Día -->
+  <m3-dialog
+    [(open)]="isCloseDayOpen"
+    variant="expressive"
+    tone="tertiary"
+    size="md"
+    headline="Ritual de cierre"
+    icon="nights_stay"
+    [showCloseButton]="true">
+    <div class="flex flex-col gap-4 py-1">
+      <p class="text-[14px] text-muted leading-snug">
+        Responde al menos una reflexión para archivar esta jornada. Una vez cerrada, su planificación quedará sellada.
+      </p>
+
+      @for (pregunta of closeQuestions(); track pregunta) {
+        <m3-text-field
+          [multiline]="true"
+          [rows]="2"
+          variant="filled"
+          [label]="pregunta"
+          placeholder="Escribe tu reflexión..."
+          [ngModel]="getReflectionDraft(pregunta)"
+          (ngModelChange)="updateReflection(pregunta, $event)" />
+      }
+    </div>
+
+    <div dialog-actions>
+      <m3-button variant="text" (action)="isCloseDayOpen.set(false)">
+        Ahora no
+      </m3-button>
+      <m3-button
+        variant="filled"
+        [morph]="true"
+        icon="nights_stay"
+        [loading]="isClosingDay()"
+        [disabled]="!canConfirmCloseDay()"
+        (action)="confirmCloseDay()">
+        Cerrar jornada
+      </m3-button>
+    </div>
+  </m3-dialog>
+
+  <div role="region" aria-label="Notificaciones de la agenda">
+    <m3-snackbar
+      [(open)]="snackbarOpen"
+      [message]="snackbarMessage()" />
+  </div>
+</div>

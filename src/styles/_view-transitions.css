@@ -360,65 +360,72 @@ html.vt-route-nav::view-transition-new(root) {
 }
 
 ::view-transition-group(route-stage) {
-  animation-duration: var(--md-sys-motion-spring-default-spatial-duration, 420ms);
+  animation-duration: var(--md-sys-motion-duration-medium3, 350ms);
   animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  overflow: clip;
+}
+
+::view-transition-image-pair(route-stage) {
+  isolation: isolate;
 }
 
 ::view-transition-old(route-stage),
 ::view-transition-new(route-stage) {
   mix-blend-mode: normal;
   backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
+/* M3 Sequential Shared Axis X: exit clears first, enter arrives after 90ms so pages never ghost-overlap */
 html.vt-nav-forward::view-transition-old(route-stage) {
-  animation: m3RouteExitStart 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+  animation: m3RouteExitStart 110ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
 }
 
 html.vt-nav-forward::view-transition-new(route-stage) {
-  animation: m3RouteEnterEnd 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+  animation: m3RouteEnterEnd 260ms 90ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
 }
 
 html.vt-nav-backward::view-transition-old(route-stage) {
-  animation: m3RouteExitEnd 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+  animation: m3RouteExitEnd 110ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
 }
 
 html.vt-nav-backward::view-transition-new(route-stage) {
-  animation: m3RouteEnterStart 380ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+  animation: m3RouteEnterStart 260ms 90ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
 }
 
 :root[data-motion-scheme="standard"].vt-route-nav::view-transition-old(route-stage) {
-  animation: m3ThemeFadeOut 160ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: m3ThemeFadeOut 100ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 :root[data-motion-scheme="standard"].vt-route-nav::view-transition-new(route-stage) {
-  animation: m3ThemeFadeIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: m3ThemeFadeIn 200ms 80ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 @keyframes m3RouteExitStart {
   to {
     opacity: 0;
-    transform: translateX(-20px);
+    transform: translateX(-16px);
   }
 }
 
 @keyframes m3RouteEnterEnd {
   from {
     opacity: 0;
-    transform: translateX(20px);
+    transform: translateX(16px);
   }
 }
 
 @keyframes m3RouteExitEnd {
   to {
     opacity: 0;
-    transform: translateX(20px);
+    transform: translateX(16px);
   }
 }
 
 @keyframes m3RouteEnterStart {
   from {
     opacity: 0;
-    transform: translateX(-20px);
+    transform: translateX(-16px);
   }
 }
 

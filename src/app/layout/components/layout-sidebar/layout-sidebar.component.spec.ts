@@ -72,7 +72,7 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     const links = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
 
     expect(el.textContent).toContain('Santuario de Enfoque');
-    expect(links).toEqual(['/', '/sanctuary']);
+    expect(links).toEqual(['/', '/agenda', '/sanctuary']);
     expect(el.textContent).not.toContain('Crear transferencia');
   });
 

@@ -18,16 +18,20 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 
+import { HttpAgendaAdapter } from './core/adapters/http-agenda.adapter';
 import { HttpAuthAdapter } from './core/adapters/http-auth.adapter';
+import { HttpFocusAdapter } from './core/adapters/http-focus.adapter';
+import { HttpIdeaAdapter } from './core/adapters/http-idea.adapter';
 import { HttpPracticanteAdapter } from './core/adapters/http-practicante.adapter';
-import { LocalFocusAdapter } from './core/adapters/local-focus.adapter';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { AgendaGatewayPort } from './core/ports/agenda.gateway';
 import { AuthGatewayPort } from './core/ports/auth.gateway';
 import { FocusGatewayPort } from './core/ports/focus.gateway';
+import { IdeaGatewayPort } from './core/ports/idea.gateway';
 import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
 import { routes } from './app.routes';
 
-const SHELL_STEPS: readonly string[] = ['', 'sanctuary'];
+const SHELL_STEPS: readonly string[] = ['', 'agenda', 'sanctuary'];
 
 @Injectable({
   providedIn: 'root'
@@ -104,7 +108,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: AuthGatewayPort, useClass: HttpAuthAdapter },
     { provide: PracticanteGatewayPort, useClass: HttpPracticanteAdapter },
-    { provide: FocusGatewayPort, useClass: LocalFocusAdapter },
+    { provide: FocusGatewayPort, useClass: HttpFocusAdapter },
+    { provide: IdeaGatewayPort, useClass: HttpIdeaAdapter },
+    { provide: AgendaGatewayPort, useClass: HttpAgendaAdapter },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000'

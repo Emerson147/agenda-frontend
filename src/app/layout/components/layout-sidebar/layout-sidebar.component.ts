@@ -163,6 +163,7 @@ export class LayoutSidebarComponent {
 
   readonly navItems: ReadonlyArray<NavItem> = [
     { path: '/', icon: 'space_dashboard', label: 'Tablero', exact: true },
+    { path: '/agenda', icon: 'calendar_today', label: 'Agenda' },
     { path: '/sanctuary', icon: 'timer', label: 'Santuario', isSanctuary: true },
   ];
 

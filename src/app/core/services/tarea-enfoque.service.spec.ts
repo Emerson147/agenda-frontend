@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { TareaEnfoque } from '../models/tarea-enfoque.model';
+import { CicloActivoResponse, TareaEnfoque } from '../models/tarea-enfoque.model';
 import { FocusGatewayPort } from '../ports/focus.gateway';
 import { TareaEnfoqueService } from './tarea-enfoque.service';
 
-describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
+describe('TareaEnfoqueService (Port + F5-Safe + Optimistic Rollback)', () => {
   let service: TareaEnfoqueService;
   let cachedTask: TareaEnfoque | null;
   let gatewaySpy: jasmine.SpyObj<FocusGatewayPort>;
@@ -15,7 +15,7 @@ describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
     titulo: 'Leer documentación M3',
     pomodorosEstimados: 2,
     pomodorosCompletados: 1,
-    completada: false
+    completada: false,
   };
 
   beforeEach(() => {
@@ -23,20 +23,25 @@ describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
     gatewaySpy = jasmine.createSpyObj<FocusGatewayPort>('FocusGatewayPort', [
       'loadCachedTask',
       'saveCachedTask',
+      'listTasks',
       'createTask',
+      'updateTask',
+      'deleteTask',
+      'getActiveCycle',
       'startCycle',
-      'completeCycle'
+      'completeCycle',
+      'interruptCycle',
+      'completeTask',
     ]);
     gatewaySpy.loadCachedTask.and.callFake(() => cachedTask);
     gatewaySpy.saveCachedTask.and.callFake((task) => {
       cachedTask = task;
     });
+    gatewaySpy.listTasks.and.returnValue(of([initialTask]));
+    gatewaySpy.getActiveCycle.and.returnValue(of(null));
 
     TestBed.configureTestingModule({
-      providers: [
-        TareaEnfoqueService,
-        { provide: FocusGatewayPort, useValue: gatewaySpy }
-      ]
+      providers: [TareaEnfoqueService, { provide: FocusGatewayPort, useValue: gatewaySpy }],
     });
 
     service = TestBed.inject(TareaEnfoqueService);
@@ -53,7 +58,7 @@ describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
       titulo: 'Escribir pruebas',
       pomodorosEstimados: 3,
       pomodorosCompletados: 0,
-      completada: false
+      completada: false,
     };
     gatewaySpy.createTask.and.returnValue(of(saved));
 
@@ -68,7 +73,7 @@ describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
     gatewaySpy.createTask.and.returnValue(throwError(() => new Error('HTTP 503')));
 
     service.crearTarea('user-1', 'Fallo de red', 1).subscribe({
-      error: () => {}
+      error: () => {},
     });
 
     expect(service.tareaActiva()).toEqual(initialTask);
@@ -77,14 +82,87 @@ describe('TareaEnfoqueService (Port + Optimistic Rollback)', () => {
     expect(service.error()).toContain('HTTP 503');
   });
 
-  it('rolls back completed cycle counter if FocusGatewayPort.completeCycle fails', () => {
-    gatewaySpy.completeCycle.and.returnValue(throwError(() => new Error('Timeout')));
+  it('rolls back completed cycle counter if FocusGatewayPort.completeCycle fails with 400', () => {
+    gatewaySpy.completeCycle.and.returnValue(throwError(() => ({ status: 400 })));
 
-    service.completarCiclo(initialTask.id).subscribe({
-      error: () => {}
+    service.completarCiclo(initialTask.id, 'ENFOQUE').subscribe({
+      error: () => {},
     });
 
     expect(service.tareaActiva()?.pomodorosCompletados).toBe(1);
-    expect(service.error()).toContain('Timeout');
+    expect(service.error()).toContain('duración mínima');
+  });
+
+  it('increments pomodorosCompletados for ENFOQUE but keeps it unchanged for RECESO', () => {
+    gatewaySpy.startCycle.and.returnValue(of(void 0));
+    gatewaySpy.completeCycle.and.returnValue(of(void 0));
+
+    service.iniciarCiclo(initialTask.id, 5, 'RECESO').subscribe();
+    service.completarCiclo(initialTask.id).subscribe();
+    expect(service.tareaActiva()?.pomodorosCompletados).toBe(1);
+
+    service.iniciarCiclo(initialTask.id, 25, 'ENFOQUE').subscribe();
+    service.completarCiclo(initialTask.id).subscribe();
+    expect(service.tareaActiva()?.pomodorosCompletados).toBe(2);
+  });
+
+  it('recovers an in-progress cycle F5-safe via sincronizarCicloActivo()', () => {
+    const runningCycle: CicloActivoResponse = {
+      tareaId: 'task-recovered',
+      tituloTarea: 'Auditar arquitectura hexagonal',
+      tipo: 'ENFOQUE',
+      duracionMinutos: 25,
+      segundosRestantes: 940,
+    };
+    gatewaySpy.getActiveCycle.and.returnValue(of(runningCycle));
+
+    service.sincronizarCicloActivo().subscribe();
+
+    expect(service.isPomodoroActivo()).toBeTrue();
+    expect(service.cicloActivo()).toEqual(runningCycle);
+    expect(service.tareaActiva()?.id).toBe('task-recovered');
+    expect(service.tareaActiva()?.titulo).toBe('Auditar arquitectura hexagonal');
+  });
+
+  it('interrupts active cycle and clears running state', () => {
+    gatewaySpy.startCycle.and.returnValue(of(void 0));
+    gatewaySpy.interruptCycle.and.returnValue(of(void 0));
+
+    service.iniciarCiclo(initialTask.id, 25, 'ENFOQUE').subscribe();
+    expect(service.isPomodoroActivo()).toBeTrue();
+
+    service.interrumpirCiclo(initialTask.id).subscribe();
+    expect(gatewaySpy.interruptCycle).toHaveBeenCalledWith(initialTask.id);
+    expect(service.isPomodoroActivo()).toBeFalse();
+    expect(service.cicloActivo()).toBeNull();
+  });
+
+  it('surfaces 409 Conflict message when starting a concurrent cycle or deleting an active task', () => {
+    gatewaySpy.startCycle.and.returnValue(throwError(() => ({ status: 409 })));
+    service.iniciarCiclo(initialTask.id, 25, 'ENFOQUE').subscribe({ error: () => {} });
+    expect(service.isPomodoroActivo()).toBeFalse();
+    expect(service.error()).toContain('ciclo activo');
+
+    gatewaySpy.deleteTask.and.returnValue(throwError(() => ({ status: 409 })));
+    service.eliminarTarea(initialTask.id).subscribe({ error: () => {} });
+    expect(service.error()).toContain('No puedes eliminar una tarea mientras tiene un ciclo activo');
+  });
+
+  it('completes the active task and promotes the next pending task from the queue', () => {
+    const secondTask: TareaEnfoque = {
+      id: 'task-2',
+      titulo: 'Revisar PRs',
+      pomodorosEstimados: 1,
+      pomodorosCompletados: 0,
+      completada: false,
+    };
+    gatewaySpy.listTasks.and.returnValue(of([initialTask, secondTask]));
+    gatewaySpy.completeTask.and.returnValue(of({ ...initialTask, completada: true }));
+
+    service.cargarTareas().subscribe();
+    service.completarTarea(initialTask.id).subscribe();
+
+    expect(service.tareaActiva()?.id).toBe('task-2');
+    expect(service.tareasPendientes().map((t) => t.id)).toEqual(['task-2']);
   });
 });

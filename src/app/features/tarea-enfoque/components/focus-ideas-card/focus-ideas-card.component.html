@@ -1,0 +1,88 @@
+<m3-card
+  variant="filled"
+  surface="box"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col">
+  <section aria-labelledby="focus-ideas-heading" class="flex-1 flex flex-col justify-between gap-4">
+    <div class="flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <h2 id="focus-ideas-heading" class="text-headline-sm font-medium tracking-tight text-main">
+            Pensamientos fugaces
+          </h2>
+          <p class="text-[14px] text-muted leading-snug">
+            Descarga distracciones sin romper la inmersión; conviértelas en enfoque o descártalas.
+          </p>
+        </div>
+        <span class="text-[13px] font-medium text-muted tabular-nums shrink-0 pt-1">
+          {{ ideas().length }} {{ ideas().length === 1 ? 'idea' : 'ideas' }}
+        </span>
+      </div>
+
+      @if (ideas().length > 0) {
+        <ul
+          class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+          role="list">
+          @for (idea of ideas(); track idea.id) {
+            <li class="ps-3.5 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center gap-2 min-w-0">
+              <span class="flex-1 text-[14px] text-main leading-snug min-w-0 break-words">
+                {{ idea.contenido }}
+              </span>
+
+              <div class="flex items-center gap-0.5 shrink-0">
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="bolt"
+                  customClass="text-tertiary"
+                  [ariaLabel]="'Convertir en tarea de enfoque: ' + idea.contenido"
+                  (action)="convertIdea.emit(idea)" />
+
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="check"
+                  [ariaLabel]="'Descartar pensamiento: ' + idea.contenido"
+                  (action)="dismissIdea.emit(idea)" />
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-6 text-center text-[14px] text-muted">
+          Mente despejada. Si surge una distracción, anótala aquí y sigue.
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-4">
+      <m3-divider />
+
+      <!-- Captura rápida M3 conectada a POST /api/ideas -->
+      <form class="flex items-start gap-2.5" (submit)="onSubmit($event)">
+        <m3-text-field
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          name="focusNewIdea"
+          label="Anotar idea fugaz y soltar..."
+          variant="filled"
+          [maxlength]="200"
+          class="flex-1 min-w-0" />
+
+        <m3-button
+          type="submit"
+          [iconOnly]="true"
+          variant="filled"
+          size="md"
+          [morph]="true"
+          icon="arrow_upward"
+          customClass="mt-[9px]"
+          ariaLabel="Guardar pensamiento fugaz"
+          [disabled]="!canSubmit()" />
+      </form>
+    </div>
+  </section>
+</m3-card>

@@ -19,7 +19,7 @@
       <div class="flex-1 w-full h-full relative">
         <div id="route-stage"
              tabindex="-1"
-             class="w-full h-full overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar"
+             class="w-full h-full bg-surface overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar"
              [class.pb-28]="isDockMode()">
           <router-outlet></router-outlet>
         </div>
@@ -34,65 +34,166 @@
     [(open)]="isSettingsOpen"
     variant="expressive"
     tone="tertiary"
-    size="sm"
+    size="md"
     headline="Preferencias de sesión"
     icon="tune"
     [showCloseButton]="true">
 
     <div class="flex flex-col gap-5 py-1">
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 text-main">
-          <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">self_improvement</span>
-          <span class="text-body-md">Enfoque</span>
+      <!-- 1. Ritmo Pomodoro -->
+      <div class="flex flex-col gap-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">self_improvement</span>
+            <span class="text-[14px] font-medium">Enfoque</span>
+          </div>
+          <m3-button-group
+            variant="connected"
+            size="sm"
+            ariaLabel="Duración de enfoque"
+            [options]="focusOptions"
+            [value]="[layoutService.focusMinutes() + '']"
+            (selectionChange)="onDurationChange('focus', $event)" />
         </div>
-        <m3-button-group
-          variant="connected"
-          size="sm"
-          ariaLabel="Duración de enfoque"
-          [options]="focusOptions"
-          [value]="[layoutService.focusMinutes() + '']"
-          (selectionChange)="onDurationChange('focus', $event)" />
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
+            <span class="text-[14px] font-medium">Pausa corta</span>
+          </div>
+          <m3-button-group
+            variant="connected"
+            size="sm"
+            ariaLabel="Duración de pausa corta"
+            [options]="shortBreakOptions"
+            [value]="[layoutService.shortBreakMinutes() + '']"
+            (selectionChange)="onDurationChange('short', $event)" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
+            <span class="text-[14px] font-medium">Pausa larga</span>
+          </div>
+          <m3-button-group
+            variant="connected"
+            size="sm"
+            ariaLabel="Duración de pausa larga"
+            [options]="longBreakOptions"
+            [value]="[layoutService.longBreakMinutes() + '']"
+            (selectionChange)="onDurationChange('long', $event)" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">repeat</span>
+            <span class="text-[14px] font-medium">Pausa larga cada (enfoques)</span>
+          </div>
+          <m3-button-group
+            variant="connected"
+            size="sm"
+            ariaLabel="Bloques de enfoque antes de pausa larga"
+            [options]="longBreakIntervalOptions"
+            [value]="[layoutService.longBreakInterval() + '']"
+            (selectionChange)="onLongBreakIntervalChange($event)" />
+        </div>
       </div>
 
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 text-main">
-          <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
-          <span class="text-body-md">Pausa corta</span>
+      <m3-divider />
+
+      <!-- 2. Sonidos rituales (inicio y cierre de enfoque y pausas) -->
+      <div class="flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">notifications_active</span>
+            <div class="flex flex-col">
+              <span class="text-[14px] font-medium">Sonidos de sesión</span>
+              <span class="text-[13px] text-muted">Al iniciar y finalizar enfoques y pausas</span>
+            </div>
+          </div>
+          <m3-switch
+            [checked]="layoutService.chimeEnabled()"
+            (changed)="layoutService.setChimeEnabled($event)"
+            ariaLabel="Activar sonidos de inicio y cierre de sesión" />
         </div>
-        <m3-button-group
-          variant="connected"
-          size="sm"
-          ariaLabel="Duración de pausa corta"
-          [options]="shortBreakOptions"
-          [value]="[layoutService.shortBreakMinutes() + '']"
-          (selectionChange)="onDurationChange('short', $event)" />
+
+        @if (layoutService.chimeEnabled()) {
+          <div class="flex flex-wrap items-center justify-between gap-3 ps-8">
+            <m3-button-group
+              variant="connected"
+              size="sm"
+              ariaLabel="Tipo de sonido"
+              [options]="soundProfileOptions"
+              [value]="[layoutService.soundProfile()]"
+              (selectionChange)="onSoundProfileChange($event)" />
+
+            <m3-button
+              variant="tonal"
+              size="sm"
+              [morph]="true"
+              icon="volume_up"
+              (action)="previewSound('focus_complete')">
+              Probar
+            </m3-button>
+          </div>
+
+          <div class="flex items-center gap-4 ps-8">
+            <span class="text-[13px] text-muted shrink-0">Volumen</span>
+            <m3-slider
+              class="flex-1"
+              size="xs"
+              [min]="10"
+              [max]="100"
+              [step]="5"
+              unit="%"
+              ariaLabel="Volumen de sonidos de sesión"
+              [value]="layoutService.soundVolume()"
+              (valueChange)="layoutService.setSoundVolume($event)" />
+            <span class="text-[13px] font-medium text-main tabular-nums w-10 text-end">
+              {{ layoutService.soundVolume() }}%
+            </span>
+          </div>
+        }
       </div>
 
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 text-main">
-          <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
-          <span class="text-body-md">Pausa larga</span>
-        </div>
-        <m3-button-group
-          variant="connected"
-          size="sm"
-          ariaLabel="Duración de pausa larga"
-          [options]="longBreakOptions"
-          [value]="[layoutService.longBreakMinutes() + '']"
-          (selectionChange)="onDurationChange('long', $event)" />
-      </div>
+      <m3-divider />
 
-      <div class="h-px w-full bg-outline-sub"></div>
-
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 text-main">
-          <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">notifications_active</span>
-          <span class="text-body-md">Sonido al finalizar ciclo</span>
+      <!-- 3. Presencia y avisos -->
+      <div class="flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">desktop_windows</span>
+            <div class="flex flex-col">
+              <span class="text-[14px] font-medium">Notificaciones de escritorio</span>
+              @if (notificationPermission() === 'denied') {
+                <span class="text-[13px] text-error">Bloqueadas en los permisos del navegador.</span>
+              } @else if (notificationPermission() === 'unsupported') {
+                <span class="text-[13px] text-muted">No disponible en este navegador.</span>
+              } @else {
+                <span class="text-[13px] text-muted">Aviso discreto al completar cada ciclo</span>
+              }
+            </div>
+          </div>
+          <m3-switch
+            [checked]="layoutService.desktopNotifications()"
+            [disabled]="notificationPermission() === 'unsupported'"
+            (changed)="onDesktopNotificationsToggle($event)"
+            ariaLabel="Activar notificaciones de escritorio" />
         </div>
-        <m3-switch
-          [checked]="layoutService.chimeEnabled()"
-          (changed)="layoutService.setChimeEnabled($event)"
-          ariaLabel="Sonido al finalizar el ciclo" />
+
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">tab</span>
+            <div class="flex flex-col">
+              <span class="text-[14px] font-medium">Reloj en la pestaña</span>
+              <span class="text-[13px] text-muted">Muestra el tiempo restante en el título del navegador</span>
+            </div>
+          </div>
+          <m3-switch
+            [checked]="layoutService.showTimerInTitle()"
+            (changed)="layoutService.setShowTimerInTitle($event)"
+            ariaLabel="Mostrar reloj en la pestaña del navegador" />
+        </div>
       </div>
     </div>
 

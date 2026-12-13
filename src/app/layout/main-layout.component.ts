@@ -2,15 +2,23 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
+import { playSessionSound } from '../core/audio/session-sound.util';
 import { StageOverlayService } from '../core/dialog/stage-overlay.service';
+import {
+  DesktopNotificationPermission,
+  getDesktopNotificationPermission,
+  requestDesktopNotificationPermission,
+} from '../core/notifications/session-notification.util';
 import { AuthGatewayPort } from '../core/ports/auth.gateway';
-import { LayoutService } from '../core/services/layout.service';
+import { LayoutService, SoundProfile } from '../core/services/layout.service';
 import { PracticanteProfileService } from '../core/services/practicante-profile.service';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
   M3ButtonGroupOption,
   M3DialogComponent,
+  M3DividerComponent,
+  M3SliderComponent,
   M3SwitchComponent,
 } from '../shared/ui';
 import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sidebar.component';
@@ -22,8 +30,10 @@ import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sideb
     RouterOutlet,
     LayoutSidebarComponent,
     M3DialogComponent,
+    M3DividerComponent,
     M3ButtonComponent,
     M3ButtonGroupComponent,
+    M3SliderComponent,
     M3SwitchComponent,
   ],
   templateUrl: './main-layout.component.html',
@@ -44,6 +54,11 @@ export class MainLayoutComponent {
   public readonly layoutService = inject(LayoutService);
   public readonly stageOverlay = inject(StageOverlayService);
 
+  readonly isSettingsOpen = signal<boolean>(false);
+  readonly notificationPermission = signal<DesktopNotificationPermission>(
+    getDesktopNotificationPermission(this.document.defaultView)
+  );
+
   constructor() {
     if (this.authGateway?.isAuthenticated()) {
       this.profileService
@@ -52,8 +67,6 @@ export class MainLayoutComponent {
         .subscribe();
     }
   }
-
-  readonly isSettingsOpen = signal<boolean>(false);
 
   readonly isDockMode = computed(
     () => this.layoutService.effectiveNavigationStyle() === 'Dock'
@@ -89,7 +102,21 @@ export class MainLayoutComponent {
     { id: '20', label: '20 m' },
   ];
 
+  readonly longBreakIntervalOptions: M3ButtonGroupOption[] = [
+    { id: '3', label: '3' },
+    { id: '4', label: '4' },
+    { id: '5', label: '5' },
+  ];
+
+  readonly soundProfileOptions: M3ButtonGroupOption[] = [
+    { id: 'bowl', label: 'Cuenco' },
+    { id: 'orbit', label: 'Órbita' },
+    { id: 'crystal', label: 'Cristal' },
+    { id: 'drop', label: 'Gota zen' },
+  ];
+
   openSettings(): void {
+    this.notificationPermission.set(getDesktopNotificationPermission(this.document.defaultView));
     this.isSettingsOpen.set(true);
   }
 
@@ -114,5 +141,37 @@ export class MainLayoutComponent {
     } else {
       this.layoutService.setLongBreakMinutes(minutes);
     }
+  }
+
+  onLongBreakIntervalChange(ids: string[]): void {
+    const blocks = Number(ids[0]);
+    if (Number.isInteger(blocks)) {
+      this.layoutService.setLongBreakInterval(blocks);
+    }
+  }
+
+  onSoundProfileChange(ids: string[]): void {
+    const profile = ids[0] as SoundProfile | undefined;
+    if (!profile) return;
+    this.layoutService.setSoundProfile(profile);
+    this.previewSound('focus_start');
+  }
+
+  previewSound(cue: 'focus_start' | 'focus_complete' = 'focus_complete'): void {
+    playSessionSound(this.document.defaultView, cue, {
+      profile: this.layoutService.soundProfile(),
+      volume: this.layoutService.soundVolume(),
+    });
+  }
+
+  async onDesktopNotificationsToggle(enabled: boolean): Promise<void> {
+    if (!enabled) {
+      this.layoutService.setDesktopNotifications(false);
+      return;
+    }
+
+    const permission = await requestDesktopNotificationPermission(this.document.defaultView);
+    this.notificationPermission.set(permission);
+    this.layoutService.setDesktopNotifications(permission === 'granted');
   }
 }
