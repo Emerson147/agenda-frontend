@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { readJsonStorage, writeJsonStorage } from '../adapters/storage.helper';
 import { SoundProfile } from '../audio/session-sound.util';
 import { AdaptiveLayoutService } from '../layout/adaptive-layout.service';
+import { TimeFormat } from '../utils/time-format.util';
 import {
   ContrastLevel,
   MotionScheme,
@@ -13,7 +14,7 @@ import {
 } from '../theme/theme.service';
 
 export type NavigationStyle = 'Clásica' | 'Bonita' | 'Dock' | 'Rail';
-export type { ContrastLevel, MotionScheme, SoundProfile, ThemeColor, ThemeSeedPreset };
+export type { ContrastLevel, MotionScheme, SoundProfile, ThemeColor, ThemeSeedPreset, TimeFormat };
 export { THEME_SEED_PRESETS };
 
 interface StoredLayoutPrefs {
@@ -27,11 +28,13 @@ interface StoredLayoutPrefs {
   soundVolume?: number;
   desktopNotifications?: boolean;
   showTimerInTitle?: boolean;
+  timeFormat?: TimeFormat;
 }
 
 const LAYOUT_STORAGE_KEY = 'santuario:layout-prefs';
 const VALID_NAVIGATION_STYLES: ReadonlySet<NavigationStyle> = new Set(['Clásica', 'Bonita', 'Dock', 'Rail']);
 const VALID_SOUND_PROFILES: ReadonlySet<SoundProfile> = new Set(['bowl', 'orbit', 'crystal', 'drop']);
+const VALID_TIME_FORMATS: ReadonlySet<TimeFormat> = new Set(['12h', '24h']);
 
 @Injectable({
   providedIn: 'root'
@@ -75,6 +78,7 @@ export class LayoutService {
   readonly showTimerInTitle = signal<boolean>(
     typeof this.storedPrefs?.showTimerInTitle === 'boolean' ? this.storedPrefs.showTimerInTitle : true
   );
+  readonly timeFormat = signal<TimeFormat>(this.readInitialTimeFormat());
 
   readonly marginDp = this.adaptiveLayout.marginDp;
   readonly themeColor = this.themeService.activePreset;
@@ -164,6 +168,18 @@ export class LayoutService {
     this.persistPrefs();
   }
 
+  setTimeFormat(format: TimeFormat): void {
+    if (VALID_TIME_FORMATS.has(format)) {
+      this.timeFormat.set(format);
+      this.persistPrefs();
+    }
+  }
+
+  private readInitialTimeFormat(): TimeFormat {
+    const candidate = this.storedPrefs?.timeFormat;
+    return candidate && VALID_TIME_FORMATS.has(candidate) ? candidate : '12h';
+  }
+
   private readInitialNavigationStyle(): NavigationStyle {
     const candidate = this.storedPrefs?.navigationStyle;
     return candidate && VALID_NAVIGATION_STYLES.has(candidate) ? candidate : 'Dock';
@@ -202,6 +218,7 @@ export class LayoutService {
       soundVolume: this.soundVolume(),
       desktopNotifications: this.desktopNotifications(),
       showTimerInTitle: this.showTimerInTitle(),
+      timeFormat: this.timeFormat(),
     });
   }
 }

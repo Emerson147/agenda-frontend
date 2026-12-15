@@ -4,6 +4,7 @@
   tone="tertiary"
   size="md"
   headline="Agregar al día"
+  [subtitle]="subtitle()"
   icon="event_available"
   [showCloseButton]="true"
   [viewTransitionName]="viewTransitionName()"
@@ -186,8 +187,44 @@
             <m3-time-picker
               label="Hora programada"
               [value]="horaProgramada()"
+              [format]="timeFormat()"
               [presets]="activeTimePresets()"
               (valueChange)="onHourChange($event)" />
+
+            @if (scheduleConflict(); as conflict) {
+              @if (conflict.severity === 'blocking') {
+                <div
+                  role="alert"
+                  class="rounded-m3-lg bg-error-box text-on-error-box border border-error/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <span class="material-symbols-rounded text-[18px] shrink-0 mt-0.5" aria-hidden="true">event_busy</span>
+                    <span class="leading-snug">
+                      Ya tienes «{{ conflict.blockingItems[0].titulo }}» a las {{ formatTime(horaProgramada()) }}.
+                      Enfoques y hábitos no pueden coincidir a la misma hora.
+                    </span>
+                  </div>
+                  @if (suggestedFreeTime() !== horaProgramada()) {
+                    <m3-button
+                      variant="tonal"
+                      size="xs"
+                      [morph]="true"
+                      (action)="applySuggestedFreeTime()">
+                      Usar {{ formatTime(suggestedFreeTime()) }}
+                    </m3-button>
+                  }
+                </div>
+              } @else {
+                <div
+                  role="status"
+                  class="rounded-m3-lg bg-surface-box text-muted border border-outline-sub/50 px-3.5 py-2.5 flex items-start gap-2 text-[13px]">
+                  <span class="material-symbols-rounded text-[18px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">info</span>
+                  <span class="leading-snug">
+                    Coincide a las {{ formatTime(horaProgramada()) }} con «{{ conflict.conflictsWith[0].titulo }}».
+                    Puedes agendar este aviso a la misma hora sin problema.
+                  </span>
+                </div>
+              }
+            }
           </div>
         }
       </div>

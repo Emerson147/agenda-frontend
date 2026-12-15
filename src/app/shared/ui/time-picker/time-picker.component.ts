@@ -120,34 +120,36 @@ export function formatTime24h(hour12: number, minute: number, period: M3TimePeri
           </div>
         </div>
 
-        <!-- Iconic M3 Stacked AM / PM Toggle -->
-        <div
-          class="flex flex-col h-[64px] mb-7 rounded-m3-md border border-outline-sub overflow-hidden shrink-0"
-          role="group"
-          aria-label="Periodo del día">
-          <button
-            type="button"
-            [attr.aria-pressed]="parsed().period === 'AM'"
-            (click)="setPeriod('AM')"
-            class="state-layer focus-ring-m3 flex-1 px-3.5 text-[13px] font-semibold tracking-wide transition-colors m3-transition-fast cursor-pointer border-b border-outline-sub/70"
-            [class.bg-tertiary-box]="parsed().period === 'AM'"
-            [class.text-on-tertiary-box]="parsed().period === 'AM'"
-            [class.bg-surface-low]="parsed().period !== 'AM'"
-            [class.text-muted]="parsed().period !== 'AM'">
-            AM
-          </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="parsed().period === 'PM'"
-            (click)="setPeriod('PM')"
-            class="state-layer focus-ring-m3 flex-1 px-3.5 text-[13px] font-semibold tracking-wide transition-colors m3-transition-fast cursor-pointer"
-            [class.bg-tertiary-box]="parsed().period === 'PM'"
-            [class.text-on-tertiary-box]="parsed().period === 'PM'"
-            [class.bg-surface-low]="parsed().period !== 'PM'"
-            [class.text-muted]="parsed().period !== 'PM'">
-            PM
-          </button>
-        </div>
+        <!-- Iconic M3 Stacked AM / PM Toggle (shown only in 12h mode) -->
+        @if (format() === '12h') {
+          <div
+            class="flex flex-col h-[64px] mb-7 rounded-m3-md border border-outline-sub overflow-hidden shrink-0"
+            role="group"
+            aria-label="Periodo del día">
+            <button
+              type="button"
+              [attr.aria-pressed]="parsed().period === 'AM'"
+              (click)="setPeriod('AM')"
+              class="state-layer focus-ring-m3 flex-1 px-3.5 text-[13px] font-semibold tracking-wide transition-colors m3-transition-fast cursor-pointer border-b border-outline-sub/70"
+              [class.bg-tertiary-box]="parsed().period === 'AM'"
+              [class.text-on-tertiary-box]="parsed().period === 'AM'"
+              [class.bg-surface-low]="parsed().period !== 'AM'"
+              [class.text-muted]="parsed().period !== 'AM'">
+              AM
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="parsed().period === 'PM'"
+              (click)="setPeriod('PM')"
+              class="state-layer focus-ring-m3 flex-1 px-3.5 text-[13px] font-semibold tracking-wide transition-colors m3-transition-fast cursor-pointer"
+              [class.bg-tertiary-box]="parsed().period === 'PM'"
+              [class.text-on-tertiary-box]="parsed().period === 'PM'"
+              [class.bg-surface-low]="parsed().period !== 'PM'"
+              [class.text-muted]="parsed().period !== 'PM'">
+              PM
+            </button>
+          </div>
+        }
       </div>
 
       <!-- Quick tactile hour chips (1 tap on mobile & desktop) -->
@@ -179,6 +181,7 @@ export class M3TimePickerComponent {
   readonly value = model<string>('08:00');
   readonly label = input<string>('Hora programada');
   readonly presets = input<readonly string[]>([]);
+  readonly format = input<'12h' | '24h'>('12h');
 
   readonly valueChange = output<string>();
 
@@ -191,7 +194,8 @@ export class M3TimePickerComponent {
   readonly hourDisplay = computed(() => {
     const draft = this.hourDraft();
     if (draft !== null) return draft;
-    return String(this.parsed().hour12).padStart(2, '0');
+    const hourVal = this.format() === '24h' ? this.parsed().hour24 : this.parsed().hour12;
+    return String(hourVal).padStart(2, '0');
   });
 
   readonly minuteDisplay = computed(() => {
@@ -222,7 +226,13 @@ export class M3TimePickerComponent {
 
     if (digits.length === 2) {
       const parsedNum = Number(digits);
-      if (parsedNum >= 1 && parsedNum <= 12) {
+      if (this.format() === '24h') {
+        if (parsedNum >= 0 && parsedNum <= 23) {
+          this.commitValue(
+            `${String(parsedNum).padStart(2, '0')}:${String(this.parsed().minute).padStart(2, '0')}`
+          );
+        }
+      } else if (parsedNum >= 1 && parsedNum <= 12) {
         this.emitTime(parsedNum, this.parsed().minute, this.parsed().period);
       }
     }
@@ -231,12 +241,23 @@ export class M3TimePickerComponent {
   onHourBlur(event: FocusEvent): void {
     this.activeField.set(null);
     const inputEl = event.target as HTMLInputElement;
-    const num = Number(inputEl.value.replace(/\D/g, ''));
+    const raw = inputEl.value.replace(/\D/g, '');
+    const num = Number(raw);
     this.hourDraft.set(null);
 
-    if (Number.isFinite(num) && num >= 1 && num <= 12) {
+    if (!raw || !Number.isFinite(num)) return;
+
+    if (this.format() === '24h') {
+      const clamped = Math.min(23, Math.max(0, num));
+      this.commitValue(
+        `${String(clamped).padStart(2, '0')}:${String(this.parsed().minute).padStart(2, '0')}`
+      );
+      return;
+    }
+
+    if (num >= 1 && num <= 12) {
       this.emitTime(num, this.parsed().minute, this.parsed().period);
-    } else if (Number.isFinite(num) && num > 12 && num <= 23) {
+    } else if (num > 12 && num <= 23) {
       // Convenience: if user typed 24h value like 14, auto-convert to 02 PM
       const converted = parseTime24h(`${num}:${this.parsed().minute}`);
       this.emitTime(converted.hour12, converted.minute, converted.period);
@@ -318,7 +339,10 @@ export class M3TimePickerComponent {
   }
 
   formatChipLabel(slot: string): string {
-    const { hour12, minute, period } = parseTime24h(slot);
+    const { hour24, hour12, minute, period } = parseTime24h(slot);
+    if (this.format() === '24h') {
+      return `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
     return `${hour12}:${String(minute).padStart(2, '0')} ${period.toLowerCase()}`;
   }
 

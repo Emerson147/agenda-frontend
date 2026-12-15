@@ -5,6 +5,7 @@ import { AgendaItem } from '../models/agenda.model';
 import { showSessionDesktopNotification } from '../notifications/session-notification.util';
 import { AgendaService, formatLocalIsoDate } from './agenda.service';
 import { LayoutService } from './layout.service';
+import { formatTimeDisplay } from '../utils/time-format.util';
 
 export function formatCurrentLocalHHmm(now: Date): string {
   const hh = String(now.getHours()).padStart(2, '0');
@@ -101,7 +102,10 @@ export class AgendaAlarmService {
           : item.tipo === 'RUTINA'
             ? 'Hábito programado · Toca para marcar tu avance'
             : 'Recordatorio · Toca para completarlo en tu Agenda';
-      const titlePrefix = item.horaProgramada ? `${item.horaProgramada} · ` : '';
+      const formattedTime = item.horaProgramada
+        ? formatTimeDisplay(item.horaProgramada, this.layoutService.timeFormat())
+        : '';
+      const titlePrefix = formattedTime ? `${formattedTime} · ` : '';
       showSessionDesktopNotification(
         win,
         `${titlePrefix}${item.titulo}`,

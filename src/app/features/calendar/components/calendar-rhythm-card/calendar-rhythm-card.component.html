@@ -1,0 +1,63 @@
+<m3-card
+  variant="filled"
+  surface="box"
+  padding="lg"
+  shape="xl"
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="calendar-rhythm-heading" class="flex flex-col gap-4">
+    <h2 id="calendar-rhythm-heading" class="text-[12px] font-semibold uppercase tracking-wider text-muted">
+      Ritmo vital de la semana
+    </h2>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="p-3 rounded-m3-lg bg-surface-low flex flex-col gap-0.5">
+        <span class="text-[12px] text-muted">Bloques cumplidos</span>
+        <span class="font-serif text-[24px] leading-tight text-main tabular-nums">
+          {{ summary().completedBlocks }}<span class="text-[15px] text-muted">/{{ summary().totalBlocks }}</span>
+        </span>
+      </div>
+
+      <div class="p-3 rounded-m3-lg bg-surface-low flex flex-col gap-0.5">
+        <span class="text-[12px] text-muted">Días sellados</span>
+        <span class="font-serif text-[24px] leading-tight text-main tabular-nums">
+          {{ summary().closedDaysCount }}<span class="text-[15px] text-muted">/7</span>
+        </span>
+      </div>
+    </div>
+
+    @if (summary().totalBlocks > 0) {
+      <div class="flex flex-col gap-2">
+        <div class="h-2.5 w-full rounded-full bg-surface-high overflow-hidden flex gap-0.5">
+          @if (summary().focusCount > 0) {
+            <span
+              class="h-full bg-tertiary rounded-full transition-all duration-m3-medium2"
+              [style.width.%]="distribution().focusPct">
+            </span>
+          }
+          @if (summary().routineCount > 0) {
+            <span
+              class="h-full bg-secondary rounded-full transition-all duration-m3-medium2"
+              [style.width.%]="distribution().routinePct">
+            </span>
+          }
+          @if (summary().reminderCount > 0) {
+            <span
+              class="h-full bg-outline rounded-full transition-all duration-m3-medium2"
+              [style.width.%]="distribution().reminderPct">
+            </span>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted tabular-nums">
+          <span>Enfoque: {{ summary().focusCount }}</span>
+          <span>Hábitos: {{ summary().routineCount }}</span>
+          <span>Pendientes: {{ summary().reminderCount }}</span>
+        </div>
+      </div>
+    } @else {
+      <p class="text-[13px] text-muted leading-snug">
+        Agrega tus primeros bloques esta semana para ver tu balance de atención.
+      </p>
+    }
+  </section>
+</m3-card>

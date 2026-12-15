@@ -48,4 +48,18 @@ describe('M3TimePickerComponent', () => {
     expect(component.value()).toBe('20:30');
     expect(emitted).toEqual(['12:00', '12:05', '00:05', '20:30']);
   });
+
+  it('supports 24h mode by hiding AM/PM, displaying 00-23 hours, and formatting presets in 24h', () => {
+    fixture.componentRef.setInput('format', '24h');
+    fixture.componentRef.setInput('presets', ['14:00', '18:30']);
+    component.value.set('14:05');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.hourDisplay()).toBe('14');
+    expect(component.formatChipLabel('14:00')).toBe('14:00');
+    expect(el.textContent).not.toContain('AM');
+    expect(el.textContent).not.toContain('PM');
+    expect(el.textContent).toContain('14:00');
+  });
 });

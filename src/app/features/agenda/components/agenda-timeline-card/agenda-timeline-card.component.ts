@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { AgendaItem, FaseDia, ReflexionDiaria } from '../../../../core/models/agenda.model';
+import { TimeFormat, formatTimeDisplay } from '../../../../core/utils/time-format.util';
 import { M3ButtonComponent, M3CardComponent, M3DividerComponent } from '../../../../shared/ui';
 
 const TIPO_LABEL: Record<AgendaItem['tipo'], string> = {
@@ -35,6 +36,7 @@ export class AgendaTimelineCardComponent {
   readonly diaCerrado = input<boolean>(false);
   readonly reflexiones = input<readonly ReflexionDiaria[]>([]);
   readonly zonaHoraria = input<string>('America/Lima');
+  readonly timeFormat = input<TimeFormat>('12h');
   readonly addButtonVtName = input<string | null>(null);
   readonly addButtonInvisible = input<boolean>(false);
   readonly isCopyingSchedule = input<boolean>(false);
@@ -65,5 +67,9 @@ export class AgendaTimelineCardComponent {
 
   getFaseLabel(fase: FaseDia): string {
     return FASE_LABEL[fase];
+  }
+
+  formatTime(hhmm: string | null | undefined): string {
+    return formatTimeDisplay(hhmm, this.timeFormat());
   }
 }

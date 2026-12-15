@@ -201,4 +201,18 @@ describe('ThemeService', () => {
 
     expect(doc.documentElement.classList.contains('theme-transition')).toBeFalse();
   });
+
+  it('applies harmonious non-green tertiary hues for non-botanical presets like Bruma Oceánica', () => {
+    service.applySeedPreset('ocean', false);
+    expect(doc.documentElement.style.getPropertyValue('--seed-hue')).toBe('222');
+    expect(doc.documentElement.style.getPropertyValue('--tertiary-hue')).toBe('248');
+
+    for (const id of ['ocean', 'indigo', 'terracotta', 'amber', 'plum', 'sakura'] as const) {
+      service.applySeedPreset(id, false);
+      const tertiaryHue = Number(doc.documentElement.style.getPropertyValue('--tertiary-hue'));
+      expect(tertiaryHue < 120 || tertiaryHue > 175)
+        .withContext(`Preset "${id}" should not leak green tertiary hue (${tertiaryHue})`)
+        .toBeTrue();
+    }
+  });
 });

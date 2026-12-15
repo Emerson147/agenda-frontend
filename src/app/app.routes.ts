@@ -27,6 +27,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/agenda/pages/agenda-page/agenda.page').then(m => m.AgendaPage)
       },
       {
+        path: 'calendar',
+        loadComponent: () => import('./features/calendar/pages/calendar-page/calendar.page').then(m => m.CalendarPage)
+      },
+      {
         path: 'sanctuary',
         loadComponent: () => import('./features/tarea-enfoque/pages/focus-sanctuary/focus-sanctuary.page').then(m => m.FocusSanctuaryPage)
       }
