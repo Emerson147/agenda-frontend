@@ -40,7 +40,7 @@
           </span>
           <div class="flex flex-col min-w-0">
             <span class="text-[12px] font-semibold opacity-85 tabular-nums">
-              {{ alarm.horaProgramada }} · Es momento de avanzar
+              {{ formatAlarmTime(alarm.horaProgramada) }} · Es momento de avanzar
             </span>
             <span class="text-[14px] font-medium truncate">
               {{ alarm.titulo }}
@@ -257,6 +257,23 @@
             [checked]="layoutService.showTimerInTitle()"
             (changed)="layoutService.setShowTimerInTitle($event)"
             ariaLabel="Mostrar reloj en la pestaña del navegador" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-main">
+            <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">schedule</span>
+            <div class="flex flex-col">
+              <span class="text-[14px] font-medium">Formato de hora</span>
+              <span class="text-[13px] text-muted">Se aplica en Agenda, Calendario y alarmas</span>
+            </div>
+          </div>
+          <m3-button-group
+            variant="connected"
+            size="sm"
+            ariaLabel="Formato de hora"
+            [options]="timeFormatOptions"
+            [value]="[layoutService.timeFormat()]"
+            (selectionChange)="onTimeFormatChange($event)" />
         </div>
       </div>
     </div>

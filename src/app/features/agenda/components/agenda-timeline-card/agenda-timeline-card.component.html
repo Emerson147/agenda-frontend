@@ -44,12 +44,12 @@
         <li class="flex items-stretch gap-3 sm:gap-4">
           <!-- Columna horaria + riel vertical -->
           <div class="flex items-stretch gap-3 shrink-0">
-            <div class="flex flex-col w-12 sm:w-14 text-end pt-3.5 shrink-0">
+            <div class="flex flex-col w-16 sm:w-20 text-end pt-3.5 shrink-0">
               <span
-                class="text-[14px] font-medium tabular-nums leading-tight"
+                class="text-[14px] font-medium tabular-nums leading-tight whitespace-nowrap"
                 [class.text-main]="item.tipo === 'ENFOQUE'"
                 [class.text-muted]="item.tipo !== 'ENFOQUE'">
-                {{ item.horaProgramada || '--:--' }}
+                {{ formatTime(item.horaProgramada) }}
               </span>
               <span class="text-[12px] text-muted/80 mt-0.5">
                 {{ getFaseLabel(item.faseDia) }}

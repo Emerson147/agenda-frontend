@@ -8,10 +8,11 @@ import { AgendaItem } from '../core/models/agenda.model';
 import { AuthGatewayPort } from '../core/ports/auth.gateway';
 import { AgendaAlarmService } from '../core/services/agenda-alarm.service';
 import { AgendaService } from '../core/services/agenda.service';
-import { LayoutService, SoundProfile } from '../core/services/layout.service';
+import { LayoutService, SoundProfile, TimeFormat } from '../core/services/layout.service';
 import { PracticanteProfileService } from '../core/services/practicante-profile.service';
 import { PushNotificationService } from '../core/services/push-notification.service';
 import { TareaEnfoqueService } from '../core/services/tarea-enfoque.service';
+import { formatTimeDisplay } from '../core/utils/time-format.util';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
@@ -123,6 +124,22 @@ export class MainLayoutComponent {
     { id: 'crystal', label: 'Cristal' },
     { id: 'drop', label: 'Gota zen' },
   ];
+
+  readonly timeFormatOptions: M3ButtonGroupOption[] = [
+    { id: '12h', label: '12h (AM/PM)' },
+    { id: '24h', label: '24 horas' },
+  ];
+
+  formatAlarmTime(hhmm: string | null | undefined): string {
+    return formatTimeDisplay(hhmm, this.layoutService.timeFormat());
+  }
+
+  onTimeFormatChange(ids: string[]): void {
+    const chosen = ids[0] as TimeFormat | undefined;
+    if (chosen) {
+      this.layoutService.setTimeFormat(chosen);
+    }
+  }
 
   openSettings(): void {
     this.pushService.refreshPermission();

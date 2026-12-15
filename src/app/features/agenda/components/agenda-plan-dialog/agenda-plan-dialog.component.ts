@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  AgendaItem,
   DiaSemana,
   FaseDia,
   Recordatorio,
@@ -20,6 +21,13 @@ import {
   formatDiasSemanaSummary,
 } from '../../../../core/models/agenda.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
+import {
+  ScheduleConflict,
+  TimeFormat,
+  detectScheduleConflict,
+  findNextAvailableTimeInPhase,
+  formatTimeDisplay,
+} from '../../../../core/utils/time-format.util';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
@@ -107,7 +115,10 @@ export class AgendaPlanDialogComponent {
   readonly focusTasks = input<readonly TareaEnfoque[]>([]);
   readonly routines = input<readonly RutinaDiaria[]>([]);
   readonly reminders = input<readonly Recordatorio[]>([]);
+  readonly scheduledItems = input<readonly AgendaItem[]>([]);
   readonly focusMinutes = input<number>(25);
+  readonly timeFormat = input<TimeFormat>('12h');
+  readonly subtitle = input<string | null>(null);
   readonly viewTransitionName = input<string | null>(null);
   readonly managedClose = input<boolean>(false);
 
@@ -198,10 +209,39 @@ export class AgendaPlanDialogComponent {
     return 'Guardar recordatorio';
   });
 
+  readonly scheduleConflict = computed<ScheduleConflict | null>(() => {
+    if (!this.effectiveSchedule()) return null;
+    const exclude =
+      this.sourceMode() === 'existing' && this.selectedItemId()
+        ? { tipo: this.tipo(), itemId: this.selectedItemId() }
+        : null;
+    return detectScheduleConflict(
+      this.horaProgramada(),
+      this.tipo(),
+      this.scheduledItems(),
+      exclude
+    );
+  });
+
+  readonly suggestedFreeTime = computed<string>(() => {
+    const exclude =
+      this.sourceMode() === 'existing' && this.selectedItemId()
+        ? { tipo: this.tipo(), itemId: this.selectedItemId() }
+        : null;
+    return findNextAvailableTimeInPhase(
+      this.faseDia(),
+      this.scheduledItems(),
+      this.tipo(),
+      null,
+      exclude
+    );
+  });
+
   readonly canSubmit = computed(() => {
     if (this.isSaving()) return false;
     const hourOk = !this.effectiveSchedule() || /^\d{2}:\d{2}$/.test(this.horaProgramada().trim());
     if (!hourOk) return false;
+    if (this.scheduleConflict()?.severity === 'blocking') return false;
 
     if (this.sourceMode() === 'new') {
       return this.draftTitle().trim().length > 0;
@@ -231,14 +271,28 @@ export class AgendaPlanDialogComponent {
         this.seriesTotales.set(1);
         this.diasSemana.set([...TODOS_LOS_DIAS]);
         this.faseDia.set(nextFase);
-        this.horaProgramada.set(DEFAULT_PHASE_HOURS[nextFase]);
         this.scheduleInTimeline.set(nextSchedule);
 
+        let initialItemId = '';
         if (incoming?.itemId) {
-          this.selectedItemId.set(incoming.itemId);
+          initialItemId = incoming.itemId;
         } else {
-          this.selectedItemId.set(this.existingItems()[0]?.id ?? '');
+          initialItemId = this.existingItems()[0]?.id ?? '';
         }
+        this.selectedItemId.set(initialItemId);
+
+        const exclude =
+          nextMode === 'existing' && initialItemId
+            ? { tipo: nextTipo, itemId: initialItemId }
+            : null;
+        const suggestedHour = findNextAvailableTimeInPhase(
+          nextFase,
+          this.scheduledItems(),
+          nextTipo,
+          DEFAULT_PHASE_HOURS[nextFase],
+          exclude
+        );
+        this.horaProgramada.set(suggestedHour);
       });
     });
   }
@@ -267,7 +321,19 @@ export class AgendaPlanDialogComponent {
     const fase = ids[0] as FaseDia | undefined;
     if (!fase) return;
     this.faseDia.set(fase);
-    this.horaProgramada.set(DEFAULT_PHASE_HOURS[fase]);
+    const exclude =
+      this.sourceMode() === 'existing' && this.selectedItemId()
+        ? { tipo: this.tipo(), itemId: this.selectedItemId() }
+        : null;
+    this.horaProgramada.set(
+      findNextAvailableTimeInPhase(
+        fase,
+        this.scheduledItems(),
+        this.tipo(),
+        DEFAULT_PHASE_HOURS[fase],
+        exclude
+      )
+    );
   }
 
   onHourChange(value: string): void {
@@ -276,6 +342,14 @@ export class AgendaPlanDialogComponent {
     if (inferred) {
       this.faseDia.set(inferred);
     }
+  }
+
+  applySuggestedFreeTime(): void {
+    this.onHourChange(this.suggestedFreeTime());
+  }
+
+  formatTime(hhmm: string): string {
+    return formatTimeDisplay(hhmm, this.timeFormat());
   }
 
   stepPomodoros(delta: number): void {

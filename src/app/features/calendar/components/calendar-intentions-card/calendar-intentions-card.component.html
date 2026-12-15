@@ -1,0 +1,129 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="calendar-intentions-heading" class="flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="calendar-intentions-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Bandeja de intenciones
+        </h2>
+        <p class="text-[13px] text-muted">
+          @if (targetDayClosed()) {
+            {{ targetDayLabel() }} está sellado
+          } @else {
+            Agendar directo en {{ targetDayLabel() }}
+          }
+        </p>
+      </div>
+
+      <span class="px-2.5 py-1 rounded-full bg-surface-box text-[12px] font-medium text-muted tabular-nums shrink-0">
+        {{ totalIntentions() }} listas
+      </span>
+    </div>
+
+    <div class="max-w-full overflow-x-auto scrollbar-none">
+      <m3-button-group
+        variant="connected"
+        size="xs"
+        ariaLabel="Tipo de intención"
+        [options]="tabOptions()"
+        [value]="[activeTab()]"
+        (selectionChange)="onTabChange($event)" />
+    </div>
+
+    @if (activeTab() === 'ENFOQUE') {
+      @if (focusTasks().length > 0) {
+        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+          @for (task of focusTasks(); track task.id) {
+            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+              <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                <span class="text-[14px] font-medium text-main truncate">{{ task.titulo }}</span>
+                <span class="text-[12px] text-muted tabular-nums">
+                  {{ task.pomodorosCompletados ?? 0 }}/{{ task.pomodorosEstimados }} ciclos
+                </span>
+              </div>
+
+              @if (!targetDayClosed()) {
+                <m3-button
+                  [iconOnly]="true"
+                  variant="tonal"
+                  size="xs"
+                  icon="add"
+                  [ariaLabel]="'Agendar enfoque: ' + task.titulo"
+                  (action)="scheduleExisting.emit({ tipo: 'ENFOQUE', itemId: task.id })" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-3 text-[13px] text-muted">
+          Sin enfoques pendientes por agendar.
+        </p>
+      }
+    } @else if (activeTab() === 'RUTINA') {
+      @if (routines().length > 0) {
+        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+          @for (rutina of routines(); track rutina.id) {
+            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+              <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                <span class="text-[14px] font-medium text-main truncate">{{ rutina.titulo }}</span>
+                <span class="text-[12px] text-muted">{{ getRoutineMeta(rutina) }}</span>
+              </div>
+
+              @if (!targetDayClosed()) {
+                <m3-button
+                  [iconOnly]="true"
+                  variant="tonal"
+                  size="xs"
+                  icon="add"
+                  [ariaLabel]="'Agendar hábito: ' + rutina.titulo"
+                  (action)="scheduleExisting.emit({ tipo: 'RUTINA', itemId: rutina.id })" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-3 text-[13px] text-muted">
+          Aún no creaste hábitos diarios.
+        </p>
+      }
+    } @else {
+      @if (reminders().length > 0) {
+        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+          @for (rec of reminders(); track rec.id) {
+            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+              <span class="text-[14px] text-main truncate flex-1">{{ rec.titulo }}</span>
+
+              @if (!targetDayClosed()) {
+                <m3-button
+                  [iconOnly]="true"
+                  variant="tonal"
+                  size="xs"
+                  icon="add"
+                  [ariaLabel]="'Agendar recordatorio: ' + rec.titulo"
+                  (action)="scheduleExisting.emit({ tipo: 'RECORDATORIO', itemId: rec.id })" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-3 text-[13px] text-muted">
+          Sin recordatorios pendientes.
+        </p>
+      }
+    }
+
+    @if (!targetDayClosed()) {
+      <m3-button
+        variant="text"
+        size="sm"
+        icon="add_circle"
+        (action)="createNewForDay.emit(activeTab())">
+        Crear nueva intención para {{ targetDayLabel() }}
+      </m3-button>
+    }
+  </section>
+</m3-card>

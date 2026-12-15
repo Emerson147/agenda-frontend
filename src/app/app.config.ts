@@ -33,7 +33,7 @@ import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
 import { PushGatewayPort } from './core/ports/push.gateway';
 import { routes } from './app.routes';
 
-const SHELL_STEPS: readonly string[] = ['', 'agenda', 'sanctuary'];
+const SHELL_STEPS: readonly string[] = ['', 'agenda', 'calendar', 'sanctuary'];
 
 @Injectable({
   providedIn: 'root'
