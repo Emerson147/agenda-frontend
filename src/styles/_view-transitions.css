@@ -242,6 +242,154 @@ html.theme-transitioning::view-transition-new(root) {
   animation: m3ThemeFadeIn 140ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
 }
 
+/* --- 3b. M3 Expressive Container Transform (FAB / Action Trigger <-> Modal Dialog) --- */
+::view-transition-group(dialog-transform) {
+  animation-duration: var(--container-duration, 500ms);
+  animation-timing-function: var(--container-ease);
+  overflow: clip;
+  border-radius: var(--md-sys-shape-corner-extra-large, 28px);
+  background-color: var(--md-sys-color-surface-container);
+  box-shadow: var(--md-sys-elevation-level-4, var(--md-sys-elevation-level-3));
+}
+
+html.vt-exiting::view-transition-group(dialog-transform) {
+  animation-duration: var(--container-close-duration, 250ms);
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+}
+
+::view-transition-image-pair(dialog-transform) {
+  isolation: isolate;
+}
+
+::view-transition-old(dialog-transform),
+::view-transition-new(dialog-transform) {
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
+}
+
+/* Opening (500ms): trigger container dissolves cleanly while dialog reveals at crisp 1:1 scale */
+html.vt-dialog-open::view-transition-old(dialog-transform) {
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  object-fit: none;
+  animation: m3DialogTriggerOut 150ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+html.vt-dialog-open::view-transition-new(dialog-transform) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top center;
+  animation: m3DialogContentIn 360ms 70ms var(--container-ease) both;
+}
+
+/* Closing (250ms): dialog content dissolves fast while trigger button re-emerges */
+html.vt-exiting::view-transition-old(dialog-transform) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top center;
+  animation: m3DialogContentOut 120ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+html.vt-exiting::view-transition-new(dialog-transform) {
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  object-fit: none;
+  animation: m3DialogTriggerIn 170ms 60ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+/* Smooth backdrop crossfade synchronized with dialog Container Transform */
+html.vt-dialog-open::view-transition-old(root),
+html.vt-dialog-open::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+html.vt-dialog-open::view-transition-old(root) {
+  animation-name: m3ThemeFadeOut;
+}
+
+html.vt-dialog-open::view-transition-new(root) {
+  animation-name: m3ThemeFadeIn;
+}
+
+html.vt-dialog-close::view-transition-old(root),
+html.vt-dialog-close::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15));
+}
+
+html.vt-dialog-close::view-transition-old(root) {
+  animation-name: m3ThemeFadeOut;
+}
+
+html.vt-dialog-close::view-transition-new(root) {
+  animation-name: m3ThemeFadeIn;
+}
+
+@keyframes m3DialogTriggerOut {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.92);
+  }
+}
+
+@keyframes m3DialogContentIn {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+@keyframes m3DialogContentOut {
+  to {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+
+@keyframes m3DialogTriggerIn {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+/* Zen motion scheme for dialog Container Transform: calm dissolve without blur */
+:root[data-motion-scheme="standard"].vt-dialog-open::view-transition-old(dialog-transform) {
+  animation: m3ThemeFadeOut 130ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-dialog-open::view-transition-new(dialog-transform) {
+  animation: m3ThemeFadeIn 220ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-exiting::view-transition-old(dialog-transform) {
+  animation: m3ThemeFadeOut 100ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-exiting::view-transition-new(dialog-transform) {
+  animation: m3ThemeFadeIn 140ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
 /* --- 4. Dynamic Title Morphing --- */
 .vt-title-options,
 .vt-title-appearance {
@@ -439,6 +587,9 @@ html.vt-nav-backward::view-transition-new(route-stage) {
   ::view-transition-group(options-container),
   ::view-transition-old(options-container),
   ::view-transition-new(options-container),
+  ::view-transition-group(dialog-transform),
+  ::view-transition-old(dialog-transform),
+  ::view-transition-new(dialog-transform),
   ::view-transition-group(options-title),
   ::view-transition-old(options-title),
   ::view-transition-new(options-title),

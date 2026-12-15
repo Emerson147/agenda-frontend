@@ -1,17 +1,17 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { playSessionSound } from '../core/audio/session-sound.util';
 import { StageOverlayService } from '../core/dialog/stage-overlay.service';
-import {
-  DesktopNotificationPermission,
-  getDesktopNotificationPermission,
-  requestDesktopNotificationPermission,
-} from '../core/notifications/session-notification.util';
+import { AgendaItem } from '../core/models/agenda.model';
 import { AuthGatewayPort } from '../core/ports/auth.gateway';
+import { AgendaAlarmService } from '../core/services/agenda-alarm.service';
+import { AgendaService } from '../core/services/agenda.service';
 import { LayoutService, SoundProfile } from '../core/services/layout.service';
 import { PracticanteProfileService } from '../core/services/practicante-profile.service';
+import { PushNotificationService } from '../core/services/push-notification.service';
+import { TareaEnfoqueService } from '../core/services/tarea-enfoque.service';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
@@ -49,15 +49,18 @@ import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sideb
 export class MainLayoutComponent {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly authGateway = inject(AuthGatewayPort, { optional: true });
   private readonly profileService = inject(PracticanteProfileService);
+  private readonly agendaService = inject(AgendaService);
+  private readonly tareaService = inject(TareaEnfoqueService);
+  public readonly pushService = inject(PushNotificationService);
+  public readonly agendaAlarm = inject(AgendaAlarmService);
   public readonly layoutService = inject(LayoutService);
   public readonly stageOverlay = inject(StageOverlayService);
 
   readonly isSettingsOpen = signal<boolean>(false);
-  readonly notificationPermission = signal<DesktopNotificationPermission>(
-    getDesktopNotificationPermission(this.document.defaultView)
-  );
+  readonly notificationPermission = this.pushService.permission;
 
   constructor() {
     if (this.authGateway?.isAuthenticated()) {
@@ -65,6 +68,12 @@ export class MainLayoutComponent {
         .loadProfile()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe();
+      this.agendaService
+        .loadTodayAgenda()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe();
+      this.agendaAlarm.start();
+      this.destroyRef.onDestroy(() => this.agendaAlarm.stop());
     }
   }
 
@@ -116,7 +125,7 @@ export class MainLayoutComponent {
   ];
 
   openSettings(): void {
-    this.notificationPermission.set(getDesktopNotificationPermission(this.document.defaultView));
+    this.pushService.refreshPermission();
     this.isSettingsOpen.set(true);
   }
 
@@ -166,12 +175,40 @@ export class MainLayoutComponent {
 
   async onDesktopNotificationsToggle(enabled: boolean): Promise<void> {
     if (!enabled) {
-      this.layoutService.setDesktopNotifications(false);
+      await this.pushService.disableNotifications();
+      return;
+    }
+    await this.pushService.enableNotifications();
+  }
+
+  async onSendTestNotification(): Promise<void> {
+    await this.pushService.sendTestNotification();
+  }
+
+  onAlarmPrimaryAction(item: AgendaItem): void {
+    this.agendaAlarm.dismissAlarm();
+    if (item.tipo === 'ENFOQUE') {
+      const matched = this.tareaService.tareas().find((t) => t.id === item.itemId);
+      if (matched) {
+        this.tareaService.seleccionarTarea(matched);
+      } else {
+        this.tareaService.seleccionarTarea({
+          id: item.itemId,
+          titulo: item.titulo,
+          pomodorosEstimados: item.pomodorosEstimados ?? 2,
+          pomodorosCompletados: item.pomodorosCompletados ?? 0,
+          completada: false,
+        });
+      }
+      void this.router.navigate(['/sanctuary']);
       return;
     }
 
-    const permission = await requestDesktopNotificationPermission(this.document.defaultView);
-    this.notificationPermission.set(permission);
-    this.layoutService.setDesktopNotifications(permission === 'granted');
+    if (item.tipo === 'RUTINA') {
+      this.agendaService.markRutinaSeries(item.itemId).subscribe({ error: () => {} });
+      return;
+    }
+
+    this.agendaService.completeRecordatorio(item.itemId).subscribe({ error: () => {} });
   }
 }

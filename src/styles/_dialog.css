@@ -98,12 +98,15 @@ dialog.m3-dialog.is-vt-managed::backdrop {
 
 dialog.m3-dialog.is-vt-managed[open]:where(:not([data-closing])) {
   transition: none;
-  box-shadow: none;
 
   @starting-style {
     opacity: 1;
     transform: none;
   }
+}
+
+html.vt-running dialog.m3-dialog.is-vt-managed[open]:where(:not([data-closing])) {
+  box-shadow: none;
 }
 
 dialog.m3-dialog.is-vt-managed[open]:where(:not([data-closing]))::backdrop {

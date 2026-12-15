@@ -151,8 +151,8 @@ const TONE_ICON_CLASSES: Record<M3DialogTone, string> = {
         <!-- SINGLE STATIC CONTENT SLOT (Prevents Angular @if/@else dual <ng-content> projection loss) -->
         <div
           [class]="isExpressive()
-            ? 'm3-dialog-body flex-initial min-h-0 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar text-body-md text-main'
-            : 'm3-dialog-body flex-initial min-h-0 overflow-y-auto overflow-x-hidden m3-scrollbar text-body-md text-muted leading-relaxed'">
+            ? 'm3-dialog-body flex-initial min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1.5 -mx-2 m3-scrollbar text-body-md text-main'
+            : 'm3-dialog-body flex-initial min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1.5 -mx-2 m3-scrollbar text-body-md text-muted leading-relaxed'">
           <ng-content />
         </div>
 

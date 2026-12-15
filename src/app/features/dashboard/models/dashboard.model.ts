@@ -1,65 +1,8 @@
-export type CicloPeriodo = 'semana' | 'lunar' | 'estacion' | 'anual';
-export type TaskFilter = 'all' | 'pending' | 'completed';
+import { ReflexionDiaria } from '../../../core/models/agenda.model';
+import { M3ProgressColor } from '../../../shared/ui';
 
-export interface DashboardTask {
-  readonly id: string;
-  readonly title: string;
-  readonly pomodoros: number;
-  readonly pomodorosCompleted: number;
-  readonly completed: boolean;
-}
-
-export interface SolarRitual {
-  readonly id: 'alba' | 'meridiano' | 'ocaso';
-  readonly label: string;
-  readonly window: string;
-  readonly habitSummary: string;
-  readonly icon: string;
-  readonly priorDays: readonly boolean[];
-  readonly completedToday: boolean;
-}
-
-export interface HarmonyPillar {
-  readonly id: string;
-  readonly label: string;
-  readonly detail: string;
-  readonly value: number;
-  readonly icon: string;
-  readonly color: 'primary' | 'secondary' | 'tertiary';
-}
-
-export interface StudyBarPoint {
-  readonly id: string;
-  readonly label: string;
-  readonly fullLabel: string;
-  readonly minutes: number;
-  readonly blocks: number;
-  readonly isCurrent?: boolean;
-}
-
-export interface PeriodAnalyticsSnapshot {
-  readonly periodo: CicloPeriodo;
-  readonly harmonyScore: number;
-  readonly harmonyCaption: string;
-  readonly pillars: readonly HarmonyPillar[];
-  readonly studySeries: readonly StudyBarPoint[];
-  readonly totalStudyMinutes: number;
-  readonly totalBlocks: number;
-  readonly protectedHours: number;
-  readonly calmStreakDays: number;
-}
-
-export interface PeriodBaseline {
-  readonly caption: string;
-  readonly baseDeepFocus: number;
-  readonly baseBreaks: number;
-  readonly baseNightClose: number;
-  readonly protectedHours: number;
-  readonly calmStreakDays: number;
-  readonly studySeries: readonly StudyBarPoint[];
-  readonly breakDetail: string;
-  readonly nightDetail: string;
-}
+export type HistoryRangeDays = 7 | 14 | 30;
+export type TrackerDayStatus = 'closed' | 'active' | 'empty';
 
 export interface CircadianGreeting {
   readonly greeting: string;
@@ -68,9 +11,47 @@ export interface CircadianGreeting {
   readonly phase: string;
 }
 
-export function formatDashboardDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const rem = minutes % 60;
-  return rem > 0 ? `${hours}h ${rem}m` : `${hours}h`;
+export interface TrackerDayCell {
+  readonly fecha: string;
+  readonly weekdayShort: string;
+  readonly dayNumber: number;
+  readonly fullLabel: string;
+  readonly isToday: boolean;
+  readonly status: TrackerDayStatus;
+  readonly itemsCompletados: number;
+  readonly itemsTotales: number;
+  readonly reflexionesCount: number;
+}
+
+export interface JournalDayEntry {
+  readonly fecha: string;
+  readonly formattedDate: string;
+  readonly reflexiones: readonly ReflexionDiaria[];
+  readonly itemsCompletados: number;
+  readonly itemsTotales: number;
+}
+
+export interface HarmonyPillar {
+  readonly id: 'focus' | 'habits' | 'closures';
+  readonly label: string;
+  readonly detail: string;
+  readonly value: number;
+  readonly icon: string;
+  readonly color: M3ProgressColor;
+}
+
+export interface RealHarmonySnapshot {
+  readonly rangeDays: HistoryRangeDays;
+  readonly harmonyScore: number;
+  readonly caption: string;
+  readonly pillars: readonly HarmonyPillar[];
+}
+
+export function formatDashboardDuration(totalMinutes: number): string {
+  const safeMinutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(safeMinutes / 60);
+  const mins = safeMinutes % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
 }

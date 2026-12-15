@@ -1,0 +1,63 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col justify-between gap-6">
+  <section aria-labelledby="harmony-heading" class="flex-1 flex flex-col justify-between gap-6">
+    <div class="flex flex-col gap-0.5">
+      <h2 id="harmony-heading" class="text-headline-sm font-medium tracking-tight text-main">
+        Pulso de constancia
+      </h2>
+      <p class="text-[14px] text-muted">
+        {{ snapshot().caption }}
+      </p>
+    </div>
+
+    <!-- Gauge M3 Expressive Wavy con porcentaje real -->
+    <div class="flex flex-col items-center justify-center py-2">
+      <div class="relative flex items-center justify-center">
+        <m3-circular-progress
+          [value]="snapshot().harmonyScore"
+          [diameter]="144"
+          size="lg"
+          color="tertiary"
+          [wavy]="true"
+          [ariaLabel]="'Índice de constancia ' + snapshot().harmonyScore + ' por ciento'" />
+
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+          <span class="font-serif text-[34px] leading-none text-main tabular-nums">
+            {{ snapshot().harmonyScore }}%
+          </span>
+          <span class="text-[13px] text-muted mt-1">Alineación</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 pilares 100% reales -->
+    <div class="flex flex-col gap-4">
+      @for (pillar of snapshot().pillars; track pillar.id) {
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 text-main min-w-0">
+              <span class="material-symbols-rounded text-[18px] text-tertiary shrink-0" aria-hidden="true">
+                {{ pillar.icon }}
+              </span>
+              <span class="text-[14px] font-medium truncate">{{ pillar.label }}</span>
+            </div>
+            <span class="text-[13px] text-muted tabular-nums shrink-0">
+              {{ pillar.detail }}
+            </span>
+          </div>
+
+          <m3-linear-progress
+            [value]="pillar.value"
+            [color]="pillar.color"
+            size="sm"
+            [wavy]="true"
+            [ariaLabel]="pillar.label + ': ' + pillar.value + '%'" />
+        </div>
+      }
+    </div>
+  </section>
+</m3-card>

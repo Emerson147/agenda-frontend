@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   computed,
@@ -9,19 +10,21 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Observable, finalize, switchMap } from 'rxjs';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import {
   AgendaItem,
-  FaseDia,
+  DiaSemana,
   Recordatorio,
   ReflexionDiaria,
   RutinaDiaria,
-  TipoItemAgenda,
 } from '../../../../core/models/agenda.model';
 import {
   AgendaService,
   formatLocalIsoDate,
   shiftIsoDate,
 } from '../../../../core/services/agenda.service';
+import { LayoutService } from '../../../../core/services/layout.service';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
 import {
@@ -29,31 +32,28 @@ import {
   M3ButtonGroupComponent,
   M3ButtonGroupOption,
   M3DialogComponent,
+  M3FabComponent,
+  M3LinearProgressComponent,
   M3SnackbarComponent,
   M3TextFieldComponent,
 } from '../../../../shared/ui';
+import {
+  AgendaPlanDialogComponent,
+  AgendaPlanPreset,
+  AgendaPlanSubmit,
+} from '../../components/agenda-plan-dialog/agenda-plan-dialog.component';
 import { AgendaRemindersCardComponent } from '../../components/agenda-reminders-card/agenda-reminders-card.component';
 import { AgendaRoutinesCardComponent } from '../../components/agenda-routines-card/agenda-routines-card.component';
 import { AgendaTimelineCardComponent } from '../../components/agenda-timeline-card/agenda-timeline-card.component';
 
 export type AgendaMobileTab = 'FLOW' | 'ROUTINES' | 'REMINDERS';
+type AgendaVtSource = 'fab' | 'desktop-add' | 'close-day' | null;
 
 const DEFAULT_CLOSE_QUESTIONS: readonly string[] = [
   '¿Qué logré avanzar hoy con presencia?',
   '¿Qué distracción o bloqueo conviene despejar mañana?',
   '¿Cuál es la intención más importante para el próximo día?',
 ];
-
-const DEFAULT_PHASE_HOURS: Record<FaseDia, string> = {
-  MANANA: '09:00',
-  TARDE: '14:00',
-  NOCHE: '20:00',
-};
-
-interface PlanSelectableItem {
-  readonly id: string;
-  readonly label: string;
-}
 
 @Component({
   selector: 'app-agenda-page',
@@ -63,8 +63,11 @@ interface PlanSelectableItem {
     M3ButtonComponent,
     M3ButtonGroupComponent,
     M3DialogComponent,
+    M3FabComponent,
+    M3LinearProgressComponent,
     M3SnackbarComponent,
     M3TextFieldComponent,
+    AgendaPlanDialogComponent,
     AgendaTimelineCardComponent,
     AgendaRoutinesCardComponent,
     AgendaRemindersCardComponent,
@@ -77,10 +80,13 @@ interface PlanSelectableItem {
 })
 export class AgendaPage {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
+  private readonly stageOverlay = inject(StageOverlayService);
   readonly agendaService = inject(AgendaService);
   readonly tareaService = inject(TareaEnfoqueService);
   readonly profileService = inject(PracticanteProfileService);
+  readonly layoutService = inject(LayoutService);
 
   private readonly todayIso = formatLocalIsoDate(new Date());
 
@@ -88,30 +94,62 @@ export class AgendaPage {
   readonly snackbarOpen = signal(false);
   readonly snackbarMessage = signal('');
 
-  // Planificar bloque dialog state
+  // Unified create + schedule dialog state
   readonly isPlanDialogOpen = signal(false);
-  readonly planType = signal<TipoItemAgenda>('ENFOQUE');
-  readonly planItemId = signal<string>('');
-  readonly planPhase = signal<FaseDia>('MANANA');
-  readonly planHour = signal<string>('09:00');
+  readonly planPreset = signal<AgendaPlanPreset | null>(null);
   readonly isSavingPlan = signal(false);
 
-  // Cerrar día dialog state
+  // Close-day journal ritual dialog state
   readonly isCloseDayOpen = signal(false);
   readonly reflectionDrafts = signal<Record<string, string>>({});
   readonly isClosingDay = signal(false);
+  readonly isCopyingSchedule = signal(false);
 
-  readonly planTypeOptions: M3ButtonGroupOption[] = [
-    { id: 'ENFOQUE', label: 'Enfoque', icon: 'psychology' },
-    { id: 'RECORDATORIO', label: 'Recordatorio', icon: 'task_alt' },
-    { id: 'RUTINA', label: 'Rutina', icon: 'repeat' },
-  ];
+  // Container Transform ownership (strictly one element holds view-transition-name per snapshot)
+  readonly activeVtSource = signal<AgendaVtSource>(null);
 
-  readonly planPhaseOptions: M3ButtonGroupOption[] = [
-    { id: 'MANANA', label: 'Mañana', icon: 'wb_twilight' },
-    { id: 'TARDE', label: 'Tarde', icon: 'wb_sunny' },
-    { id: 'NOCHE', label: 'Noche', icon: 'bedtime' },
-  ];
+  readonly fabVtName = computed(() =>
+    this.activeVtSource() === 'fab' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
+  );
+  readonly fabInvisible = computed(
+    () => this.activeVtSource() === 'fab' && this.isPlanDialogOpen()
+  );
+  readonly desktopAddVtName = computed(() =>
+    this.activeVtSource() === 'desktop-add' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
+  );
+  readonly desktopAddInvisible = computed(
+    () => this.activeVtSource() === 'desktop-add' && this.isPlanDialogOpen()
+  );
+  readonly planDialogVtName = computed(() =>
+    (this.activeVtSource() === 'fab' || this.activeVtSource() === 'desktop-add') &&
+    this.isPlanDialogOpen()
+      ? 'dialog-transform'
+      : null
+  );
+  readonly planDialogManagedClose = computed(
+    () => this.activeVtSource() === 'fab' || this.activeVtSource() === 'desktop-add'
+  );
+
+  readonly closeDayTriggerVtName = computed(() =>
+    this.activeVtSource() === 'close-day' && !this.isCloseDayOpen() ? 'dialog-transform' : null
+  );
+  readonly closeDayTriggerInvisible = computed(
+    () => this.activeVtSource() === 'close-day' && this.isCloseDayOpen()
+  );
+  readonly closeDayDialogVtName = computed(() =>
+    this.activeVtSource() === 'close-day' && this.isCloseDayOpen() ? 'dialog-transform' : null
+  );
+  readonly closeDayManagedClose = computed(() => this.activeVtSource() === 'close-day');
+
+  readonly isDockMode = computed(
+    () => this.layoutService.effectiveNavigationStyle() === 'Dock'
+  );
+
+  readonly fabPositionClass = computed(() =>
+    this.isDockMode()
+      ? 'lg:hidden fixed z-30 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] end-4 sm:end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
+      : 'lg:hidden fixed z-30 bottom-6 end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
+  );
 
   readonly mobileTabOptions = computed<M3ButtonGroupOption[]>(() => [
     {
@@ -122,9 +160,9 @@ export class AgendaPage {
     },
     {
       id: 'ROUTINES',
-      label: 'Rutinas',
+      label: 'Hábitos',
       icon: 'repeat',
-      badge: this.agendaService.rutinas().length || null,
+      badge: this.agendaService.rutinasForSelectedDate().length || null,
     },
     {
       id: 'REMINDERS',
@@ -135,6 +173,34 @@ export class AgendaPage {
   ]);
 
   readonly isTodaySelected = computed(() => this.agendaService.selectedDate() === this.todayIso);
+
+  readonly greetingHeadline = computed(() => {
+    const hour = new Date().getHours();
+    const base =
+      hour >= 5 && hour < 12
+        ? 'Buenos días'
+        : hour >= 12 && hour < 19
+          ? 'Buenas tardes'
+          : 'Buenas noches';
+    const firstName = this.profileService.firstName();
+    return firstName ? `${base}, ${firstName}` : base;
+  });
+
+  readonly dayProgress = computed(() => {
+    const scheduled = this.agendaService.agenda().items;
+    if (scheduled.length > 0) {
+      const completed = scheduled.filter((item) => Boolean(item.completado)).length;
+      const percent = Math.round((completed / scheduled.length) * 100);
+      return { completed, total: scheduled.length, percent };
+    }
+    const routines = this.agendaService.rutinasForSelectedDate();
+    const total = routines.length;
+    const completed = routines.filter(
+      (r) => (r.seriesCompletadasHoy ?? 0) >= r.seriesTotales
+    ).length;
+    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+    return { completed, total, percent };
+  });
 
   readonly formattedSelectedDate = computed(() => {
     const iso = this.agendaService.selectedDate();
@@ -152,29 +218,10 @@ export class AgendaPage {
     return capitalized;
   });
 
-  readonly availablePlanItems = computed<readonly PlanSelectableItem[]>(() => {
-    const tipo = this.planType();
-    if (tipo === 'ENFOQUE') {
-      return this.tareaService.tareasPendientes().map((t) => ({ id: t.id, label: t.titulo }));
-    }
-    if (tipo === 'RUTINA') {
-      return this.agendaService.rutinas().map((r) => ({ id: r.id, label: r.titulo }));
-    }
-    return this.agendaService.pendingRecordatorios().map((r) => ({ id: r.id, label: r.titulo }));
-  });
-
   readonly closeQuestions = computed<readonly string[]>(() => {
     const loaded = this.agendaService.preguntasCierre();
     return loaded.length > 0 ? loaded : DEFAULT_CLOSE_QUESTIONS;
   });
-
-  readonly canConfirmPlan = computed(
-    () =>
-      !this.agendaService.diaCerrado() &&
-      !this.isSavingPlan() &&
-      this.planItemId().trim().length > 0 &&
-      /^\d{2}:\d{2}$/.test(this.planHour().trim())
-  );
 
   readonly canConfirmCloseDay = computed(() => {
     if (this.isClosingDay() || this.agendaService.diaCerrado()) return false;
@@ -207,60 +254,153 @@ export class AgendaPage {
       .subscribe();
   }
 
-  openPlanDialog(preset?: { tipo: TipoItemAgenda; itemId?: string }): void {
+  openPlanDialog(preset?: AgendaPlanPreset): void {
+    const wantsOnlyCreation = preset?.scheduleInTimeline === false;
+    if (this.agendaService.diaCerrado() && !wantsOnlyCreation) {
+      this.showNotice('Esta jornada ya está cerrada.');
+      return;
+    }
+
+    this.activeVtSource.set(null);
+    this.planPreset.set({ ...(preset ?? {}) });
+    this.isPlanDialogOpen.set(true);
+  }
+
+  openDesktopAddDialog(): void {
+    this.openPlanWithContainerTransform('desktop-add', {
+      tipo: 'ENFOQUE',
+      mode: 'new',
+      scheduleInTimeline: true,
+    });
+  }
+
+  openFabDialog(): void {
+    const tab = this.activeMobileTab();
+    const preset: AgendaPlanPreset =
+      tab === 'ROUTINES'
+        ? { tipo: 'RUTINA', mode: 'new', scheduleInTimeline: false }
+        : tab === 'REMINDERS'
+          ? { tipo: 'RECORDATORIO', mode: 'new', scheduleInTimeline: false }
+          : { tipo: 'ENFOQUE', mode: 'new', scheduleInTimeline: true };
+
+    this.openPlanWithContainerTransform('fab', preset);
+  }
+
+  private openPlanWithContainerTransform(
+    source: 'fab' | 'desktop-add',
+    preset: AgendaPlanPreset
+  ): void {
     if (this.agendaService.diaCerrado()) {
       this.showNotice('Esta jornada ya está cerrada.');
       return;
     }
 
-    const tipo = preset?.tipo ?? 'ENFOQUE';
-    this.planType.set(tipo);
-    this.planPhase.set(tipo === 'RUTINA' ? 'NOCHE' : tipo === 'ENFOQUE' ? 'TARDE' : 'MANANA');
-    this.planHour.set(DEFAULT_PHASE_HOURS[this.planPhase()]);
+    this.planPreset.set(preset);
+    this.activeVtSource.set(source);
+    this.cdr.detectChanges();
 
-    if (preset?.itemId) {
-      this.planItemId.set(preset.itemId);
-    } else {
-      const first = this.availablePlanItems()[0];
-      this.planItemId.set(first?.id ?? '');
+    this.stageOverlay.runViewTransition(
+      () => {
+        this.isPlanDialogOpen.set(true);
+      },
+      undefined,
+      { rootClass: 'vt-dialog-open' }
+    );
+  }
+
+  closePlanDialog(): void {
+    if (!this.isPlanDialogOpen()) return;
+
+    const currentSource = this.activeVtSource();
+    if (currentSource !== 'fab' && currentSource !== 'desktop-add') {
+      this.isPlanDialogOpen.set(false);
+      return;
     }
 
-    this.isPlanDialogOpen.set(true);
+    this.stageOverlay.runViewTransition(
+      () => {
+        this.isPlanDialogOpen.set(false);
+      },
+      () => {
+        if (!this.isPlanDialogOpen() && this.activeVtSource() === currentSource) {
+          this.activeVtSource.set(null);
+        }
+      },
+      { isExiting: true, rootClass: 'vt-dialog-close' }
+    );
   }
 
-  onPlanTypeChange(ids: string[]): void {
-    const tipo = ids[0] as TipoItemAgenda | undefined;
-    if (!tipo) return;
-    this.planType.set(tipo);
-    const first = this.availablePlanItems()[0];
-    this.planItemId.set(first?.id ?? '');
-  }
-
-  onPlanPhaseChange(ids: string[]): void {
-    const fase = ids[0] as FaseDia | undefined;
-    if (!fase) return;
-    this.planPhase.set(fase);
-    this.planHour.set(DEFAULT_PHASE_HOURS[fase]);
-  }
-
-  confirmPlan(): void {
-    if (!this.canConfirmPlan()) return;
+  onPlanSubmitted(payload: AgendaPlanSubmit): void {
+    if (this.isSavingPlan()) return;
     this.isSavingPlan.set(true);
 
-    this.agendaService
-      .planificarItem(this.planType(), this.planItemId(), this.planPhase(), this.planHour().trim())
-      .subscribe({
-        next: () => {
-          this.isSavingPlan.set(false);
-          this.isPlanDialogOpen.set(false);
+    if (payload.mode === 'existing') {
+      this.agendaService
+        .planificarItem(payload.tipo, payload.itemId, payload.faseDia, payload.horaProgramada)
+        .pipe(finalize(() => this.isSavingPlan.set(false)))
+        .subscribe({
+          next: () => {
+            this.closePlanDialog();
+            this.activeMobileTab.set('FLOW');
+            this.showNotice('Bloque añadido a tu agenda.');
+          },
+          error: () => {
+            this.showNotice(this.agendaService.error() || 'No se pudo planificar el bloque.');
+          },
+        });
+      return;
+    }
+
+    const create$: Observable<{ id: string }> =
+      payload.tipo === 'ENFOQUE'
+        ? this.tareaService.crearTarea('me', payload.titulo, payload.pomodorosEstimados)
+        : payload.tipo === 'RUTINA'
+          ? this.agendaService.createRutina(
+              payload.titulo,
+              payload.seriesTotales,
+              payload.diasSemana
+            )
+          : this.agendaService.createRecordatorio(payload.titulo);
+
+    const save$: Observable<unknown> = payload.scheduleInTimeline
+      ? create$.pipe(
+          switchMap((created) =>
+            this.agendaService.planificarItem(
+              payload.tipo,
+              created.id,
+              payload.faseDia,
+              payload.horaProgramada
+            )
+          )
+        )
+      : create$;
+
+    save$.pipe(finalize(() => this.isSavingPlan.set(false))).subscribe({
+      next: () => {
+        this.closePlanDialog();
+        if (payload.scheduleInTimeline) {
           this.activeMobileTab.set('FLOW');
-          this.showNotice('Bloque añadido a tu agenda.');
-        },
-        error: () => {
-          this.isSavingPlan.set(false);
-          this.showNotice(this.agendaService.error() || 'No se pudo planificar el bloque.');
-        },
-      });
+          this.showNotice('Creado y agendado en tu flujo.');
+          return;
+        }
+        if (payload.tipo === 'RUTINA') {
+          this.activeMobileTab.set('ROUTINES');
+          this.showNotice('Hábito diario guardado.');
+        } else if (payload.tipo === 'RECORDATORIO') {
+          this.activeMobileTab.set('REMINDERS');
+          this.showNotice('Recordatorio guardado.');
+        } else {
+          this.showNotice('Enfoque añadido a tu Santuario.');
+        }
+      },
+      error: () => {
+        const msg =
+          this.agendaService.error() ||
+          this.tareaService.error() ||
+          'No se pudo guardar el bloque.';
+        this.showNotice(msg);
+      },
+    });
   }
 
   onUnscheduleItem(item: AgendaItem): void {
@@ -268,6 +408,30 @@ export class AgendaPage {
       next: () => this.showNotice('Bloque quitado de la agenda.'),
       error: () => this.showNotice(this.agendaService.error() || 'No se pudo quitar el bloque.'),
     });
+  }
+
+  onCopyPreviousSchedule(): void {
+    if (this.isCopyingSchedule() || this.agendaService.diaCerrado()) return;
+    this.isCopyingSchedule.set(true);
+    this.agendaService
+      .copyScheduleFromPreviousDay()
+      .pipe(finalize(() => this.isCopyingSchedule.set(false)))
+      .subscribe({
+        next: (copiedCount) => {
+          if (copiedCount > 0) {
+            this.showNotice(
+              copiedCount === 1
+                ? 'Se copió 1 bloque de tu horario anterior.'
+                : `Se copiaron ${copiedCount} bloques de tu horario anterior.`
+            );
+          } else {
+            this.showNotice('No hay un horario previo en los últimos 7 días para copiar.');
+          }
+        },
+        error: () => {
+          this.showNotice(this.agendaService.error() || 'No se pudo copiar el horario anterior.');
+        },
+      });
   }
 
   onFocusScheduledItem(item: AgendaItem): void {
@@ -286,29 +450,37 @@ export class AgendaPage {
     void this.router.navigate(['/sanctuary']);
   }
 
-  onCreateReminder(titulo: string): void {
-    this.agendaService.createRecordatorio(titulo).subscribe({
-      next: () => this.showNotice('Recordatorio guardado.'),
-      error: () => this.showNotice(this.agendaService.error() || 'No se pudo guardar el recordatorio.'),
-    });
-  }
-
   onCompleteReminder(id: string): void {
     this.agendaService.completeRecordatorio(id).subscribe({
       next: () => this.showNotice('Recordatorio completado.'),
-      error: () => this.showNotice(this.agendaService.error() || 'No se pudo completar el recordatorio.'),
+      error: () =>
+        this.showNotice(this.agendaService.error() || 'No se pudo completar el recordatorio.'),
     });
   }
 
   onQuickPlanReminder(reminder: Recordatorio): void {
-    this.openPlanDialog({ tipo: 'RECORDATORIO', itemId: reminder.id });
+    this.openPlanDialog({
+      tipo: 'RECORDATORIO',
+      mode: 'existing',
+      itemId: reminder.id,
+      faseDia: 'MANANA',
+      scheduleInTimeline: true,
+    });
   }
 
-  onCreateRoutine(payload: { titulo: string; seriesTotales: number }): void {
-    this.agendaService.createRutina(payload.titulo, payload.seriesTotales).subscribe({
-      next: () => this.showNotice('Rutina diaria creada.'),
-      error: () => this.showNotice(this.agendaService.error() || 'No se pudo crear la rutina.'),
-    });
+  onEditRoutine(payload: {
+    id: string;
+    titulo: string;
+    seriesTotales: number;
+    diasSemana: DiaSemana[];
+  }): void {
+    this.agendaService
+      .updateRutina(payload.id, payload.titulo, payload.seriesTotales, payload.diasSemana)
+      .subscribe({
+        next: () => this.showNotice('Hábito actualizado.'),
+        error: () =>
+          this.showNotice(this.agendaService.error() || 'No se pudo actualizar el hábito.'),
+      });
   }
 
   onMarkRoutineSeries(id: string): void {
@@ -326,7 +498,13 @@ export class AgendaPage {
   }
 
   onQuickPlanRoutine(rutina: RutinaDiaria): void {
-    this.openPlanDialog({ tipo: 'RUTINA', itemId: rutina.id });
+    this.openPlanDialog({
+      tipo: 'RUTINA',
+      mode: 'existing',
+      itemId: rutina.id,
+      faseDia: 'MANANA',
+      scheduleInTimeline: true,
+    });
   }
 
   openCloseDayDialog(): void {
@@ -336,7 +514,38 @@ export class AgendaPage {
       .loadPreguntasCierre()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
-    this.isCloseDayOpen.set(true);
+
+    this.activeVtSource.set('close-day');
+    this.cdr.detectChanges();
+
+    this.stageOverlay.runViewTransition(
+      () => {
+        this.isCloseDayOpen.set(true);
+      },
+      undefined,
+      { rootClass: 'vt-dialog-open' }
+    );
+  }
+
+  closeCloseDayDialog(): void {
+    if (!this.isCloseDayOpen()) return;
+
+    if (this.activeVtSource() !== 'close-day') {
+      this.isCloseDayOpen.set(false);
+      return;
+    }
+
+    this.stageOverlay.runViewTransition(
+      () => {
+        this.isCloseDayOpen.set(false);
+      },
+      () => {
+        if (!this.isCloseDayOpen() && this.activeVtSource() === 'close-day') {
+          this.activeVtSource.set(null);
+        }
+      },
+      { isExiting: true, rootClass: 'vt-dialog-close' }
+    );
   }
 
   getReflectionDraft(pregunta: string): string {
@@ -361,7 +570,7 @@ export class AgendaPage {
     this.agendaService.cerrarDia(reflexiones).subscribe({
       next: () => {
         this.isClosingDay.set(false);
-        this.isCloseDayOpen.set(false);
+        this.closeCloseDayDialog();
         this.showNotice('Jornada cerrada con serenidad.');
       },
       error: () => {

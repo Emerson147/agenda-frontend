@@ -8,127 +8,296 @@
     <div class="flex items-center justify-between gap-3">
       <div class="flex flex-col gap-0.5">
         <h2 id="agenda-routines-heading" class="text-headline-sm font-medium tracking-tight text-main">
-          Rutinas diarias
+          Micro-hábitos y rutinas
         </h2>
         <p class="text-[13px] text-muted tabular-nums">
-          {{ completedCount() }}/{{ rutinas().length }} completadas en esta fecha
+          @if (rutinas().length > 0) {
+            Para esta fecha · {{ completedCount() }}/{{ rutinas().length }}
+          } @else if (otherDayRutinas().length > 0) {
+            Día libre de rutinas
+          } @else {
+            Sin hábitos configurados
+          }
         </p>
       </div>
+
+      <m3-button
+        variant="tonal"
+        size="xs"
+        [morph]="true"
+        icon="add"
+        (action)="addRequested.emit()">
+        Nuevo
+      </m3-button>
     </div>
 
     @if (rutinas().length > 0) {
       <ul
-        class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+        class="flex flex-col gap-2 max-h-72 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
         role="list">
         @for (rutina of rutinas(); track rutina.id) {
-          <li class="ps-3.5 pe-2 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
-            <div class="flex flex-col gap-1 min-w-0 flex-1">
-              <span
-                class="text-[14px] font-medium text-main truncate"
-                [class.opacity-60]="isCompleted(rutina)">
-                {{ rutina.titulo }}
-              </span>
-              <div class="flex items-center gap-1.5 text-[13px] text-muted tabular-nums">
-                @for (done of getProgressDots(rutina); track $index) {
-                  <span
-                    class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
-                    [class.bg-tertiary]="done"
-                    [class.bg-surface-highest]="!done">
+          @if (editingId() === rutina.id) {
+            <li class="p-3 rounded-m3-lg bg-surface-box flex flex-col gap-3">
+              <m3-text-field
+                [ngModel]="editTitle()"
+                (ngModelChange)="editTitle.set($event)"
+                (keyup.enter)="saveEdit(rutina.id)"
+                [name]="'editRoutine-' + rutina.id"
+                label="Ajustar hábito o rutina"
+                variant="filled"
+                class="w-full block" />
+
+              <app-agenda-weekday-picker
+                label="Días activos"
+                [(value)]="editDiasSemana" />
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  class="inline-flex items-center h-9 px-1 rounded-full bg-surface-low gap-0.5"
+                  role="group"
+                  aria-label="Meta diaria">
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="xs"
+                    icon="remove"
+                    [disabled]="editSeries() <= 1"
+                    ariaLabel="Reducir meta diaria"
+                    (action)="stepEditSeries(-1)" />
+                  <span class="text-[13px] font-medium text-main tabular-nums px-2">
+                    {{ editSeries() === 1 ? '1 vez al día' : editSeries() + ' series' }}
                   </span>
-                }
-                <span class="ms-1">
-                  {{ rutina.seriesCompletadasHoy ?? 0 }}/{{ rutina.seriesTotales }}
-                </span>
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="xs"
+                    icon="add"
+                    [disabled]="editSeries() >= 12"
+                    ariaLabel="Aumentar meta diaria"
+                    (action)="stepEditSeries(1)" />
+                </div>
+
+                <div class="flex items-center gap-1">
+                  <m3-button variant="text" size="xs" (action)="cancelEdit()">
+                    Cancelar
+                  </m3-button>
+                  <m3-button
+                    variant="tonal"
+                    size="xs"
+                    [morph]="true"
+                    icon="check"
+                    [disabled]="!canSaveEdit()"
+                    (action)="saveEdit(rutina.id)">
+                    Guardar
+                  </m3-button>
+                </div>
               </div>
-            </div>
+            </li>
+          } @else {
+            <li
+              class="ps-3.5 pe-2 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0 transition-[background-color,opacity] duration-m3-short4">
+              <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <span
+                  class="text-[14px] font-medium text-main truncate"
+                  [class.line-through]="isCompleted(rutina)"
+                  [class.opacity-60]="isCompleted(rutina)">
+                  {{ rutina.titulo }}
+                </span>
 
-            <div class="flex items-center gap-1 shrink-0">
-              <m3-button
-                [variant]="isCompleted(rutina) ? 'text' : 'tonal'"
-                size="xs"
-                [morph]="true"
-                [icon]="isCompleted(rutina) ? 'check' : 'add'"
-                [disabled]="isCompleted(rutina)"
-                (action)="markSeries.emit(rutina.id)">
-                {{ isCompleted(rutina) ? 'Hecha' : '+1' }}
-              </m3-button>
+                @if (rutina.seriesTotales === 1) {
+                  <span class="text-[13px] text-muted">
+                    {{ isCompleted(rutina) ? 'Cumplido hoy' : 'Micro-hábito' }}
+                    @if (getDaysSummary(rutina); as daysLabel) {
+                      · {{ daysLabel }}
+                    }
+                  </span>
+                } @else {
+                  <div class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted tabular-nums">
+                    @for (done of getProgressDots(rutina); track $index) {
+                      <span
+                        class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
+                        [class.bg-tertiary]="done"
+                        [class.bg-surface-highest]="!done">
+                      </span>
+                    }
+                    <span class="ms-1">
+                      {{ rutina.seriesCompletadasHoy ?? 0 }}/{{ rutina.seriesTotales }}
+                      @if (getDaysSummary(rutina); as daysLabel) {
+                        · {{ daysLabel }}
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
 
-              @if (!diaCerrado()) {
+              <div class="flex items-center gap-0.5 shrink-0">
+                <m3-button
+                  [variant]="isCompleted(rutina) ? 'text' : 'tonal'"
+                  size="xs"
+                  [morph]="true"
+                  [icon]="isCompleted(rutina) || rutina.seriesTotales === 1 ? 'check' : 'add'"
+                  [disabled]="isCompleted(rutina)"
+                  (action)="markSeries.emit(rutina.id)">
+                  {{ isCompleted(rutina) ? 'Hecho' : rutina.seriesTotales === 1 ? 'Hecho' : '+1' }}
+                </m3-button>
+
                 <m3-button
                   [iconOnly]="true"
                   variant="text"
                   size="sm"
-                  icon="schedule"
-                  [ariaLabel]="'Planificar rutina: ' + rutina.titulo"
-                  (action)="quickPlan.emit(rutina)" />
-              }
+                  icon="edit"
+                  [ariaLabel]="'Editar hábito: ' + rutina.titulo"
+                  (action)="startEdit(rutina)" />
 
-              <m3-button
-                [iconOnly]="true"
-                variant="text"
-                size="sm"
-                icon="delete_outline"
-                customClass="hover:text-error"
-                [ariaLabel]="'Eliminar rutina: ' + rutina.titulo"
-                (action)="deleteRoutine.emit(rutina.id)" />
-            </div>
-          </li>
+                @if (!diaCerrado()) {
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="sm"
+                    icon="schedule"
+                    [ariaLabel]="'Planificar en horario: ' + rutina.titulo"
+                    (action)="quickPlan.emit(rutina)" />
+                }
+
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="delete_outline"
+                  customClass="hover:text-error"
+                  [ariaLabel]="'Eliminar hábito: ' + rutina.titulo"
+                  (action)="deleteRoutine.emit(rutina.id)" />
+              </div>
+            </li>
+          }
         }
       </ul>
-    } @else {
-      <p class="py-4 text-center text-[14px] text-muted">
-        Crea hábitos con series diarias (ej. lectura, hidratación, ejercicio).
+    } @else if (otherDayRutinas().length > 0) {
+      <p class="py-3 px-1 text-[14px] text-muted leading-snug">
+        Día libre de hábitos programados. Descansa con calma o ajusta los días abajo si cambió tu semana.
       </p>
-    }
-
-    <m3-divider />
-
-    <form class="flex flex-col gap-3" (submit)="onSubmit($event)">
-      <m3-text-field
-        [ngModel]="draftTitle()"
-        (ngModelChange)="draftTitle.set($event)"
-        name="newRoutineTitle"
-        label="Nueva rutina diaria"
-        placeholder="Ej. Flexiones, lectura técnica..."
-        variant="filled"
-        class="w-full block" />
-
-      <div class="flex items-center justify-between gap-2">
-        <div
-          class="inline-flex items-center h-10 px-1 rounded-full bg-surface-box gap-0.5"
-          role="group"
-          aria-label="Series diarias">
-          <m3-button
-            [iconOnly]="true"
-            variant="text"
-            size="xs"
-            icon="remove"
-            [disabled]="draftSeries() <= 1"
-            ariaLabel="Reducir series"
-            (action)="stepSeries(-1)" />
-          <span class="text-[13px] font-medium text-main tabular-nums px-2">
-            {{ draftSeries() }} {{ draftSeries() === 1 ? 'serie' : 'series' }}
-          </span>
-          <m3-button
-            [iconOnly]="true"
-            variant="text"
-            size="xs"
-            icon="add"
-            [disabled]="draftSeries() >= 10"
-            ariaLabel="Aumentar series"
-            (action)="stepSeries(1)" />
-        </div>
-
+    } @else {
+      <div class="py-4 px-2 flex flex-col items-start gap-3">
+        <p class="text-[14px] text-muted leading-snug">
+          Crea micro-hábitos o rutinas por series y elige qué días de la semana corresponden.
+        </p>
         <m3-button
-          type="submit"
-          variant="filled"
+          variant="tonal"
           size="sm"
           [morph]="true"
           icon="add"
-          [disabled]="!canCreate()">
-          Añadir
+          (action)="addRequested.emit()">
+          Crear primer hábito
         </m3-button>
       </div>
-    </form>
+    }
+
+    <!-- Hábitos configurados para otros días de la semana (colapsable, siempre editable) -->
+    @if (otherDayRutinas().length > 0) {
+      <div class="flex flex-col gap-2">
+        <button
+          type="button"
+          (click)="toggleOtherDays()"
+          [attr.aria-expanded]="showOtherDays()"
+          class="state-layer focus-ring-m3 self-start px-2.5 py-1.5 rounded-full text-[13px] font-medium text-muted hover:text-main inline-flex items-center gap-1 cursor-pointer">
+          <span>Otros días ({{ otherDayRutinas().length }})</span>
+          <span class="material-symbols-rounded text-[16px]" aria-hidden="true">
+            {{ showOtherDays() ? 'expand_less' : 'expand_more' }}
+          </span>
+        </button>
+
+        @if (showOtherDays()) {
+          <ul
+            class="flex flex-col gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar"
+            role="list">
+            @for (rutina of otherDayRutinas(); track rutina.id) {
+              @if (editingId() === rutina.id) {
+                <li class="p-3 rounded-m3-lg bg-surface-box flex flex-col gap-3">
+                  <m3-text-field
+                    [ngModel]="editTitle()"
+                    (ngModelChange)="editTitle.set($event)"
+                    (keyup.enter)="saveEdit(rutina.id)"
+                    [name]="'editOtherRoutine-' + rutina.id"
+                    label="Ajustar hábito o rutina"
+                    variant="filled"
+                    class="w-full block" />
+
+                  <app-agenda-weekday-picker
+                    label="Días activos"
+                    [(value)]="editDiasSemana" />
+
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      class="inline-flex items-center h-9 px-1 rounded-full bg-surface-low gap-0.5"
+                      role="group"
+                      aria-label="Meta diaria">
+                      <m3-button
+                        [iconOnly]="true"
+                        variant="text"
+                        size="xs"
+                        icon="remove"
+                        [disabled]="editSeries() <= 1"
+                        ariaLabel="Reducir meta diaria"
+                        (action)="stepEditSeries(-1)" />
+                      <span class="text-[13px] font-medium text-main tabular-nums px-2">
+                        {{ editSeries() === 1 ? '1 vez al día' : editSeries() + ' series' }}
+                      </span>
+                      <m3-button
+                        [iconOnly]="true"
+                        variant="text"
+                        size="xs"
+                        icon="add"
+                        [disabled]="editSeries() >= 12"
+                        ariaLabel="Aumentar meta diaria"
+                        (action)="stepEditSeries(1)" />
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                      <m3-button variant="text" size="xs" (action)="cancelEdit()">
+                        Cancelar
+                      </m3-button>
+                      <m3-button
+                        variant="tonal"
+                        size="xs"
+                        [morph]="true"
+                        icon="check"
+                        [disabled]="!canSaveEdit()"
+                        (action)="saveEdit(rutina.id)">
+                        Guardar
+                      </m3-button>
+                    </div>
+                  </div>
+                </li>
+              } @else {
+                <li class="ps-3.5 pe-2 py-2 rounded-m3-lg bg-surface-box/65 flex items-center justify-between gap-2 min-w-0">
+                  <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                    <span class="text-[14px] text-muted truncate">{{ rutina.titulo }}</span>
+                    <span class="text-[12px] text-muted/80">{{ getDaysBadge(rutina) }}</span>
+                  </div>
+
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <m3-button
+                      [iconOnly]="true"
+                      variant="text"
+                      size="sm"
+                      icon="edit"
+                      [ariaLabel]="'Editar hábito: ' + rutina.titulo"
+                      (action)="startEdit(rutina)" />
+                    <m3-button
+                      [iconOnly]="true"
+                      variant="text"
+                      size="sm"
+                      icon="delete_outline"
+                      customClass="hover:text-error"
+                      [ariaLabel]="'Eliminar hábito: ' + rutina.titulo"
+                      (action)="deleteRoutine.emit(rutina.id)" />
+                  </div>
+                </li>
+              }
+            }
+          </ul>
+        }
+      </div>
+    }
   </section>
 </m3-card>

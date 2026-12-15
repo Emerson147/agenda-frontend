@@ -14,3 +14,4 @@ export * from './snackbar/snackbar.component';
 export * from './switch/switch.component';
 export * from './tabs/tabs.component';
 export * from './text-field/text-field.component';
+export * from './time-picker/time-picker.component';

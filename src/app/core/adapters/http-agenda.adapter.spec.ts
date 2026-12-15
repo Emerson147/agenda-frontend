@@ -120,9 +120,22 @@ describe('HttpAgendaAdapter', () => {
     expect(closeReq.request.method).toBe('POST');
     closeReq.flush(null);
 
-    adapter.getHistorial('2026-12-01', '2026-12-12').subscribe();
+    let historialCount = 0;
+    let historialClosed = false;
+    adapter.getHistorial('2026-12-01', '2026-12-12').subscribe((entries) => {
+      historialCount = entries.length;
+      historialClosed = Boolean(entries[0]?.diaCerrado);
+    });
     const histReq = httpMock.expectOne(`${planUrl}/historial?desde=2026-12-01&hasta=2026-12-12`);
     expect(histReq.request.method).toBe('GET');
-    histReq.flush([]);
+    histReq.flush([
+      {
+        fecha: '2026-12-12',
+        diaCerrado: true,
+        reflexiones: [{ pregunta: '¿Qué logré hoy?', respuesta: 'Terminé Agenda' }],
+      },
+    ]);
+    expect(historialCount).toBe(1);
+    expect(historialClosed).toBeTrue();
   });
 });

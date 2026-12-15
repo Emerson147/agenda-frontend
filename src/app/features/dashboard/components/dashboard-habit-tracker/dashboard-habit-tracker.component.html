@@ -1,0 +1,154 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col gap-5">
+  <section aria-labelledby="tracker-heading" class="flex-1 flex flex-col gap-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="tracker-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Tracker de constancia
+        </h2>
+        <p class="text-[14px] text-muted">
+          Tu historial real de días cerrados y cumplimiento de hábitos.
+        </p>
+      </div>
+    </div>
+
+    <!-- 3 métricas reales sin cajas anidadas -->
+    <div class="grid grid-cols-3 gap-4 py-1">
+      <div class="flex flex-col gap-0.5">
+        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
+          {{ streakDays() }}
+        </span>
+        <span class="text-[13px] text-muted">
+          {{ streakDays() === 1 ? 'Día de racha' : 'Días de racha' }}
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-0.5">
+        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
+          {{ closedDaysCount() }}<span class="text-[16px] text-muted font-sans">/{{ rangeDays() }}</span>
+        </span>
+        <span class="text-[13px] text-muted">Días cerrados</span>
+      </div>
+
+      <div class="flex flex-col gap-0.5">
+        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
+          {{ habitsCompletedToday() }}<span class="text-[16px] text-muted font-sans">/{{ habitsTotalToday() }}</span>
+        </span>
+        <span class="text-[13px] text-muted">Hábitos hoy</span>
+      </div>
+    </div>
+
+    <!-- Grilla visual de constancia (7 / 14 / 30 días) -->
+    <div class="flex flex-col gap-3">
+      <div
+        class="grid gap-2"
+        [class.grid-cols-7]="true"
+        role="listbox"
+        aria-label="Calendario de constancia">
+        @for (cell of days(); track cell.fecha) {
+          <button
+            type="button"
+            role="option"
+            [attr.aria-selected]="selectedCell()?.fecha === cell.fecha"
+            [attr.aria-label]="cell.fullLabel + ': ' + getDayStatusLabel(cell)"
+            (click)="selectDay(cell.fecha)"
+            class="state-layer focus-ring-m3 flex flex-col items-center justify-center py-2 px-1 rounded-m3-lg transition-[background-color,color,box-shadow] m3-transition-fast cursor-pointer tabular-nums"
+            [class.bg-tertiary]="cell.status === 'closed'"
+            [class.text-on-tertiary]="cell.status === 'closed'"
+            [class.bg-tertiary-box]="cell.status === 'active'"
+            [class.text-on-tertiary-box]="cell.status === 'active'"
+            [class.bg-surface-box]="cell.status === 'empty'"
+            [class.text-muted]="cell.status === 'empty'"
+            [class.ring-2]="cell.isToday || selectedCell()?.fecha === cell.fecha"
+            [class.ring-primary]="selectedCell()?.fecha === cell.fecha"
+            [class.ring-outline]="cell.isToday && selectedCell()?.fecha !== cell.fecha">
+            <span class="text-[12px] opacity-80 leading-none">{{ cell.weekdayShort }}</span>
+            <span class="text-[14px] font-medium mt-1 leading-none">{{ cell.dayNumber }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Detalle limpio del día seleccionado + leyenda -->
+      @if (selectedCell(); as cell) {
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-m3-lg bg-surface-box">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span class="text-[14px] font-medium text-main truncate">
+              {{ cell.fullLabel }}
+            </span>
+            <span class="text-[13px] text-muted">
+              {{ getDayStatusLabel(cell) }}
+            </span>
+          </div>
+
+          <m3-button
+            variant="text"
+            size="xs"
+            icon="arrow_forward"
+            [iconTrailing]="true"
+            (action)="openAgendaDate.emit(cell.fecha)">
+            Ver día
+          </m3-button>
+        </div>
+      }
+    </div>
+
+    <m3-divider />
+
+    <!-- Micro-hábitos de hoy accionables desde el Tablero -->
+    <div class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[15px] font-medium text-main">Micro-hábitos de hoy</h3>
+        <span class="text-[13px] text-muted tabular-nums">
+          {{ habitsCompletedToday() }}/{{ habitsTotalToday() }}
+        </span>
+      </div>
+
+      @if (routines().length > 0) {
+        <ul class="flex flex-col gap-2 max-h-52 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+          @for (rutina of routines(); track rutina.id) {
+            <li class="ps-3.5 pe-2 py-2 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+              <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                <span
+                  class="text-[14px] font-medium text-main truncate"
+                  [class.line-through]="isRoutineDone(rutina)"
+                  [class.opacity-60]="isRoutineDone(rutina)">
+                  {{ rutina.titulo }}
+                </span>
+                @if (rutina.seriesTotales > 1) {
+                  <div class="flex items-center gap-1 text-[13px] text-muted tabular-nums">
+                    @for (done of getRoutineDots(rutina); track $index) {
+                      <span
+                        class="w-2 h-2 rounded-full"
+                        [class.bg-tertiary]="done"
+                        [class.bg-surface-highest]="!done">
+                      </span>
+                    }
+                    <span class="ms-1">{{ rutina.seriesCompletadasHoy ?? 0 }}/{{ rutina.seriesTotales }}</span>
+                  </div>
+                }
+              </div>
+
+              <m3-button
+                [variant]="isRoutineDone(rutina) ? 'text' : 'tonal'"
+                size="xs"
+                [morph]="true"
+                [icon]="isRoutineDone(rutina) || rutina.seriesTotales === 1 ? 'check' : 'add'"
+                [disabled]="isRoutineDone(rutina)"
+                (action)="markHabitSeries.emit(rutina.id)">
+                {{ isRoutineDone(rutina) ? 'Hecho' : rutina.seriesTotales === 1 ? 'Hecho' : '+1' }}
+              </m3-button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-[14px] text-muted py-2">
+          Aún no definiste micro-hábitos. Créalos en tu Agenda para seguir tu constancia aquí.
+        </p>
+      }
+    </div>
+  </section>
+</m3-card>

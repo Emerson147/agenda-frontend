@@ -23,12 +23,14 @@ import { HttpAuthAdapter } from './core/adapters/http-auth.adapter';
 import { HttpFocusAdapter } from './core/adapters/http-focus.adapter';
 import { HttpIdeaAdapter } from './core/adapters/http-idea.adapter';
 import { HttpPracticanteAdapter } from './core/adapters/http-practicante.adapter';
+import { HttpPushAdapter } from './core/adapters/http-push.adapter';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AgendaGatewayPort } from './core/ports/agenda.gateway';
 import { AuthGatewayPort } from './core/ports/auth.gateway';
 import { FocusGatewayPort } from './core/ports/focus.gateway';
 import { IdeaGatewayPort } from './core/ports/idea.gateway';
 import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
+import { PushGatewayPort } from './core/ports/push.gateway';
 import { routes } from './app.routes';
 
 const SHELL_STEPS: readonly string[] = ['', 'agenda', 'sanctuary'];
@@ -111,6 +113,7 @@ export const appConfig: ApplicationConfig = {
     { provide: FocusGatewayPort, useClass: HttpFocusAdapter },
     { provide: IdeaGatewayPort, useClass: HttpIdeaAdapter },
     { provide: AgendaGatewayPort, useClass: HttpAgendaAdapter },
+    { provide: PushGatewayPort, useClass: HttpPushAdapter },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000'

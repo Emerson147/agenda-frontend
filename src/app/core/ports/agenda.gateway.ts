@@ -2,6 +2,7 @@ import { Observable } from 'rxjs';
 import {
   AgendaDia,
   CerrarDiaRequest,
+  DiaSemana,
   HistorialDia,
   PlanificarItemRequest,
   Recordatorio,
@@ -21,9 +22,18 @@ export abstract class AgendaGatewayPort {
   abstract completeRecordatorio(id: string): Observable<Recordatorio | void>;
 
   // Rutinas Diarias (Section 5)
-  abstract listRutinas(): Observable<RutinaDiaria[]>;
-  abstract createRutina(titulo: string, seriesTotales: number): Observable<RutinaDiaria>;
-  abstract updateRutina(id: string, titulo: string, seriesTotales: number): Observable<RutinaDiaria>;
+  abstract listRutinas(fecha?: string): Observable<RutinaDiaria[]>;
+  abstract createRutina(
+    titulo: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria>;
+  abstract updateRutina(
+    id: string,
+    titulo: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria>;
   abstract markRutinaSeries(id: string, fecha: string): Observable<RutinaDiaria | void>;
   abstract deleteRutina(id: string): Observable<void>;
 

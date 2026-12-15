@@ -1,0 +1,73 @@
+<m3-card
+  variant="filled"
+  surface="box"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col gap-5">
+  <section aria-labelledby="journal-heading" class="flex-1 flex flex-col gap-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="journal-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Diario nocturno
+        </h2>
+        <p class="text-[14px] text-muted">
+          Tus reflexiones guardadas en los últimos {{ rangeDays() }} días.
+        </p>
+      </div>
+
+      <span class="text-[13px] font-medium text-muted tabular-nums">
+        {{ entries().length }} {{ entries().length === 1 ? 'cierre' : 'cierres' }}
+      </span>
+    </div>
+
+    @if (entries().length > 0) {
+      <div class="flex flex-col gap-5 max-h-96 overflow-y-auto overflow-x-hidden pe-2 m3-scrollbar">
+        @for (entry of entries(); track entry.fecha; let last = $last) {
+          <article class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="text-[15px] font-medium text-main">
+                {{ entry.formattedDate }}
+              </h3>
+              @if (entry.itemsTotales > 0) {
+                <span class="text-[13px] text-muted tabular-nums">
+                  {{ entry.itemsCompletados }}/{{ entry.itemsTotales }} bloques
+                </span>
+              }
+            </div>
+
+            <div class="flex flex-col gap-3 ps-4 border-s-2 border-tertiary/55">
+              @for (ref of entry.reflexiones; track ref.pregunta) {
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] text-muted">{{ ref.pregunta }}</span>
+                  <p class="font-serif text-[17px] text-main leading-relaxed">{{ ref.respuesta }}</p>
+                </div>
+              }
+            </div>
+          </article>
+
+          @if (!last) {
+            <m3-divider />
+          }
+        }
+      </div>
+    } @else {
+      <div class="flex-1 flex flex-col items-start justify-center gap-3 py-6">
+        <p class="font-serif text-[19px] text-main">
+          Aún no hay reflexiones selladas en este periodo.
+        </p>
+        <p class="text-[14px] text-muted max-w-[46ch] leading-snug">
+          Al terminar tu jornada, responde las 3 preguntas de cierre en tu Agenda para ver tu evolución nocturna aquí.
+        </p>
+        <a
+          m3-button
+          routerLink="/agenda"
+          variant="tonal"
+          size="sm"
+          [morph]="true"
+          icon="nights_stay">
+          Ir a cerrar el día
+        </a>
+      </div>
+    }
+  </section>
+</m3-card>

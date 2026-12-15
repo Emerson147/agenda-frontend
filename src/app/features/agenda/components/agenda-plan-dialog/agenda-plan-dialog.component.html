@@ -1,0 +1,211 @@
+<m3-dialog
+  [(open)]="open"
+  variant="expressive"
+  tone="tertiary"
+  size="md"
+  headline="Agregar al día"
+  icon="event_available"
+  [showCloseButton]="true"
+  [viewTransitionName]="viewTransitionName()"
+  [managedClose]="managedClose()"
+  (closeRequested)="closeRequested.emit($event)">
+  <div class="flex flex-col gap-5 py-1">
+    <!-- 1. Tipo de bloque (M3 Connected Button Group) -->
+    <div class="flex flex-col gap-2">
+      <span class="text-[13px] font-medium text-muted">¿Qué vas a agregar?</span>
+      <m3-button-group
+        variant="connected"
+        size="sm"
+        ariaLabel="Tipo de bloque"
+        [options]="tipoOptions"
+        [value]="[tipo()]"
+        (selectionChange)="onTipoChange($event)" />
+    </div>
+
+    <!-- 2. Modo Crear nuevo vs Elegir existente -->
+    @if (!diaCerrado() && existingItems().length > 0) {
+      <div class="flex items-center justify-between gap-2">
+        <m3-button-group
+          variant="standard"
+          size="xs"
+          ariaLabel="Origen del bloque"
+          [options]="sourceModeOptions"
+          [value]="[sourceMode()]"
+          (selectionChange)="onSourceModeChange($event)" />
+      </div>
+    }
+
+    <!-- 3A. Crear nuevo directo al vuelo (cero doble trabajo) -->
+    @if (sourceMode() === 'new') {
+      <div class="flex flex-col gap-3">
+        <m3-text-field
+          [ngModel]="draftTitle()"
+          (ngModelChange)="draftTitle.set($event)"
+          (keyup.enter)="onConfirm()"
+          name="unifiedPlanTitle"
+          [label]="titleLabel()"
+          [placeholder]="titlePlaceholder()"
+          variant="filled"
+          class="w-full block" />
+
+        @if (tipo() === 'ENFOQUE') {
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-[13px] text-muted">Ciclos estimados</span>
+            <div
+              class="inline-flex items-center h-10 px-1 rounded-full bg-surface-box gap-0.5"
+              role="group"
+              aria-label="Ciclos Pomodoro estimados">
+              <m3-button
+                [iconOnly]="true"
+                variant="text"
+                size="xs"
+                icon="remove"
+                [disabled]="pomodorosEstimados() <= 1"
+                ariaLabel="Reducir ciclos"
+                (action)="stepPomodoros(-1)" />
+              <span class="text-[13px] font-medium text-main tabular-nums px-2">
+                {{ pomodorosEstimados() }} {{ pomodorosEstimados() === 1 ? 'ciclo' : 'ciclos' }} · {{ pomodorosEstimados() * focusMinutes() }}m
+              </span>
+              <m3-button
+                [iconOnly]="true"
+                variant="text"
+                size="xs"
+                icon="add"
+                [disabled]="pomodorosEstimados() >= 8"
+                ariaLabel="Aumentar ciclos"
+                (action)="stepPomodoros(1)" />
+            </div>
+          </div>
+        } @else if (tipo() === 'RUTINA') {
+          <div class="flex flex-col gap-3.5">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[13px] text-muted">Meta diaria</span>
+              <div
+                class="inline-flex items-center h-10 px-1 rounded-full bg-surface-box gap-0.5"
+                role="group"
+                aria-label="Meta diaria del hábito">
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="xs"
+                  icon="remove"
+                  [disabled]="seriesTotales() <= 1"
+                  ariaLabel="Reducir meta diaria"
+                  (action)="stepSeries(-1)" />
+                <span class="text-[13px] font-medium text-main tabular-nums px-2">
+                  {{ seriesTotales() === 1 ? '1 vez al día' : seriesTotales() + ' series' }}
+                </span>
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="xs"
+                  icon="add"
+                  [disabled]="seriesTotales() >= 12"
+                  ariaLabel="Aumentar meta diaria"
+                  (action)="stepSeries(1)" />
+              </div>
+            </div>
+
+            <app-agenda-weekday-picker
+              label="Días en que toca"
+              [(value)]="diasSemana" />
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- 3B. Selector táctil M3 Expressive (reemplaza <select> nativo) -->
+      @if (existingItems().length > 0) {
+        <ul
+          class="flex flex-col gap-1.5 max-h-44 overflow-y-auto overflow-x-hidden p-0.5 pe-1 m3-scrollbar"
+          role="listbox"
+          aria-label="Elementos existentes">
+          @for (item of existingItems(); track item.id) {
+            <li>
+              <button
+                type="button"
+                role="option"
+                [attr.aria-selected]="selectedItemId() === item.id"
+                (click)="selectedItemId.set(item.id)"
+                class="state-layer focus-ring-m3 w-full min-h-12 px-4 py-2.5 text-start flex items-center justify-between gap-3 transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer"
+                [class.rounded-full]="selectedItemId() === item.id"
+                [class.bg-sec-box]="selectedItemId() === item.id"
+                [class.text-on-sec-box]="selectedItemId() === item.id"
+                [class.rounded-m3-lg]="selectedItemId() !== item.id"
+                [class.bg-surface-box]="selectedItemId() !== item.id"
+                [class.text-main]="selectedItemId() !== item.id"
+                [class.hover:bg-surface-high]="selectedItemId() !== item.id">
+                <div class="flex flex-col min-w-0">
+                  <span class="text-[14px] font-medium truncate">{{ item.label }}</span>
+                  <span class="text-[12px] opacity-75 tabular-nums">{{ item.meta }}</span>
+                </div>
+                @if (selectedItemId() === item.id) {
+                  <span class="material-symbols-rounded text-[20px] shrink-0" aria-hidden="true">check_circle</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-[14px] text-muted px-3.5 py-3 rounded-m3-lg bg-surface-low">
+          Aún no hay elementos guardados de este tipo. Cambia a «Crear nuevo» para añadirlo al vuelo.
+        </p>
+      }
+    }
+
+    <!-- 4. Programación horaria sincronizada automáticamente con la fase -->
+    @if (!diaCerrado()) {
+      <m3-divider />
+
+      <div class="flex flex-col gap-3.5">
+        @if (sourceMode() === 'new') {
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5 text-main">
+              <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">schedule</span>
+              <div class="flex flex-col">
+                <span class="text-[14px] font-medium">Programar en horario</span>
+                <span class="text-[13px] text-muted">Se añade directo a tu flujo cronológico</span>
+              </div>
+            </div>
+            <m3-switch
+              [checked]="scheduleInTimeline()"
+              (changed)="scheduleInTimeline.set($event)"
+              ariaLabel="Programar en horario del día" />
+          </div>
+        }
+
+        @if (effectiveSchedule()) {
+          <div class="flex flex-col gap-3">
+            <m3-button-group
+              variant="connected"
+              size="sm"
+              ariaLabel="Fase del día"
+              [options]="phaseOptions"
+              [value]="[faseDia()]"
+              (selectionChange)="onPhaseChange($event)" />
+
+            <m3-time-picker
+              label="Hora programada"
+              [value]="horaProgramada()"
+              [presets]="activeTimePresets()"
+              (valueChange)="onHourChange($event)" />
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div dialog-actions>
+    <m3-button variant="text" (action)="onRequestClose('cancel')">
+      Cancelar
+    </m3-button>
+    <m3-button
+      variant="filled"
+      [morph]="true"
+      [icon]="effectiveSchedule() ? 'event_available' : 'check'"
+      [loading]="isSaving()"
+      [disabled]="!canSubmit()"
+      (action)="onConfirm()">
+      {{ submitLabel() }}
+    </m3-button>
+  </div>
+</m3-dialog>

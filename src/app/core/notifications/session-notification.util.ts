@@ -1,5 +1,10 @@
 export type DesktopNotificationPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 
+export interface SessionNotificationExtras {
+  readonly tag?: string;
+  readonly requireInteraction?: boolean;
+}
+
 interface NotificationConstructorLike {
   readonly permission: NotificationPermission;
   requestPermission(): Promise<NotificationPermission>;
@@ -47,14 +52,33 @@ export function triggerGentleHaptic(win: Window | null | undefined): void {
   }
 }
 
+function spawnDesktopNotification(
+  win: Window | null | undefined,
+  ctor: NotificationConstructorLike,
+  title: string,
+  options: NotificationOptions
+): void {
+  const instance = new ctor(title, options);
+  instance.onclick = () => {
+    try {
+      win?.focus();
+      instance.close();
+    } catch {
+      // Ignore focus restriction errors.
+    }
+  };
+}
+
 /**
  * Displays a notification using ServiceWorkerRegistration.showNotification() first
  * (required on Android Chrome & iOS installed PWAs), falling back to window.Notification on desktop.
+ * Uses a unique tag by default so consecutive alerts always pop a fresh OS toast instead of silently replacing.
  */
 export function showSessionDesktopNotification(
   win: Window | null | undefined,
   title: string,
-  body: string
+  body: string,
+  extras?: SessionNotificationExtras
 ): boolean {
   const ctor = (win as NotificationWindow | null | undefined)?.Notification;
   if (typeof ctor !== 'function' || ctor.permission !== 'granted') {
@@ -65,8 +89,9 @@ export function showSessionDesktopNotification(
 
   const notificationOptions: NotificationOptions = {
     body,
-    tag: 'santuario-pomodoro-cycle',
+    tag: extras?.tag ?? `santuario-alert-${Date.now()}`,
     silent: false,
+    requireInteraction: extras?.requireInteraction ?? false,
   };
 
   try {
@@ -78,12 +103,12 @@ export function showSessionDesktopNotification(
           if (registration && typeof registration.showNotification === 'function') {
             return registration.showNotification(title, notificationOptions);
           }
-          new ctor(title, notificationOptions);
+          spawnDesktopNotification(win, ctor, title, notificationOptions);
           return undefined;
         })
         .catch(() => {
           try {
-            new ctor(title, notificationOptions);
+            spawnDesktopNotification(win, ctor, title, notificationOptions);
           } catch {
             // Mobile browsers reject direct Notification constructor when no SW is active.
           }
@@ -91,7 +116,7 @@ export function showSessionDesktopNotification(
       return true;
     }
 
-    new ctor(title, notificationOptions);
+    spawnDesktopNotification(win, ctor, title, notificationOptions);
     return true;
   } catch {
     return false;

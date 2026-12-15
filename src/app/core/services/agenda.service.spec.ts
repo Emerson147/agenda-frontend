@@ -103,4 +103,151 @@ describe('AgendaService', () => {
     });
     expect(service.error()).toContain('ya está cerrado');
   });
+
+  it('clears previous closed agenda immediately when switching to a date that returns 404 or fails', () => {
+    gatewaySpy.cerrarDia.and.returnValue(of(void 0));
+    service
+      .cerrarDia([{ pregunta: '¿Qué logré hoy?', respuesta: 'Todo listo' }], '2026-12-12')
+      .subscribe();
+    expect(service.diaCerrado()).toBeTrue();
+
+    gatewaySpy.getAgendaDia.and.returnValue(throwError(() => ({ status: 404 })));
+    service.changeDate('2026-12-16').subscribe();
+
+    expect(service.selectedDate()).toBe('2026-12-16');
+    expect(service.diaCerrado()).toBeFalse();
+    expect(service.agenda().items).toEqual([]);
+    expect(service.error()).toBeNull();
+  });
+
+  it('updates routine title, series count, and active weekdays via PUT /rutinas/{id}', () => {
+    gatewaySpy.updateRutina.and.returnValue(
+      of({
+        id: 'rut-1',
+        titulo: 'Despertar a las 5:50',
+        seriesTotales: 1,
+        seriesCompletadasHoy: 0,
+        diasSemana: ['LUN', 'MAR', 'MIE', 'JUE', 'VIE'],
+      })
+    );
+
+    service
+      .updateRutina('rut-1', 'Despertar a las 5:50', 1, ['LUN', 'MAR', 'MIE', 'JUE', 'VIE'])
+      .subscribe();
+
+    expect(gatewaySpy.updateRutina).toHaveBeenCalledWith(
+      'rut-1',
+      'Despertar a las 5:50',
+      1,
+      ['LUN', 'MAR', 'MIE', 'JUE', 'VIE']
+    );
+    expect(service.rutinas()[0].titulo).toBe('Despertar a las 5:50');
+    expect(service.rutinas()[0].seriesTotales).toBe(1);
+
+    // 2026-12-12 is Saturday: a Mon-Fri habit moves to rutinasOtherDays()
+    expect(service.rutinasForSelectedDate().length).toBe(0);
+    expect(service.rutinasOtherDays().length).toBe(1);
+
+    // 2026-12-14 is Monday: the Mon-Fri habit becomes active again
+    gatewaySpy.getAgendaDia.and.returnValue(of({ ...emptyAgenda, fecha: '2026-12-14' }));
+    gatewaySpy.listRutinas.and.returnValue(
+      of([
+        {
+          id: 'rut-1',
+          titulo: 'Despertar a las 5:50',
+          seriesTotales: 1,
+          seriesCompletadasHoy: 0,
+          diasSemana: ['LUN', 'MAR', 'MIE', 'JUE', 'VIE'],
+        },
+      ])
+    );
+    service.changeDate('2026-12-14').subscribe();
+    expect(service.rutinasForSelectedDate().length).toBe(1);
+    expect(service.rutinasOtherDays().length).toBe(0);
+  });
+
+  it('copies scheduled blocks from the previous planned day filtering out routines that do not apply on target weekday', () => {
+    // 2026-12-12 is Saturday; seedRoutine has default all 7 days, while monFriRoutine is Mon-Fri only
+    gatewaySpy.listRutinas.and.returnValue(
+      of([
+        seedRoutine,
+        {
+          id: 'rut-lv',
+          titulo: 'Calistenia L-V',
+          seriesTotales: 3,
+          seriesCompletadasHoy: 0,
+          diasSemana: ['LUN', 'MAR', 'MIE', 'JUE', 'VIE'],
+        },
+      ])
+    );
+    service.loadAll('2026-12-12').subscribe();
+
+    gatewaySpy.getHistorial.and.returnValue(
+      of([
+        {
+          fecha: '2026-12-11',
+          diaCerrado: true,
+          itemsCompletados: 1,
+          itemsTotales: 3,
+          reflexiones: [],
+          items: [
+            {
+              itemId: 'task-1',
+              tipo: 'ENFOQUE',
+              titulo: 'Código puro',
+              faseDia: 'TARDE',
+              horaProgramada: '15:15',
+              completado: false,
+            },
+            {
+              itemId: 'rut-lv',
+              tipo: 'RUTINA',
+              titulo: 'Calistenia L-V',
+              faseDia: 'TARDE',
+              horaProgramada: '16:45',
+              completado: false,
+            },
+            {
+              itemId: 'rec-old',
+              tipo: 'RECORDATORIO',
+              titulo: 'Pagado ayer',
+              faseDia: 'MANANA',
+              horaProgramada: '09:00',
+              completado: true,
+            },
+          ],
+        },
+      ])
+    );
+    gatewaySpy.planificarItem.and.returnValue(of(void 0));
+    gatewaySpy.getAgendaDia.and.returnValue(
+      of({
+        fecha: '2026-12-12',
+        diaCerrado: false,
+        items: [
+          {
+            itemId: 'task-1',
+            tipo: 'ENFOQUE',
+            titulo: 'Código puro',
+            faseDia: 'TARDE',
+            horaProgramada: '15:15',
+            completado: false,
+          },
+        ],
+        reflexiones: [],
+      })
+    );
+
+    let copied = 0;
+    service.copyScheduleFromPreviousDay('2026-12-12').subscribe((count) => (copied = count));
+
+    expect(gatewaySpy.planificarItem).toHaveBeenCalledTimes(1);
+    expect(gatewaySpy.planificarItem).toHaveBeenCalledWith('ENFOQUE', {
+      itemId: 'task-1',
+      fecha: '2026-12-12',
+      faseDia: 'TARDE',
+      horaProgramada: '15:15',
+    });
+    expect(copied).toBe(1);
+  });
 });

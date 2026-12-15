@@ -1,12 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RutinaDiaria } from '../../../../core/models/agenda.model';
+import {
+  DiaSemana,
+  RutinaDiaria,
+  TODOS_LOS_DIAS,
+  formatDiasSemanaSummary,
+  normalizeDiasSemana,
+} from '../../../../core/models/agenda.model';
 import {
   M3ButtonComponent,
   M3CardComponent,
-  M3DividerComponent,
   M3TextFieldComponent,
 } from '../../../../shared/ui';
+import { AgendaWeekdayPickerComponent } from '../agenda-weekday-picker/agenda-weekday-picker.component';
 
 @Component({
   selector: 'app-agenda-routines-card',
@@ -14,32 +20,78 @@ import {
   imports: [
     FormsModule,
     M3CardComponent,
-    M3DividerComponent,
     M3ButtonComponent,
     M3TextFieldComponent,
+    AgendaWeekdayPickerComponent,
   ],
   templateUrl: './agenda-routines-card.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgendaRoutinesCardComponent {
   readonly rutinas = input.required<readonly RutinaDiaria[]>();
+  readonly otherDayRutinas = input<readonly RutinaDiaria[]>([]);
   readonly diaCerrado = input<boolean>(false);
 
-  readonly createRoutine = output<{ titulo: string; seriesTotales: number }>();
+  readonly addRequested = output<void>();
+  readonly editRoutine = output<{
+    id: string;
+    titulo: string;
+    seriesTotales: number;
+    diasSemana: DiaSemana[];
+  }>();
   readonly markSeries = output<string>();
   readonly deleteRoutine = output<string>();
   readonly quickPlan = output<RutinaDiaria>();
 
-  readonly draftTitle = signal('');
-  readonly draftSeries = signal(2);
+  readonly editingId = signal<string | null>(null);
+  readonly editTitle = signal('');
+  readonly editSeries = signal(1);
+  readonly editDiasSemana = signal<DiaSemana[]>([...TODOS_LOS_DIAS]);
+  readonly showOtherDays = signal(false);
 
-  readonly canCreate = computed(() => this.draftTitle().trim().length > 0);
+  readonly canSaveEdit = computed(() => this.editTitle().trim().length > 0);
   readonly completedCount = computed(
     () => this.rutinas().filter((r) => (r.seriesCompletadasHoy ?? 0) >= r.seriesTotales).length
   );
 
+  startEdit(rutina: RutinaDiaria): void {
+    this.editingId.set(rutina.id);
+    this.editTitle.set(rutina.titulo);
+    this.editSeries.set(Math.max(1, rutina.seriesTotales));
+    this.editDiasSemana.set(normalizeDiasSemana(rutina.diasSemana));
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+  }
+
+  saveEdit(id: string): void {
+    const titulo = this.editTitle().trim();
+    if (!titulo) return;
+    this.editRoutine.emit({
+      id,
+      titulo,
+      seriesTotales: this.editSeries(),
+      diasSemana: this.editDiasSemana(),
+    });
+    this.editingId.set(null);
+  }
+
+  toggleOtherDays(): void {
+    this.showOtherDays.update((v) => !v);
+  }
+
   isCompleted(rutina: RutinaDiaria): boolean {
     return (rutina.seriesCompletadasHoy ?? 0) >= rutina.seriesTotales;
+  }
+
+  getDaysSummary(rutina: RutinaDiaria): string | null {
+    const summary = formatDiasSemanaSummary(rutina.diasSemana);
+    return summary === 'Todos los días' ? null : summary;
+  }
+
+  getDaysBadge(rutina: RutinaDiaria): string {
+    return formatDiasSemanaSummary(rutina.diasSemana);
   }
 
   getProgressDots(rutina: RutinaDiaria): boolean[] {
@@ -48,16 +100,7 @@ export class AgendaRoutinesCardComponent {
     return Array.from({ length: total }, (_, idx) => idx < done);
   }
 
-  stepSeries(delta: number): void {
-    this.draftSeries.update((v) => Math.min(10, Math.max(1, v + delta)));
-  }
-
-  onSubmit(event: Event): void {
-    event.preventDefault();
-    const titulo = this.draftTitle().trim();
-    if (!titulo) return;
-    this.createRoutine.emit({ titulo, seriesTotales: this.draftSeries() });
-    this.draftTitle.set('');
-    this.draftSeries.set(2);
+  stepEditSeries(delta: number): void {
+    this.editSeries.update((v) => Math.min(12, Math.max(1, v + delta)));
   }
 }

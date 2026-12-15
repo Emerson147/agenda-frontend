@@ -1,0 +1,312 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  DiaSemana,
+  FaseDia,
+  Recordatorio,
+  RutinaDiaria,
+  TODOS_LOS_DIAS,
+  TipoItemAgenda,
+  formatDiasSemanaSummary,
+} from '../../../../core/models/agenda.model';
+import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
+import {
+  M3ButtonComponent,
+  M3ButtonGroupComponent,
+  M3ButtonGroupOption,
+  M3DialogComponent,
+  M3DividerComponent,
+  M3SwitchComponent,
+  M3TextFieldComponent,
+  M3TimePickerComponent,
+} from '../../../../shared/ui';
+import { AgendaWeekdayPickerComponent } from '../agenda-weekday-picker/agenda-weekday-picker.component';
+
+export type PlanSourceMode = 'new' | 'existing';
+
+export interface AgendaPlanPreset {
+  readonly tipo?: TipoItemAgenda;
+  readonly mode?: PlanSourceMode;
+  readonly itemId?: string;
+  readonly faseDia?: FaseDia;
+  readonly scheduleInTimeline?: boolean;
+}
+
+export interface AgendaPlanSubmit {
+  readonly mode: PlanSourceMode;
+  readonly tipo: TipoItemAgenda;
+  readonly titulo: string;
+  readonly itemId: string;
+  readonly pomodorosEstimados: number;
+  readonly seriesTotales: number;
+  readonly diasSemana: readonly DiaSemana[];
+  readonly scheduleInTimeline: boolean;
+  readonly faseDia: FaseDia;
+  readonly horaProgramada: string;
+}
+
+interface SelectableItemOption {
+  readonly id: string;
+  readonly label: string;
+  readonly meta: string;
+}
+
+const DEFAULT_PHASE_HOURS: Record<FaseDia, string> = {
+  MANANA: '08:00',
+  TARDE: '14:00',
+  NOCHE: '20:00',
+};
+
+const PHASE_TIME_PRESETS: Record<FaseDia, readonly string[]> = {
+  MANANA: ['06:00', '07:00', '08:00', '10:00'],
+  TARDE: ['13:00', '14:00', '16:00', '18:00'],
+  NOCHE: ['19:30', '20:00', '21:00', '22:00'],
+};
+
+export function inferPhaseFromHour(hourValue: string): FaseDia | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(hourValue.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  if (hour >= 5 && hour < 12) return 'MANANA';
+  if (hour >= 12 && hour < 19) return 'TARDE';
+  return 'NOCHE';
+}
+
+@Component({
+  selector: 'app-agenda-plan-dialog',
+  standalone: true,
+  imports: [
+    FormsModule,
+    M3DialogComponent,
+    M3DividerComponent,
+    M3ButtonComponent,
+    M3ButtonGroupComponent,
+    M3SwitchComponent,
+    M3TextFieldComponent,
+    M3TimePickerComponent,
+    AgendaWeekdayPickerComponent,
+  ],
+  templateUrl: './agenda-plan-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AgendaPlanDialogComponent {
+  readonly open = model<boolean>(false);
+  readonly diaCerrado = input<boolean>(false);
+  readonly isSaving = input<boolean>(false);
+  readonly preset = input<AgendaPlanPreset | null>(null);
+  readonly focusTasks = input<readonly TareaEnfoque[]>([]);
+  readonly routines = input<readonly RutinaDiaria[]>([]);
+  readonly reminders = input<readonly Recordatorio[]>([]);
+  readonly focusMinutes = input<number>(25);
+  readonly viewTransitionName = input<string | null>(null);
+  readonly managedClose = input<boolean>(false);
+
+  readonly submitted = output<AgendaPlanSubmit>();
+  readonly closeRequested = output<string>();
+
+  readonly tipo = signal<TipoItemAgenda>('ENFOQUE');
+  readonly sourceMode = signal<PlanSourceMode>('new');
+  readonly draftTitle = signal<string>('');
+  readonly selectedItemId = signal<string>('');
+  readonly pomodorosEstimados = signal<number>(2);
+  readonly seriesTotales = signal<number>(1);
+  readonly diasSemana = signal<DiaSemana[]>([...TODOS_LOS_DIAS]);
+  readonly scheduleInTimeline = signal<boolean>(true);
+  readonly faseDia = signal<FaseDia>('MANANA');
+  readonly horaProgramada = signal<string>('08:00');
+
+  readonly tipoOptions: M3ButtonGroupOption[] = [
+    { id: 'ENFOQUE', label: 'Enfoque', icon: 'psychology' },
+    { id: 'RUTINA', label: 'Hábito', icon: 'repeat' },
+    { id: 'RECORDATORIO', label: 'Recordatorio', icon: 'task_alt' },
+  ];
+
+  readonly sourceModeOptions: M3ButtonGroupOption[] = [
+    { id: 'new', label: 'Crear nuevo', icon: 'add_circle' },
+    { id: 'existing', label: 'Elegir existente', icon: 'checklist' },
+  ];
+
+  readonly phaseOptions: M3ButtonGroupOption[] = [
+    { id: 'MANANA', label: 'Mañana', icon: 'wb_twilight' },
+    { id: 'TARDE', label: 'Tarde', icon: 'wb_sunny' },
+    { id: 'NOCHE', label: 'Noche', icon: 'bedtime' },
+  ];
+
+  readonly activeTimePresets = computed(() => PHASE_TIME_PRESETS[this.faseDia()]);
+
+  readonly existingItems = computed<readonly SelectableItemOption[]>(() => {
+    const currentType = this.tipo();
+    if (currentType === 'ENFOQUE') {
+      return this.focusTasks().map((t) => ({
+        id: t.id,
+        label: t.titulo,
+        meta: `${t.pomodorosCompletados ?? 0}/${t.pomodorosEstimados} ciclos`,
+      }));
+    }
+    if (currentType === 'RUTINA') {
+      return this.routines().map((r) => {
+        const seriesLabel = r.seriesTotales === 1 ? '1 vez al día' : `${r.seriesTotales} series`;
+        const daysLabel = formatDiasSemanaSummary(r.diasSemana);
+        return {
+          id: r.id,
+          label: r.titulo,
+          meta: daysLabel === 'Todos los días' ? seriesLabel : `${seriesLabel} · ${daysLabel}`,
+        };
+      });
+    }
+    return this.reminders().map((r) => ({
+      id: r.id,
+      label: r.titulo,
+      meta: 'Pendiente',
+    }));
+  });
+
+  readonly titleLabel = computed(() => {
+    const current = this.tipo();
+    if (current === 'ENFOQUE') return '¿En qué te vas a enfocar?';
+    if (current === 'RUTINA') return 'Nombre del micro-hábito o rutina';
+    return '¿Qué necesitas recordar?';
+  });
+
+  readonly titlePlaceholder = computed(() => {
+    const current = this.tipo();
+    if (current === 'ENFOQUE') return 'Ej. Revisar arquitectura, leer capítulo 3...';
+    if (current === 'RUTINA') return 'Ej. Despertar 6:00 am, Calistenia, Tomar agua...';
+    return 'Ej. Pagar la luz, comprar café...';
+  });
+
+  readonly effectiveSchedule = computed(() => {
+    if (this.diaCerrado()) return false;
+    return this.sourceMode() === 'existing' ? true : this.scheduleInTimeline();
+  });
+
+  readonly submitLabel = computed(() => {
+    if (this.sourceMode() === 'existing') return 'Agendar bloque';
+    if (this.effectiveSchedule()) return 'Crear y agendar';
+    if (this.tipo() === 'ENFOQUE') return 'Guardar enfoque';
+    if (this.tipo() === 'RUTINA') return 'Guardar hábito';
+    return 'Guardar recordatorio';
+  });
+
+  readonly canSubmit = computed(() => {
+    if (this.isSaving()) return false;
+    const hourOk = !this.effectiveSchedule() || /^\d{2}:\d{2}$/.test(this.horaProgramada().trim());
+    if (!hourOk) return false;
+
+    if (this.sourceMode() === 'new') {
+      return this.draftTitle().trim().length > 0;
+    }
+    return !this.diaCerrado() && this.selectedItemId().trim().length > 0;
+  });
+
+  constructor() {
+    effect(() => {
+      if (!this.open()) return;
+      const incoming = this.preset();
+
+      untracked(() => {
+        const nextTipo = incoming?.tipo ?? 'ENFOQUE';
+        const nextMode: PlanSourceMode = incoming?.mode ?? (incoming?.itemId ? 'existing' : 'new');
+        const nextFase: FaseDia =
+          incoming?.faseDia ?? (nextTipo === 'RUTINA' ? 'MANANA' : nextTipo === 'ENFOQUE' ? 'TARDE' : 'MANANA');
+        const nextSchedule =
+          typeof incoming?.scheduleInTimeline === 'boolean'
+            ? incoming.scheduleInTimeline
+            : !this.diaCerrado();
+
+        this.tipo.set(nextTipo);
+        this.sourceMode.set(nextMode);
+        this.draftTitle.set('');
+        this.pomodorosEstimados.set(2);
+        this.seriesTotales.set(1);
+        this.diasSemana.set([...TODOS_LOS_DIAS]);
+        this.faseDia.set(nextFase);
+        this.horaProgramada.set(DEFAULT_PHASE_HOURS[nextFase]);
+        this.scheduleInTimeline.set(nextSchedule);
+
+        if (incoming?.itemId) {
+          this.selectedItemId.set(incoming.itemId);
+        } else {
+          this.selectedItemId.set(this.existingItems()[0]?.id ?? '');
+        }
+      });
+    });
+  }
+
+  onTipoChange(ids: string[]): void {
+    const next = ids[0] as TipoItemAgenda | undefined;
+    if (!next) return;
+    this.tipo.set(next);
+    const first = this.existingItems()[0];
+    this.selectedItemId.set(first?.id ?? '');
+    if (this.sourceMode() === 'existing' && !first) {
+      this.sourceMode.set('new');
+    }
+  }
+
+  onSourceModeChange(ids: string[]): void {
+    const next = ids[0] as PlanSourceMode | undefined;
+    if (!next) return;
+    this.sourceMode.set(next);
+    if (next === 'existing' && !this.selectedItemId()) {
+      this.selectedItemId.set(this.existingItems()[0]?.id ?? '');
+    }
+  }
+
+  onPhaseChange(ids: string[]): void {
+    const fase = ids[0] as FaseDia | undefined;
+    if (!fase) return;
+    this.faseDia.set(fase);
+    this.horaProgramada.set(DEFAULT_PHASE_HOURS[fase]);
+  }
+
+  onHourChange(value: string): void {
+    this.horaProgramada.set(value);
+    const inferred = inferPhaseFromHour(value);
+    if (inferred) {
+      this.faseDia.set(inferred);
+    }
+  }
+
+  stepPomodoros(delta: number): void {
+    this.pomodorosEstimados.update((v) => Math.min(8, Math.max(1, v + delta)));
+  }
+
+  stepSeries(delta: number): void {
+    this.seriesTotales.update((v) => Math.min(12, Math.max(1, v + delta)));
+  }
+
+  onRequestClose(reason = 'cancel'): void {
+    if (this.managedClose()) {
+      this.closeRequested.emit(reason);
+      return;
+    }
+    this.open.set(false);
+  }
+
+  onConfirm(): void {
+    if (!this.canSubmit()) return;
+    this.submitted.emit({
+      mode: this.sourceMode(),
+      tipo: this.tipo(),
+      titulo: this.draftTitle().trim(),
+      itemId: this.selectedItemId(),
+      pomodorosEstimados: this.pomodorosEstimados(),
+      seriesTotales: this.seriesTotales(),
+      diasSemana: this.diasSemana(),
+      scheduleInTimeline: this.effectiveSchedule(),
+      faseDia: this.faseDia(),
+      horaProgramada: this.horaProgramada().trim(),
+    });
+  }
+}

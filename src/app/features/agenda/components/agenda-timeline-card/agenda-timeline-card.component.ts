@@ -2,17 +2,22 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { AgendaItem, FaseDia, ReflexionDiaria } from '../../../../core/models/agenda.model';
 import { M3ButtonComponent, M3CardComponent, M3DividerComponent } from '../../../../shared/ui';
 
-interface PhaseSection {
-  readonly phase: FaseDia;
-  readonly label: string;
-  readonly icon: string;
-  readonly items: readonly AgendaItem[];
-}
-
 const TIPO_LABEL: Record<AgendaItem['tipo'], string> = {
-  ENFOQUE: 'Enfoque',
+  ENFOQUE: 'Enfoque profundo',
   RECORDATORIO: 'Recordatorio',
-  RUTINA: 'Rutina diaria',
+  RUTINA: 'Hábito / Rutina',
+};
+
+const FASE_LABEL: Record<FaseDia, string> = {
+  MANANA: 'Mañana',
+  TARDE: 'Tarde',
+  NOCHE: 'Noche',
+};
+
+const FASE_RANK: Record<FaseDia, number> = {
+  MANANA: 0,
+  TARDE: 1,
+  NOCHE: 2,
 };
 
 @Component({
@@ -29,28 +34,36 @@ export class AgendaTimelineCardComponent {
   readonly itemsByPhase = input.required<Record<FaseDia, AgendaItem[]>>();
   readonly diaCerrado = input<boolean>(false);
   readonly reflexiones = input<readonly ReflexionDiaria[]>([]);
+  readonly zonaHoraria = input<string>('America/Lima');
+  readonly addButtonVtName = input<string | null>(null);
+  readonly addButtonInvisible = input<boolean>(false);
+  readonly isCopyingSchedule = input<boolean>(false);
 
   readonly planRequested = output<void>();
+  readonly planForPhase = output<FaseDia>();
+  readonly copyPreviousRequested = output<void>();
   readonly focusItem = output<AgendaItem>();
   readonly completeReminder = output<string>();
   readonly markRoutineSeries = output<string>();
   readonly unscheduleItem = output<AgendaItem>();
 
-  readonly sections = computed<readonly PhaseSection[]>(() => {
+  readonly chronologicalItems = computed<readonly AgendaItem[]>(() => {
     const grouped = this.itemsByPhase();
-    return [
-      { phase: 'MANANA', label: 'Mañana', icon: 'wb_twilight', items: grouped.MANANA },
-      { phase: 'TARDE', label: 'Tarde', icon: 'wb_sunny', items: grouped.TARDE },
-      { phase: 'NOCHE', label: 'Noche', icon: 'bedtime', items: grouped.NOCHE },
-    ];
+    const all = [...grouped.MANANA, ...grouped.TARDE, ...grouped.NOCHE];
+    return all.sort((a, b) => {
+      const hourCmp = (a.horaProgramada ?? '99:99').localeCompare(b.horaProgramada ?? '99:99');
+      if (hourCmp !== 0) return hourCmp;
+      return FASE_RANK[a.faseDia] - FASE_RANK[b.faseDia];
+    });
   });
 
-  readonly totalScheduled = computed(() => {
-    const grouped = this.itemsByPhase();
-    return grouped.MANANA.length + grouped.TARDE.length + grouped.NOCHE.length;
-  });
+  readonly totalScheduled = computed(() => this.chronologicalItems().length);
 
   getTipoLabel(tipo: AgendaItem['tipo']): string {
     return TIPO_LABEL[tipo];
+  }
+
+  getFaseLabel(fase: FaseDia): string {
+    return FASE_LABEL[fase];
   }
 }

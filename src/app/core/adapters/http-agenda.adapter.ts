@@ -6,6 +6,7 @@ import {
   AgendaDia,
   AgendaItem,
   CerrarDiaRequest,
+  DiaSemana,
   FaseDia,
   HistorialDia,
   PlanificarItemRequest,
@@ -13,6 +14,7 @@ import {
   ReflexionDiaria,
   RutinaDiaria,
   TipoItemAgenda,
+  normalizeDiasSemana,
 } from '../models/agenda.model';
 import { AgendaGatewayPort } from '../ports/agenda.gateway';
 
@@ -30,6 +32,7 @@ interface RutinaDto {
   readonly seriesTotales?: number;
   readonly seriesCompletadasHoy?: number;
   readonly seriesCompletadas?: number;
+  readonly diasSemana?: readonly string[];
 }
 
 interface RawAgendaItemDto {
@@ -98,6 +101,7 @@ function normalizeRutina(dto: RutinaDto): RutinaDiaria {
     titulo: dto.titulo,
     seriesTotales: Math.max(1, dto.seriesTotales ?? 1),
     seriesCompletadasHoy: dto.seriesCompletadasHoy ?? dto.seriesCompletadas ?? 0,
+    diasSemana: normalizeDiasSemana(dto.diasSemana),
   };
 }
 
@@ -165,6 +169,41 @@ function normalizeAgendaDia(fecha: string, dto: RawAgendaDiaDto | null | undefin
   };
 }
 
+interface RawHistorialDiaDto extends RawAgendaDiaDto {
+  readonly itemsCompletados?: number;
+  readonly itemsTotales?: number;
+  readonly totalItems?: number;
+  readonly completados?: number;
+}
+
+function normalizeHistorialDia(raw: RawHistorialDiaDto): HistorialDia {
+  const fecha = raw.fecha ?? '';
+  const agenda = normalizeAgendaDia(fecha, raw);
+  const itemsTotales =
+    typeof raw.itemsTotales === 'number'
+      ? raw.itemsTotales
+      : typeof raw.totalItems === 'number'
+        ? raw.totalItems
+        : agenda.items.length;
+  const itemsCompletados =
+    typeof raw.itemsCompletados === 'number'
+      ? raw.itemsCompletados
+      : typeof raw.completados === 'number'
+        ? raw.completados
+        : agenda.items.filter((i) => Boolean(i.completado)).length;
+  const reflexiones = agenda.reflexiones ?? [];
+  const diaCerrado = Boolean(raw.diaCerrado ?? raw.cerrado ?? reflexiones.length > 0);
+
+  return {
+    fecha,
+    diaCerrado,
+    itemsCompletados,
+    itemsTotales,
+    reflexiones,
+    items: agenda.items,
+  };
+}
+
 function normalizePreguntas(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -216,22 +255,34 @@ export class HttpAgendaAdapter extends AgendaGatewayPort {
       .pipe(map((res) => (res && 'id' in res ? normalizeRecordatorio(res) : undefined)));
   }
 
-  override listRutinas(): Observable<RutinaDiaria[]> {
+  override listRutinas(fecha?: string): Observable<RutinaDiaria[]> {
+    const options = fecha ? { params: new HttpParams().set('fecha', fecha) } : {};
     return this.http
-      .get<RutinaDto[]>(this.rutinasUrl)
+      .get<RutinaDto[]>(this.rutinasUrl, options)
       .pipe(map((items) => (Array.isArray(items) ? items.map(normalizeRutina) : [])));
   }
 
-  override createRutina(titulo: string, seriesTotales: number): Observable<RutinaDiaria> {
-    return this.http
-      .post<RutinaDto>(this.rutinasUrl, { titulo, seriesTotales })
-      .pipe(map(normalizeRutina));
+  override createRutina(
+    titulo: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria> {
+    const body = diasSemana?.length
+      ? { titulo, seriesTotales, diasSemana }
+      : { titulo, seriesTotales };
+    return this.http.post<RutinaDto>(this.rutinasUrl, body).pipe(map(normalizeRutina));
   }
 
-  override updateRutina(id: string, titulo: string, seriesTotales: number): Observable<RutinaDiaria> {
-    return this.http
-      .put<RutinaDto>(`${this.rutinasUrl}/${id}`, { titulo, seriesTotales })
-      .pipe(map(normalizeRutina));
+  override updateRutina(
+    id: string,
+    titulo: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria> {
+    const body = diasSemana?.length
+      ? { titulo, seriesTotales, diasSemana }
+      : { titulo, seriesTotales };
+    return this.http.put<RutinaDto>(`${this.rutinasUrl}/${id}`, body).pipe(map(normalizeRutina));
   }
 
   override markRutinaSeries(id: string, fecha: string): Observable<RutinaDiaria | void> {
@@ -275,7 +326,13 @@ export class HttpAgendaAdapter extends AgendaGatewayPort {
   override getHistorial(desde: string, hasta: string): Observable<HistorialDia[]> {
     const params = new HttpParams().set('desde', desde).set('hasta', hasta);
     return this.http
-      .get<HistorialDia[]>(`${this.planificacionUrl}/historial`, { params })
-      .pipe(map((items) => (Array.isArray(items) ? items : [])));
+      .get<RawHistorialDiaDto[]>(`${this.planificacionUrl}/historial`, { params })
+      .pipe(
+        map((items) =>
+          Array.isArray(items)
+            ? items.map(normalizeHistorialDia).filter((entry) => entry.fecha.length > 0)
+            : []
+        )
+      );
   }
 }

@@ -4,11 +4,14 @@ import { catchError, switchMap, tap } from 'rxjs/operators';
 import {
   AgendaDia,
   AgendaItem,
+  DiaSemana,
   FaseDia,
   Recordatorio,
   ReflexionDiaria,
   RutinaDiaria,
   TipoItemAgenda,
+  normalizeDiasSemana,
+  routineAppliesOnDate,
 } from '../models/agenda.model';
 import { AgendaGatewayPort } from '../ports/agenda.gateway';
 
@@ -42,15 +45,18 @@ export class AgendaService {
     items: [],
     reflexiones: [],
   });
+  private readonly todayAgendaSignal = signal<AgendaDia | null>(null);
   private readonly recordatoriosSignal = signal<Recordatorio[]>([]);
   private readonly rutinasSignal = signal<RutinaDiaria[]>([]);
   private readonly dailyRutinaProgressSignal = signal<Record<string, Record<string, number>>>({});
   private readonly preguntasCierreSignal = signal<string[]>([]);
   private readonly isLoadingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
+  private dateRequestSeq = 0;
 
   readonly selectedDate = computed(() => this.selectedDateSignal());
   readonly agenda = computed(() => this.agendaSignal());
+  readonly todayAgenda = computed(() => this.todayAgendaSignal());
   readonly diaCerrado = computed(() => this.agendaSignal().diaCerrado);
   readonly recordatorios = computed(() => this.recordatoriosSignal());
   readonly pendingRecordatorios = computed(() =>
@@ -71,12 +77,21 @@ export class AgendaService {
 
     return this.rutinasSignal().map((rutina) => ({
       ...rutina,
+      diasSemana: normalizeDiasSemana(rutina.diasSemana),
       seriesCompletadasHoy:
         localProgress[rutina.id] ??
         agendaRoutineMap.get(rutina.id) ??
         rutina.seriesCompletadasHoy ??
         0,
     }));
+  });
+  readonly rutinasForSelectedDate = computed(() => {
+    const fecha = this.selectedDateSignal();
+    return this.rutinas().filter((rutina) => routineAppliesOnDate(rutina, fecha));
+  });
+  readonly rutinasOtherDays = computed(() => {
+    const fecha = this.selectedDateSignal();
+    return this.rutinas().filter((rutina) => !routineAppliesOnDate(rutina, fecha));
   });
   readonly preguntasCierre = computed(() => this.preguntasCierreSignal());
   readonly isLoading = computed(() => this.isLoadingSignal());
@@ -106,10 +121,10 @@ export class AgendaService {
         .getAgendaDia(fecha)
         .pipe(catchError(() => of<AgendaDia>({ fecha, diaCerrado: false, items: [], reflexiones: [] }))),
       recordatorios: this.gateway.listRecordatorios().pipe(catchError(() => of<Recordatorio[]>([]))),
-      rutinas: this.gateway.listRutinas().pipe(catchError(() => of<RutinaDiaria[]>([]))),
+      rutinas: this.gateway.listRutinas(fecha).pipe(catchError(() => of<RutinaDiaria[]>([]))),
     }).pipe(
       tap(({ agenda, recordatorios, rutinas }) => {
-        this.agendaSignal.set(agenda);
+        this.setAgendaState(agenda);
         this.recordatoriosSignal.set(recordatorios);
         this.rutinasSignal.set(rutinas);
         this.isLoadingSignal.set(false);
@@ -118,24 +133,57 @@ export class AgendaService {
     );
   }
 
+  loadTodayAgenda(): Observable<AgendaDia | null> {
+    if (!this.gateway) return of(null);
+    const today = formatLocalIsoDate(new Date());
+    return this.gateway.getAgendaDia(today).pipe(
+      tap((agenda) => {
+        this.todayAgendaSignal.set(agenda);
+        if (this.selectedDateSignal() === today) {
+          this.agendaSignal.set(agenda);
+        }
+      }),
+      catchError(() => of(null))
+    );
+  }
+
   changeDate(fecha: string): Observable<AgendaDia> {
+    const seq = ++this.dateRequestSeq;
+    const emptyForDate: AgendaDia = { fecha, diaCerrado: false, items: [], reflexiones: [] };
     this.selectedDateSignal.set(fecha);
+    this.agendaSignal.set(emptyForDate);
+    this.errorSignal.set(null);
+
     if (!this.gateway) {
-      const empty: AgendaDia = { fecha, diaCerrado: false, items: [], reflexiones: [] };
-      this.agendaSignal.set(empty);
-      return of(empty);
+      return of(emptyForDate);
     }
 
     this.isLoadingSignal.set(true);
-    this.errorSignal.set(null);
 
-    return this.gateway.getAgendaDia(fecha).pipe(
-      tap((agenda) => {
-        this.agendaSignal.set(agenda);
+    return forkJoin({
+      agenda: this.gateway.getAgendaDia(fecha).pipe(
+        catchError((err) => {
+          if (err?.status === 404) {
+            return of(emptyForDate);
+          }
+          return throwError(() => err);
+        })
+      ),
+      rutinas: this.gateway.listRutinas(fecha).pipe(catchError(() => of<RutinaDiaria[] | null>(null))),
+    }).pipe(
+      tap(({ agenda, rutinas }) => {
+        if (seq !== this.dateRequestSeq) return;
+        this.setAgendaState(agenda);
+        if (rutinas !== null) {
+          this.rutinasSignal.set(rutinas);
+        }
         this.isLoadingSignal.set(false);
       }),
+      switchMap(({ agenda }) => of(agenda)),
       catchError((err) => {
+        if (seq !== this.dateRequestSeq) return EMPTY;
         this.isLoadingSignal.set(false);
+        this.agendaSignal.set(emptyForDate);
         this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo cargar la agenda del día.'));
         return EMPTY;
       })
@@ -185,12 +233,11 @@ export class AgendaService {
             list.map((item) => (item.id === id ? server : item))
           );
         }
-        this.agendaSignal.update((current) => ({
-          ...current,
-          items: current.items.map((item) =>
+        this.updateAgendaItems((items) =>
+          items.map((item) =>
             item.tipo === 'RECORDATORIO' && item.itemId === id ? { ...item, completado: true } : item
-          ),
-        }));
+          )
+        );
       }),
       catchError((err) => {
         this.recordatoriosSignal.set(previous);
@@ -204,9 +251,14 @@ export class AgendaService {
     );
   }
 
-  createRutina(rawTitle: string, seriesTotales: number): Observable<RutinaDiaria> {
+  createRutina(
+    rawTitle: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria> {
     const titulo = rawTitle.trim();
     const clampedSeries = Math.max(1, Math.min(12, Math.round(seriesTotales)));
+    const normalizedDias = normalizeDiasSemana(diasSemana);
     if (!titulo || !this.gateway) return EMPTY;
 
     const previous = this.rutinasSignal();
@@ -215,11 +267,12 @@ export class AgendaService {
       titulo,
       seriesTotales: clampedSeries,
       seriesCompletadasHoy: 0,
+      diasSemana: normalizedDias,
     };
     this.rutinasSignal.update((list) => [optimistic, ...list]);
     this.errorSignal.set(null);
 
-    return this.gateway.createRutina(titulo, clampedSeries).pipe(
+    return this.gateway.createRutina(titulo, clampedSeries, normalizedDias).pipe(
       tap((saved) => {
         this.rutinasSignal.update((list) =>
           list.map((item) => (item.id === optimistic.id ? saved : item))
@@ -228,6 +281,50 @@ export class AgendaService {
       catchError((err) => {
         this.rutinasSignal.set(previous);
         this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo crear la rutina diaria.'));
+        return throwError(() => err);
+      })
+    );
+  }
+
+  updateRutina(
+    id: string,
+    rawTitle: string,
+    seriesTotales: number,
+    diasSemana?: readonly DiaSemana[]
+  ): Observable<RutinaDiaria> {
+    const titulo = rawTitle.trim();
+    const clampedSeries = Math.max(1, Math.min(12, Math.round(seriesTotales)));
+    const normalizedDias = diasSemana ? normalizeDiasSemana(diasSemana) : undefined;
+    if (!titulo || !this.gateway) return EMPTY;
+
+    const previous = this.rutinasSignal();
+    this.rutinasSignal.update((list) =>
+      list.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              titulo,
+              seriesTotales: clampedSeries,
+              diasSemana: normalizedDias ?? item.diasSemana,
+            }
+          : item
+      )
+    );
+    this.errorSignal.set(null);
+
+    const req$ = normalizedDias
+      ? this.gateway.updateRutina(id, titulo, clampedSeries, normalizedDias)
+      : this.gateway.updateRutina(id, titulo, clampedSeries);
+
+    return req$.pipe(
+      tap((updated) => {
+        this.rutinasSignal.update((list) =>
+          list.map((item) => (item.id === id ? { ...item, ...updated } : item))
+        );
+      }),
+      catchError((err) => {
+        this.rutinasSignal.set(previous);
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo actualizar el hábito.'));
         return throwError(() => err);
       })
     );
@@ -263,9 +360,8 @@ export class AgendaService {
             },
           }));
         }
-        this.agendaSignal.update((current) => ({
-          ...current,
-          items: current.items.map((item) =>
+        this.updateAgendaItems((items) =>
+          items.map((item) =>
             item.tipo === 'RUTINA' && item.itemId === id
               ? {
                   ...item,
@@ -273,8 +369,8 @@ export class AgendaService {
                   completado: nextCount >= (item.seriesTotales ?? currentRoutine?.seriesTotales ?? 1),
                 }
               : item
-          ),
-        }));
+          )
+        );
       }),
       catchError((err) => {
         this.dailyRutinaProgressSignal.set(previousMap);
@@ -319,7 +415,7 @@ export class AgendaService {
       .pipe(
         switchMap(() => this.gateway!.getAgendaDia(fecha)),
         tap((updatedAgenda) => {
-          this.agendaSignal.set(updatedAgenda);
+          this.setAgendaState(updatedAgenda);
         }),
         catchError((err) => {
           const fallback =
@@ -340,15 +436,16 @@ export class AgendaService {
     if (!this.gateway) return EMPTY;
 
     const previous = this.agendaSignal();
-    this.agendaSignal.update((current) => ({
-      ...current,
-      items: current.items.filter((item) => !(item.tipo === tipo && item.itemId === itemId)),
-    }));
+    const previousToday = this.todayAgendaSignal();
+    this.updateAgendaItems((items) =>
+      items.filter((item) => !(item.tipo === tipo && item.itemId === itemId))
+    );
     this.errorSignal.set(null);
 
     return this.gateway.desplanificarItem(fecha, tipo, itemId).pipe(
       catchError((err) => {
         this.agendaSignal.set(previous);
+        this.todayAgendaSignal.set(previousToday);
         const fallback =
           err?.status === 409
             ? 'No se pueden quitar bloques de un día ya cerrado.'
@@ -378,6 +475,11 @@ export class AgendaService {
           diaCerrado: true,
           reflexiones,
         }));
+        if (fecha === formatLocalIsoDate(new Date())) {
+          this.todayAgendaSignal.update((current) =>
+            current ? { ...current, diaCerrado: true, reflexiones } : current
+          );
+        }
       }),
       catchError((err) => {
         const fallback =
@@ -390,8 +492,89 @@ export class AgendaService {
     );
   }
 
+  copyScheduleFromPreviousDay(targetFecha = this.selectedDateSignal()): Observable<number> {
+    if (!this.gateway) return of(0);
+    if (this.agendaSignal().diaCerrado) return of(0);
+
+    const desde = shiftIsoDate(targetFecha, -7);
+    const hasta = shiftIsoDate(targetFecha, -1);
+    const sameWeekday = desde;
+    this.errorSignal.set(null);
+
+    return this.gateway.getHistorial(desde, hasta).pipe(
+      switchMap((history) => {
+        const candidates = history.filter((entry) => (entry.items?.length ?? 0) > 0);
+        if (candidates.length === 0) {
+          return of(0);
+        }
+
+        const sameDayMatch = candidates.find((entry) => entry.fecha === sameWeekday);
+        const latestMatch = [...candidates].sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+        const sourceDay = sameDayMatch ?? latestMatch;
+        const routineById = new Map(this.rutinas().map((r) => [r.id, r]));
+
+        const blocksToCopy = (sourceDay.items ?? []).filter((item) => {
+          if (item.tipo === 'RUTINA') {
+            const routine = routineById.get(item.itemId);
+            return routine ? routineAppliesOnDate(routine, targetFecha) : true;
+          }
+          // Avoid cloning already completed one-off reminders
+          if (item.tipo === 'RECORDATORIO' && item.completado) {
+            return false;
+          }
+          return true;
+        });
+
+        if (blocksToCopy.length === 0) {
+          return of(0);
+        }
+
+        const requests = blocksToCopy.map((item) =>
+          this.gateway!
+            .planificarItem(item.tipo, {
+              itemId: item.itemId,
+              fecha: targetFecha,
+              faseDia: item.faseDia,
+              horaProgramada: item.horaProgramada || '09:00',
+            })
+            .pipe(catchError(() => of(void 0)))
+        );
+
+        return forkJoin(requests).pipe(
+          switchMap(() => this.gateway!.getAgendaDia(targetFecha)),
+          tap((updated) => this.setAgendaState(updated)),
+          switchMap((updated) => of(updated.items.length))
+        );
+      }),
+      catchError((err) => {
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo copiar el horario anterior.'));
+        return throwError(() => err);
+      })
+    );
+  }
+
   clearError(): void {
     this.errorSignal.set(null);
+  }
+
+  private setAgendaState(agenda: AgendaDia): void {
+    this.agendaSignal.set(agenda);
+    if (agenda.fecha === formatLocalIsoDate(new Date())) {
+      this.todayAgendaSignal.set(agenda);
+    }
+  }
+
+  private updateAgendaItems(updater: (items: readonly AgendaItem[]) => AgendaItem[]): void {
+    this.agendaSignal.update((current) => ({
+      ...current,
+      items: updater(current.items),
+    }));
+    const today = formatLocalIsoDate(new Date());
+    this.todayAgendaSignal.update((current) =>
+      current && current.fecha === today
+        ? { ...current, items: updater(current.items) }
+        : current
+    );
   }
 
   private resolveErrorMessage(err: unknown, fallback: string): string {
