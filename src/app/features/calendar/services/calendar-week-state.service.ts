@@ -360,12 +360,18 @@ export class CalendarWeekStateService {
     sourceFecha: string,
     targetFecha: string,
     item: AgendaItem,
-    targetFase: FaseDia = item.faseDia
+    targetFase: FaseDia = item.faseDia,
+    explicitHour?: string | null
   ): Observable<MoveBlockResult> {
     if (!this.gateway) {
       return of({ moved: false, message: 'No hay conexión con la agenda.' });
     }
-    if (sourceFecha === targetFecha && item.faseDia === targetFase) {
+    const normalizedExplicit = explicitHour?.trim() || null;
+    if (
+      sourceFecha === targetFecha &&
+      item.faseDia === targetFase &&
+      (!normalizedExplicit || normalizedExplicit === (item.horaProgramada ?? ''))
+    ) {
       return of({ moved: false, message: '' });
     }
 
@@ -393,7 +399,8 @@ export class CalendarWeekStateService {
 
     const originalHour = item.horaProgramada || DEFAULT_HOUR_BY_PHASE[item.faseDia];
     const desiredHour =
-      targetFase === item.faseDia ? originalHour : DEFAULT_HOUR_BY_PHASE[targetFase];
+      normalizedExplicit ??
+      (targetFase === item.faseDia ? originalHour : DEFAULT_HOUR_BY_PHASE[targetFase]);
     const targetItems = targetDay?.items ?? [];
     const exclude = sameDay ? { tipo: item.tipo, itemId: item.itemId } : null;
     const initialConflict = detectScheduleConflict(desiredHour, item.tipo, targetItems, exclude);
@@ -477,6 +484,72 @@ export class CalendarWeekStateService {
         return of({ moved: false, message: 'No se pudo mover el bloque.' });
       })
     );
+  }
+
+  duplicateBlock(
+    targetFecha: string,
+    item: AgendaItem,
+    targetFase: FaseDia = item.faseDia
+  ): Observable<MoveBlockResult> {
+    if (!this.gateway) {
+      return of({ moved: false, message: 'No hay conexión con la agenda.' });
+    }
+
+    const targetDay = this.weekDays().find((d) => d.iso === targetFecha);
+    if (targetDay?.diaCerrado) {
+      return of({ moved: false, message: 'El día de destino ya está cerrado.' });
+    }
+    if (
+      targetDay?.items.some((existing) => existing.tipo === item.tipo && existing.itemId === item.itemId)
+    ) {
+      return of({
+        moved: false,
+        message: `Este bloque ya existe el ${formatShortDateLabel(targetFecha)}.`,
+      });
+    }
+
+    const originalHour = item.horaProgramada || DEFAULT_HOUR_BY_PHASE[item.faseDia];
+    const desiredHour =
+      targetFase === item.faseDia ? originalHour : DEFAULT_HOUR_BY_PHASE[targetFase];
+    const targetItems = targetDay?.items ?? [];
+    const initialConflict = detectScheduleConflict(desiredHour, item.tipo, targetItems);
+    const nextHour =
+      initialConflict?.severity === 'blocking'
+        ? findNextAvailableTimeInPhase(targetFase, targetItems, item.tipo)
+        : desiredHour;
+    if (detectScheduleConflict(nextHour, item.tipo, targetItems)?.severity === 'blocking') {
+      return of({
+        moved: false,
+        message: `La franja ${PHASE_LABEL_BY_ID[targetFase]} ya no tiene horario libre ese día.`,
+      });
+    }
+
+    const displayHour = formatTimeDisplay(nextHour, this.layoutService.timeFormat());
+    this.isMutatingSignal.set(true);
+    this.errorSignal.set(null);
+
+    return this.gateway
+      .planificarItem(item.tipo, {
+        itemId: item.itemId,
+        fecha: targetFecha,
+        faseDia: targetFase,
+        horaProgramada: nextHour,
+      })
+      .pipe(
+        switchMap(() => this.loadWeek()),
+        tap(() => {
+          this.isMutatingSignal.set(false);
+          this.syncActiveAgendaIfAffected([targetFecha]);
+        }),
+        map(() => ({
+          moved: true,
+          message: `Bloque duplicado en ${formatShortDateLabel(targetFecha)} (${displayHour}).`,
+        })),
+        catchError(() => {
+          this.isMutatingSignal.set(false);
+          return of({ moved: false, message: 'No se pudo duplicar el bloque.' });
+        })
+      );
   }
 
   replicateDayToWeekdays(sourceFecha: string): Observable<ReplicateWeekdaysResult> {

@@ -54,6 +54,7 @@ const TONE_ICON_CLASSES: Record<M3DialogTone, string> = {
       [attr.closedby]="managedClose() ? 'none' : (closeOnBackdrop() ? 'any' : 'closerequest')"
       (cancel)="onNativeCancel($event)"
       (close)="onNativeClose()"
+      (keydown.escape)="onEscapeKey($event)"
       (pointerdown)="onPointerDown($event)"
       (pointerup)="onPointerUp($event)">
       @if (aurora()) {
@@ -200,6 +201,7 @@ export class M3DialogComponent {
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
   private pressedOutside = false;
   private syncCloseEmitted = false;
+  private previouslyFocusedEl: HTMLElement | null = null;
 
   readonly hasCloseButton = computed(() =>
     this.showCloseButton() ?? this.variant() === 'expressive'
@@ -244,6 +246,8 @@ export class M3DialogComponent {
       if (shouldOpen) {
         this.syncCloseEmitted = false;
         if (!el.hasAttribute('open')) {
+          const active = el.ownerDocument?.activeElement;
+          this.previouslyFocusedEl = active instanceof HTMLElement ? active : null;
           if (typeof el.showModal === 'function') {
             try {
               el.showModal();
@@ -264,6 +268,7 @@ export class M3DialogComponent {
         } else {
           el.removeAttribute('open');
         }
+        this.restorePreviousFocus(el.ownerDocument);
       }
     });
   }
@@ -295,6 +300,13 @@ export class M3DialogComponent {
 
   onNativeCancel(event: Event): void {
     event.preventDefault();
+    this.dismiss('escape');
+  }
+
+  onEscapeKey(event: Event): void {
+    if (!this.open() || !this.managedClose()) return;
+    event.preventDefault();
+    event.stopPropagation();
     this.dismiss('escape');
   }
 
@@ -334,7 +346,33 @@ export class M3DialogComponent {
     if (this.open()) {
       this.open.set(false);
     }
+    this.restorePreviousFocus(el?.ownerDocument);
     this.closed.emit(reason);
+  }
+
+  private restorePreviousFocus(doc: Document | null | undefined): void {
+    const target = this.previouslyFocusedEl;
+    this.previouslyFocusedEl = null;
+    if (!target || !target.isConnected) return;
+
+    const tryFocus = () => {
+      if (!target.isConnected) return;
+      const current = doc?.activeElement;
+      if (!current || current === doc?.body || current === doc?.documentElement) {
+        try {
+          target.focus({ preventScroll: true });
+        } catch {
+          target.focus();
+        }
+      }
+    };
+
+    const win = doc?.defaultView;
+    if (win && typeof win.requestAnimationFrame === 'function') {
+      win.requestAnimationFrame(() => win.requestAnimationFrame(tryFocus));
+    } else {
+      tryFocus();
+    }
   }
 
   private isPointerOutside(event: PointerEvent, el: HTMLDialogElement): boolean {

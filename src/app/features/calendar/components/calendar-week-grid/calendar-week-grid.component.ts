@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { AgendaItem, FaseDia } from '../../../../core/models/agenda.model';
 import {
   TimeFormat,
@@ -16,11 +17,17 @@ export interface CalendarAddBlockEvent {
   readonly faseDia?: FaseDia;
 }
 
+export interface CalendarEditBlockEvent {
+  readonly fecha: string;
+  readonly item: AgendaItem;
+}
+
 export interface CalendarMoveBlockEvent {
   readonly sourceFecha: string;
   readonly targetFecha: string;
   readonly targetFase: FaseDia;
   readonly item: AgendaItem;
+  readonly mode: 'move' | 'duplicate';
 }
 
 interface ActiveDragPayload {
@@ -36,9 +43,13 @@ interface ActiveDragPayload {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-col flex-1',
+    '(document:keydown.escape)': 'onEscapeKey()',
+    '(document:keydown)': 'onModifierKeyChange($event)',
+    '(document:keyup)': 'onModifierKeyChange($event)',
   },
 })
 export class CalendarWeekGridComponent {
+  private readonly document = inject(DOCUMENT);
   readonly phases = CALENDAR_PHASES;
 
   readonly days = input.required<readonly CalendarWeekDay[]>();
@@ -46,9 +57,12 @@ export class CalendarWeekGridComponent {
   readonly isLoading = input<boolean>(false);
   readonly isMutating = input<boolean>(false);
   readonly timeFormat = input<TimeFormat>('12h');
+  readonly activeAddCellVtKey = input<string | null>(null);
+  readonly isPlanDialogOpen = input<boolean>(false);
 
   readonly daySelected = output<string>();
   readonly addForDay = output<CalendarAddBlockEvent>();
+  readonly editBlock = output<CalendarEditBlockEvent>();
   readonly openInAgenda = output<string>();
   readonly focusBlock = output<AgendaItem>();
   readonly moveBlock = output<CalendarMoveBlockEvent>();
@@ -56,6 +70,33 @@ export class CalendarWeekGridComponent {
 
   readonly draggedItem = signal<ActiveDragPayload | null>(null);
   readonly dropTargetKey = signal<string | null>(null);
+  readonly isCopyDrag = signal<boolean>(false);
+  private readonly modifierCopyHeld = signal<boolean>(false);
+
+  getAddCellVtName(fecha: string, fase: FaseDia): string | null {
+    const key = `${fecha}:${fase}`;
+    return this.activeAddCellVtKey() === key && !this.isPlanDialogOpen()
+      ? 'dialog-transform'
+      : null;
+  }
+
+  isAddCellInvisible(fecha: string, fase: FaseDia): boolean {
+    return this.activeAddCellVtKey() === `${fecha}:${fase}` && this.isPlanDialogOpen();
+  }
+
+  getAddCellButtonClass(fecha: string, fase: FaseDia): string {
+    const key = `${fecha}:${fase}`;
+    const isVtTarget = this.activeAddCellVtKey() === key;
+    const visibility = isVtTarget
+      ? 'opacity-100'
+      : 'opacity-0 group-hover/cell:opacity-100 focus-visible:opacity-100';
+    return [
+      'state-layer focus-ring-m3 mt-auto py-1.5 rounded-m3-md border border-dashed border-outline-sub/55',
+      'text-muted hover:text-main hover:border-tertiary/55 hover:bg-surface-box/80',
+      'flex items-center justify-center gap-1 text-[11px] font-medium transition-opacity m3-transition-fast cursor-pointer',
+      visibility,
+    ].join(' ');
+  }
 
   getMobileDayTabClass(day: CalendarWeekDay): string {
     const base =
@@ -81,14 +122,17 @@ export class CalendarWeekGridComponent {
     return `${base} rounded-m3-lg hover:bg-surface-box`;
   }
 
+  isCellDropTarget(day: CalendarWeekDay, fase: FaseDia): boolean {
+    return !day.diaCerrado && this.dropTargetKey() === `${day.iso}:${fase}`;
+  }
+
   getLaneCellClass(day: CalendarWeekDay, fase: FaseDia): string {
-    const key = `${day.iso}:${fase}`;
-    const isDropOver = this.dropTargetKey() === key && !day.diaCerrado;
+    const isDropOver = this.isCellDropTarget(day, fase);
     const base =
       'group/cell p-2 flex flex-col gap-2 min-w-0 min-h-[124px] transition-colors m3-transition-fast';
 
     if (isDropOver) {
-      return `${base} bg-tertiary-box/45 ring-2 ring-inset ring-tertiary/60 rounded-m3-lg`;
+      return `${base} bg-tertiary-box/45 ring-2 ring-inset ring-tertiary/60 rounded-m3-md`;
     }
     if (day.isSelected) {
       return `${base} bg-surface-box/45`;
@@ -96,19 +140,44 @@ export class CalendarWeekGridComponent {
     return base;
   }
 
-  getBlockPillClass(item: AgendaItem, diaCerrado = false): string {
-    const base =
-      'group relative w-full text-start p-2.5 rounded-m3-lg hover:rounded-m3-xl transition-[background-color,border-radius,transform,opacity] duration-m3-short4 ease-m3-spring-fast-spatial flex flex-col gap-1 border';
-    const done = item.completado ? ' opacity-60' : '';
-    const dragCursor = diaCerrado ? '' : ' cursor-grab active:cursor-grabbing';
+  isItemDragged(fecha: string, item: AgendaItem): boolean {
+    const active = this.draggedItem();
+    return (
+      active !== null &&
+      active.sourceFecha === fecha &&
+      active.item.tipo === item.tipo &&
+      active.item.itemId === item.itemId
+    );
+  }
+
+  getBlockCardClass(item: AgendaItem, fecha: string, diaCerrado = false): string {
+    const classes = [
+      'group relative w-full rounded-m3-md p-2.5 flex flex-col gap-1',
+      'transition-[background-color,box-shadow,transform,opacity] duration-m3-short4 ease-m3-spring-fast-spatial',
+    ];
 
     if (item.tipo === 'ENFOQUE') {
-      return `${base} bg-tertiary-box text-on-tertiary-box border-tertiary/30${done}${dragCursor}`;
+      classes.push('bg-tertiary-box/85 text-on-tertiary-box');
+      if (!diaCerrado) classes.push('hover:bg-tertiary-box');
+    } else if (item.tipo === 'RUTINA') {
+      classes.push('bg-sec-box/80 text-on-sec-box');
+      if (!diaCerrado) classes.push('hover:bg-sec-box');
+    } else {
+      classes.push('bg-surface-high/90 text-main');
+      if (!diaCerrado) classes.push('hover:bg-surface-highest');
     }
-    if (item.tipo === 'RUTINA') {
-      return `${base} bg-sec-box/85 text-on-sec-box border-outline-sub/35${done}${dragCursor}`;
+
+    if (!diaCerrado) {
+      classes.push('hover:-translate-y-0.5 hover:shadow-m3-level2 motion-reduce:hover:translate-y-0');
     }
-    return `${base} bg-surface-high text-main border-outline-sub/45${done}${dragCursor}`;
+
+    if (this.isItemDragged(fecha, item)) {
+      classes.push('opacity-40 scale-[0.98]');
+    } else if (item.completado) {
+      classes.push('opacity-60');
+    }
+
+    return classes.join(' ');
   }
 
   formatTime(hhmm: string | null | undefined): string {
@@ -146,7 +215,12 @@ export class CalendarWeekGridComponent {
     return null;
   }
 
-  moveBlockInDirection(sourceIso: string, item: AgendaItem, direction: -1 | 1): void {
+  moveBlockInDirection(
+    sourceIso: string,
+    item: AgendaItem,
+    direction: -1 | 1,
+    mode: 'move' | 'duplicate' = 'move'
+  ): void {
     const target = this.getAdjacentOpenDay(sourceIso, direction);
     if (!target) return;
 
@@ -155,27 +229,86 @@ export class CalendarWeekGridComponent {
       targetFecha: target.iso,
       targetFase: item.faseDia,
       item,
+      mode,
     });
+  }
+
+  duplicateBlockToNextOpenDay(sourceIso: string, item: AgendaItem): void {
+    const target =
+      this.getAdjacentOpenDay(sourceIso, 1) ?? this.getAdjacentOpenDay(sourceIso, -1);
+    if (!target) return;
+
+    this.moveBlock.emit({
+      sourceFecha: sourceIso,
+      targetFecha: target.iso,
+      targetFase: item.faseDia,
+      item,
+      mode: 'duplicate',
+    });
+  }
+
+  onModifierKeyChange(event: KeyboardEvent): void {
+    const held = Boolean(event.shiftKey || event.ctrlKey || event.altKey);
+    this.modifierCopyHeld.set(held);
+    if (this.draggedItem()) {
+      this.isCopyDrag.set(held);
+    }
+  }
+
+  onMobileTabKeydown(event: KeyboardEvent, index: number): void {
+    const list = this.days();
+    if (list.length === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % list.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + list.length) % list.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = list.length - 1;
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      this.daySelected.emit(list[nextIndex].iso);
+    }
+  }
+
+  onEscapeKey(): void {
+    if (this.draggedItem() || this.dropTargetKey()) {
+      this.draggedItem.set(null);
+      this.dropTargetKey.set(null);
+      this.isCopyDrag.set(false);
+    }
   }
 
   onDragStart(event: DragEvent, sourceFecha: string, item: AgendaItem): void {
     this.draggedItem.set({ sourceFecha, item });
+    const copy = Boolean(
+      this.modifierCopyHeld() || event.shiftKey || event.ctrlKey || event.altKey
+    );
+    this.isCopyDrag.set(copy);
+
     if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.effectAllowed = 'copyMove';
       event.dataTransfer.setData('text/plain', `${sourceFecha}|${item.tipo}|${item.itemId}`);
+      this.attachCleanDragGhost(event, item);
     }
   }
 
   onDragEnd(): void {
     this.draggedItem.set(null);
     this.dropTargetKey.set(null);
+    this.isCopyDrag.set(false);
   }
 
   onCellDragOver(event: DragEvent, day: CalendarWeekDay, fase: FaseDia): void {
     if (day.diaCerrado || !this.draggedItem()) return;
     event.preventDefault();
+    const copy = Boolean(
+      this.modifierCopyHeld() || event.shiftKey || event.ctrlKey || event.altKey
+    );
+    if (this.isCopyDrag() !== copy) {
+      this.isCopyDrag.set(copy);
+    }
     if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'move';
+      event.dataTransfer.dropEffect = copy ? 'copy' : 'move';
     }
     const key = `${day.iso}:${fase}`;
     if (this.dropTargetKey() !== key) {
@@ -193,17 +326,77 @@ export class CalendarWeekGridComponent {
   onCellDrop(event: DragEvent, day: CalendarWeekDay, fase: FaseDia): void {
     event.preventDefault();
     const payload = this.draggedItem();
+    const isDuplicate = Boolean(
+      this.modifierCopyHeld() || event.shiftKey || event.ctrlKey || event.altKey || this.isCopyDrag()
+    );
     this.draggedItem.set(null);
     this.dropTargetKey.set(null);
+    this.isCopyDrag.set(false);
 
     if (!payload || day.diaCerrado) return;
-    if (payload.sourceFecha === day.iso && payload.item.faseDia === fase) return;
+    if (!isDuplicate && payload.sourceFecha === day.iso && payload.item.faseDia === fase) return;
+    if (isDuplicate && payload.sourceFecha === day.iso) return;
 
     this.moveBlock.emit({
       sourceFecha: payload.sourceFecha,
       targetFecha: day.iso,
       targetFase: fase,
       item: payload.item,
+      mode: isDuplicate ? 'duplicate' : 'move',
     });
+  }
+
+  private attachCleanDragGhost(event: DragEvent, item: AgendaItem): void {
+    const dt = event.dataTransfer;
+    const sourceEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    if (!dt || !sourceEl || typeof dt.setDragImage !== 'function' || !this.document.body) {
+      return;
+    }
+
+    const win = this.document.defaultView;
+    const computedStyle = win?.getComputedStyle(sourceEl);
+    const rect = sourceEl.getBoundingClientRect();
+
+    const ghost = this.document.createElement('div');
+    ghost.style.position = 'fixed';
+    ghost.style.top = '-9999px';
+    ghost.style.left = '-9999px';
+    ghost.style.width = `${Math.max(120, Math.round(rect.width))}px`;
+    ghost.style.padding = '10px 12px';
+    ghost.style.borderRadius = '12px';
+    ghost.style.backgroundColor = computedStyle?.backgroundColor || 'var(--md-sys-color-surface-container-high)';
+    ghost.style.color = computedStyle?.color || 'var(--md-sys-color-on-surface)';
+    ghost.style.fontFamily = computedStyle?.fontFamily || 'inherit';
+    ghost.style.fontSize = '13px';
+    ghost.style.fontWeight = '500';
+    ghost.style.lineHeight = '1.3';
+    ghost.style.pointerEvents = 'none';
+    ghost.style.boxSizing = 'border-box';
+
+    const timeLine = this.document.createElement('div');
+    timeLine.textContent = this.formatTime(item.horaProgramada);
+    timeLine.style.fontSize = '11px';
+    timeLine.style.fontWeight = '600';
+    timeLine.style.opacity = '0.8';
+    timeLine.style.marginBottom = '2px';
+
+    const titleLine = this.document.createElement('div');
+    titleLine.textContent = item.titulo;
+    titleLine.style.whiteSpace = 'nowrap';
+    titleLine.style.overflow = 'hidden';
+    titleLine.style.textOverflow = 'ellipsis';
+
+    ghost.appendChild(timeLine);
+    ghost.appendChild(titleLine);
+    this.document.body.appendChild(ghost);
+
+    dt.setDragImage(ghost, Math.round(rect.width / 2), 20);
+
+    const cleanup = () => ghost.remove();
+    if (win && typeof win.requestAnimationFrame === 'function') {
+      win.requestAnimationFrame(cleanup);
+    } else {
+      setTimeout(cleanup, 0);
+    }
   }
 }

@@ -253,6 +253,7 @@ describe('CalendarPage', () => {
       targetFecha: wednesdayIso,
       targetFase: 'NOCHE',
       item,
+      mode: 'move',
     });
 
     expect(agendaGatewaySpy.planificarItem).toHaveBeenCalledWith('ENFOQUE', {
@@ -380,6 +381,7 @@ describe('CalendarPage', () => {
       targetFecha: wednesdayIso,
       targetFase: 'TARDE',
       item: sampleWeekHistory[0].items![0],
+      mode: 'move',
     });
 
     expect(agendaGatewaySpy.planificarItem).toHaveBeenCalledWith('ENFOQUE', {
@@ -388,5 +390,78 @@ describe('CalendarPage', () => {
       faseDia: 'TARDE',
       horaProgramada: '14:00',
     });
+  });
+
+  it('supports Alt-duplicate without removing source block and click-to-edit exact hour with accessible triggers', () => {
+    const item = sampleWeekHistory[0].items![0];
+    agendaGatewaySpy.planificarItem.calls.reset();
+    agendaGatewaySpy.desplanificarItem.calls.reset();
+
+    // Duplicate mode keeps source block intact
+    component.onMoveBlock({
+      sourceFecha: mondayIso,
+      targetFecha: wednesdayIso,
+      targetFase: 'TARDE',
+      item,
+      mode: 'duplicate',
+    });
+
+    expect(agendaGatewaySpy.planificarItem).toHaveBeenCalledWith('ENFOQUE', {
+      itemId: 'task-1',
+      fecha: wednesdayIso,
+      faseDia: 'TARDE',
+      horaProgramada: '15:15',
+    });
+    expect(agendaGatewaySpy.desplanificarItem).not.toHaveBeenCalled();
+
+    // Accessible click/Enter on a block opens Reprogramar dialog preserving exact hour
+    const editBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      'button[aria-label^="Reprogramar Código puro sin IA"]'
+    ) as HTMLButtonElement | null;
+    expect(editBtn).toBeTruthy();
+
+    component.onEditBlock({ fecha: mondayIso, item });
+    expect(component.isPlanDialogOpen()).toBeTrue();
+    expect(component.planPreset()?.headline).toBe('Reprogramar bloque');
+    expect(component.planPreset()?.horaProgramada).toBe('15:15');
+
+    agendaGatewaySpy.planificarItem.calls.reset();
+    agendaGatewaySpy.desplanificarItem.calls.reset();
+
+    component.onPlanSubmitted({
+      mode: 'existing',
+      tipo: 'ENFOQUE',
+      titulo: '',
+      itemId: 'task-1',
+      pomodorosEstimados: 3,
+      seriesTotales: 1,
+      diasSemana: ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB', 'DOM'],
+      scheduleInTimeline: true,
+      faseDia: 'TARDE',
+      horaProgramada: '16:30',
+    });
+
+    expect(agendaGatewaySpy.desplanificarItem).toHaveBeenCalledWith(mondayIso, 'ENFOQUE', 'task-1');
+    expect(agendaGatewaySpy.planificarItem).toHaveBeenCalledWith('ENFOQUE', {
+      itemId: 'task-1',
+      fecha: mondayIso,
+      faseDia: 'TARDE',
+      horaProgramada: '16:30',
+    });
+    expect(component.isPlanDialogOpen()).toBeFalse();
+  });
+
+  it('orchestrates Container Transform when opening the dialog from a specific day/phase + cell button', () => {
+    component.openAddForDay({ fecha: wednesdayIso, faseDia: 'TARDE' });
+
+    expect(component.activeVtSource()).toBe('cell-add');
+    expect(component.activeAddCellVtKey()).toBe(`${wednesdayIso}:TARDE`);
+    expect(component.isPlanDialogOpen()).toBeTrue();
+    expect(component.planDialogVtName()).toBe('dialog-transform');
+
+    component.closePlanDialog();
+    expect(component.isPlanDialogOpen()).toBeFalse();
+    expect(component.activeVtSource()).toBeNull();
+    expect(component.activeAddCellVtKey()).toBeNull();
   });
 });
