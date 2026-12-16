@@ -24,15 +24,15 @@
       </span>
     </div>
 
-    <div class="max-w-full overflow-x-auto scrollbar-none">
-      <m3-button-group
-        variant="connected"
-        size="xs"
-        ariaLabel="Tipo de intención"
-        [options]="tabOptions()"
-        [value]="[activeTab()]"
-        (selectionChange)="onTabChange($event)" />
-    </div>
+    <m3-button-group
+      class="block w-full"
+      variant="connected"
+      size="xs"
+      customClass="w-full [&>.m3-btn]:flex-auto"
+      ariaLabel="Tipo de intención"
+      [options]="tabOptions"
+      [value]="[activeTab()]"
+      (selectionChange)="onTabChange($event)" />
 
     @if (activeTab() === 'ENFOQUE') {
       @if (focusTasks().length > 0) {
@@ -87,7 +87,7 @@
         </ul>
       } @else {
         <p class="py-3 text-[13px] text-muted">
-          Aún no creaste hábitos diarios.
+          Sin hábitos diarios registrados.
         </p>
       }
     } @else {
@@ -114,16 +114,6 @@
           Sin recordatorios pendientes.
         </p>
       }
-    }
-
-    @if (!targetDayClosed()) {
-      <m3-button
-        variant="text"
-        size="sm"
-        icon="add_circle"
-        (action)="createNewForDay.emit(activeTab())">
-        Crear nueva intención para {{ targetDayLabel() }}
-      </m3-button>
     }
   </section>
 </m3-card>

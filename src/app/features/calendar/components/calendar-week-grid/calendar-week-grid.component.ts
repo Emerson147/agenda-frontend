@@ -168,7 +168,9 @@ export class CalendarWeekGridComponent {
     }
 
     if (!diaCerrado) {
-      classes.push('hover:-translate-y-0.5 hover:shadow-m3-level2 motion-reduce:hover:translate-y-0');
+      classes.push(
+        'cursor-grab active:cursor-grabbing hover:-translate-y-0.5 hover:shadow-m3-level2 motion-reduce:hover:translate-y-0'
+      );
     }
 
     if (this.isItemDragged(fecha, item)) {

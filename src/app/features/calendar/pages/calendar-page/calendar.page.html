@@ -117,8 +117,7 @@
         [reminders]="agendaService.pendingRecordatorios()"
         [targetDayLabel]="selectedDayLabel()"
         [targetDayClosed]="calendarState.selectedDay().diaCerrado"
-        (scheduleExisting)="onScheduleExistingFromTray($event)"
-        (createNewForDay)="openAddForDay({ fecha: calendarState.selectedDayIso() }, $event)" />
+        (scheduleExisting)="onScheduleExistingFromTray($event)" />
 
       <app-calendar-rhythm-card [summary]="calendarState.weekSummary()" />
     </div>
