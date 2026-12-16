@@ -1,64 +1,130 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { RutinaDiaria } from '../../../../core/models/agenda.model';
-import { M3ButtonComponent, M3CardComponent, M3DividerComponent } from '../../../../shared/ui';
+import { M3CardComponent } from '../../../../shared/ui';
 import { HistoryRangeDays, TrackerDayCell } from '../../models/dashboard.model';
+
+export interface ChartPopoverState {
+  readonly cell: TrackerDayCell;
+  readonly leftPercent: number;
+  readonly align: 'start' | 'center' | 'end';
+}
 
 @Component({
   selector: 'app-dashboard-habit-tracker',
   standalone: true,
-  imports: [M3CardComponent, M3DividerComponent, M3ButtonComponent],
+  imports: [M3CardComponent],
   templateUrl: './dashboard-habit-tracker.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex flex-col h-full',
+    class: 'flex flex-col w-full',
   },
 })
 export class DashboardHabitTrackerComponent {
   readonly days = input.required<readonly TrackerDayCell[]>();
   readonly rangeDays = input.required<HistoryRangeDays>();
-  readonly streakDays = input.required<number>();
-  readonly closedDaysCount = input.required<number>();
-  readonly habitsCompletedToday = input.required<number>();
-  readonly habitsTotalToday = input.required<number>();
-  readonly routines = input.required<readonly RutinaDiaria[]>();
 
-  readonly markHabitSeries = output<string>();
   readonly openAgendaDate = output<string>();
 
-  readonly selectedDayFecha = signal<string | null>(null);
+  readonly hoveredIndex = signal<number | null>(null);
 
-  readonly selectedCell = computed<TrackerDayCell | null>(() => {
-    const fecha = this.selectedDayFecha();
+  readonly activePopover = computed<ChartPopoverState | null>(() => {
+    const idx = this.hoveredIndex();
     const list = this.days();
-    if (!list.length) return null;
-    return (fecha ? list.find((d) => d.fecha === fecha) : null) ?? list[list.length - 1];
+    if (idx === null || idx < 0 || idx >= list.length) {
+      return null;
+    }
+
+    const total = list.length;
+    const leftPercent = Number((((idx + 0.5) / total) * 100).toFixed(2));
+    const ratio = (idx + 0.5) / total;
+    const align: 'start' | 'center' | 'end' =
+      ratio < 0.14 ? 'start' : ratio > 0.86 ? 'end' : 'center';
+
+    return {
+      cell: list[idx],
+      leftPercent,
+      align,
+    };
   });
 
-  selectDay(fecha: string): void {
-    this.selectedDayFecha.set(fecha);
+  onBarEnter(index: number): void {
+    this.hoveredIndex.set(index);
   }
 
-  isRoutineDone(rutina: RutinaDiaria): boolean {
-    return (rutina.seriesCompletadasHoy ?? 0) >= rutina.seriesTotales;
+  onBarLeave(index: number): void {
+    if (this.hoveredIndex() === index) {
+      this.hoveredIndex.set(null);
+    }
   }
 
-  getRoutineDots(rutina: RutinaDiaria): boolean[] {
-    const total = Math.max(1, Math.min(8, rutina.seriesTotales));
-    const done = Math.max(0, Math.min(total, rutina.seriesCompletadasHoy ?? 0));
-    return Array.from({ length: total }, (_, idx) => idx < done);
+  getPopoverTransform(align: 'start' | 'center' | 'end'): string {
+    if (align === 'start') return 'translateX(-6%)';
+    if (align === 'end') return 'translateX(-94%)';
+    return 'translateX(-50%)';
+  }
+
+  getBarHeightPercent(cell: TrackerDayCell): number {
+    if (cell.status === 'empty') {
+      return 0;
+    }
+    return Math.max(16, Math.min(100, cell.completionPercent));
+  }
+
+  getBarWidthClass(): string {
+    const count = this.days().length;
+    if (count <= 7) return 'w-full max-w-[28px]';
+    if (count <= 14) return 'w-full max-w-[18px]';
+    return 'w-full max-w-[11px]';
+  }
+
+  getBarClass(cell: TrackerDayCell, isHovered: boolean): string {
+    const width = this.getBarWidthClass();
+    if (cell.status === 'empty') {
+      const classes = [
+        width,
+        'h-1.5 rounded-full transition-[background-color,transform] duration-m3-short4 ease-m3-spring-fast-spatial',
+      ];
+      classes.push(isHovered ? 'bg-outline scale-y-150' : 'bg-outline-sub/55');
+      return classes.join(' ');
+    }
+
+    const classes = [
+      width,
+      'rounded-t-full rounded-b-[4px] transition-[height,background-color,transform,opacity,box-shadow] duration-m3-medium1 ease-m3-spring-default-spatial origin-bottom group-active:scale-y-95',
+    ];
+    if (cell.status === 'closed') {
+      classes.push('bg-tertiary');
+    } else {
+      classes.push('bg-primary');
+    }
+    classes.push(isHovered ? 'opacity-100 scale-x-115 -translate-y-0.5 shadow-m3-level1' : 'opacity-82');
+    return classes.join(' ');
+  }
+
+  shouldShowAxisLabel(cell: TrackerDayCell, index: number): boolean {
+    const total = this.days().length;
+    if (total <= 14) return true;
+    if (cell.isToday || index === 0 || index === total - 1) return true;
+    if (this.hoveredIndex() === index) return true;
+    return index % 5 === 0;
   }
 
   getDayStatusLabel(cell: TrackerDayCell): string {
     if (cell.status === 'closed') {
-      return cell.reflexionesCount > 0
-        ? `Jornada cerrada con ${cell.reflexionesCount} ${cell.reflexionesCount === 1 ? 'reflexión' : 'reflexiones'}`
-        : 'Jornada cerrada';
+      const blocks =
+        cell.itemsTotales > 0
+          ? `${cell.itemsCompletados}/${cell.itemsTotales} bloques`
+          : 'Jornada sellada';
+      if (cell.reflexionesCount > 0) {
+        const refLabel = cell.reflexionesCount === 1 ? 'reflexión' : 'reflexiones';
+        return `${blocks} · ${cell.reflexionesCount} ${refLabel}`;
+      }
+      return blocks;
     }
     if (cell.status === 'active') {
       return cell.itemsTotales > 0
         ? `${cell.itemsCompletados}/${cell.itemsTotales} bloques en agenda`
-        : 'Actividad registrada';
+        : 'Avance en hábitos';
     }
-    return 'Sin registros guardados';
+    return 'Sin registros';
   }
 }

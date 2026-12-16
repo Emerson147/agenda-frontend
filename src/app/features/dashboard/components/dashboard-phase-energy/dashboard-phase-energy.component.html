@@ -1,0 +1,89 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col justify-between gap-4">
+  <section aria-labelledby="moment-energy-heading" class="flex-1 flex flex-col justify-between gap-4">
+
+    <!-- Momento actual accionable -->
+    <div class="flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span
+            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+            [class.bg-tertiary-box]="now().mode === 'pomodoro' || now().mode === 'upcoming'"
+            [class.text-on-tertiary-box]="now().mode === 'pomodoro' || now().mode === 'upcoming'"
+            [class.bg-surface-high]="now().mode !== 'pomodoro' && now().mode !== 'upcoming'"
+            [class.text-muted]="now().mode !== 'pomodoro' && now().mode !== 'upcoming'"
+            aria-hidden="true">
+            <span class="material-symbols-rounded text-[19px]">{{ now().icon }}</span>
+          </span>
+          <div class="flex flex-col min-w-0">
+            <span class="text-[13px] text-muted leading-snug">{{ now().eyebrow }}</span>
+            <h2 id="moment-energy-heading" class="text-[16px] font-medium text-main truncate leading-snug">
+              {{ now().title }}
+            </h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[13px] text-muted truncate tabular-nums">
+          {{ now().subtitle }}
+        </span>
+        <m3-button
+          [variant]="now().mode === 'pomodoro' || now().mode === 'upcoming' ? 'filled' : 'tonal'"
+          size="xs"
+          [morph]="true"
+          icon="arrow_forward"
+          [iconTrailing]="true"
+          (action)="activateNow.emit(now())">
+          {{ now().actionLabel }}
+        </m3-button>
+      </div>
+    </div>
+
+    <m3-divider />
+
+    <!-- Rendimiento real por franja del día (Mañana · Tarde · Noche) -->
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h3 class="text-[15px] font-medium text-main">Energía por franja</h3>
+        <p class="text-[13px] text-muted">{{ peakPhaseLabel() }}</p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        @for (item of phases(); track item.phase) {
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2 text-[13px]">
+              <span class="inline-flex items-center gap-1.5 text-main font-medium">
+                <span
+                  class="material-symbols-rounded text-[17px]"
+                  [class.text-tertiary]="item.isPeak"
+                  [class.text-muted]="!item.isPeak"
+                  aria-hidden="true">
+                  {{ item.icon }}
+                </span>
+                {{ item.label }}
+              </span>
+              <span class="text-muted tabular-nums">
+                {{ item.completed }}/{{ item.total }} · {{ item.percent }}%
+              </span>
+            </div>
+
+            <m3-linear-progress
+              [value]="item.percent"
+              [color]="item.isPeak ? 'tertiary' : 'primary'"
+              size="md"
+              [wavy]="item.isPeak"
+              [wavelength]="40"
+              [amplitude]="3"
+              [showStop]="false"
+              [ariaLabel]="item.label + ': ' + item.percent + ' por ciento'" />
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</m3-card>

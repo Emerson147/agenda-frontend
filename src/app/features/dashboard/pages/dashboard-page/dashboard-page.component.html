@@ -1,9 +1,9 @@
-<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 pb-10 max-w-[1600px] mx-auto flex flex-col gap-6">
+<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 pb-10 max-w-[1580px] mx-auto flex flex-col gap-6">
 
-  <!-- Cabecera editorial serena con selector de historial real -->
-  <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-    <div class="flex flex-col gap-1.5 max-w-2xl">
-      <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.08]">
+  <!-- Cabecera limpia: saludo editorial + único selector de periodo -->
+  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.06]">
         {{ personalizedGreeting() }}<span class="text-tertiary">.</span>
       </h1>
 
@@ -15,85 +15,86 @@
         <span aria-hidden="true">·</span>
         <span>{{ circadianGreeting().phase }}</span>
       </p>
-
-      <p class="text-[14px] text-muted leading-relaxed max-w-[60ch]">
-        {{ circadianGreeting().phrase }}
-      </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3 shrink-0 max-w-full">
-      <div class="max-w-full overflow-x-auto scrollbar-none">
-        <m3-button-group
-          variant="connected"
-          size="sm"
-          ariaLabel="Ventana de historial"
-          [options]="rangeOptions"
-          [value]="[state.selectedRange() + '']"
-          (selectionChange)="onRangeChange($event)" />
-      </div>
-
-      <a
-        m3-button
-        routerLink="/agenda"
-        variant="tonal"
-        size="md"
-        [morph]="true"
-        icon="calendar_today">
-        Agenda
-      </a>
-
-      <a
-        m3-button
-        routerLink="/sanctuary"
-        variant="filled"
-        size="md"
-        [morph]="true"
-        [icon]="state.isPomodoroRunning() ? 'timer' : 'spa'">
-        {{ primaryActionLabel() }}
-      </a>
+    <div class="shrink-0 max-w-full overflow-x-auto scrollbar-none">
+      <m3-button-group
+        variant="connected"
+        size="sm"
+        ariaLabel="Ventana de historial"
+        [options]="rangeOptions"
+        [value]="[state.selectedRange() + '']"
+        (selectionChange)="onRangeChange($event)" />
     </div>
   </header>
 
-  <!-- Fila 1: Tracker real de hábitos y constancia (7 cols) + Pulso de constancia M3 (5 cols) -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-    <div class="lg:col-span-7">
+  <!-- Layout maestro de 2 columnas: Centro analítico (8 cols) + Panel derecho de perfil/bandeja/diario (4 cols) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+    <!-- COLUMNA CENTRAL (8 cols) -->
+    <div class="xl:col-span-8 flex flex-col gap-5 min-w-0">
+
+      <!-- Trío tonal OKLCH: Cumplimiento + sparkline | Racha + onda activa | Enfoque profundo -->
+      <app-dashboard-tonal-summary
+        [days]="state.trackerDays()"
+        [rangeDays]="state.selectedRange()"
+        [averageCompletionPercent]="state.averageCompletionPercent()"
+        [closedDaysCount]="state.closedDaysCount()"
+        [activeDaysCount]="state.activeDaysCount()"
+        [streakDays]="state.currentStreakDays()"
+        [bestStreakDays]="state.bestStreakDays()"
+        [totalFocusMinutes]="state.focusSummary().totalFocusMinutes"
+        [completedCycles]="state.focusSummary().completedCycles"
+        [estimatedCycles]="state.focusSummary().estimatedCycles"
+        [focusPercent]="state.focusSummary().percent"
+        [completedTasksCount]="state.focusSummary().completedTasksCount" />
+
+      <!-- Bloque medio asimétrico: Progreso por hábito hoy (7) + Momento actual & Energía por franja (5) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        <div class="md:col-span-7">
+          <app-dashboard-habits-progress
+            [items]="state.habitProgressItems()"
+            [completedCount]="state.habitsTodaySummary().completed"
+            [totalCount]="state.habitsTodaySummary().total" />
+        </div>
+
+        <div class="md:col-span-5">
+          <app-dashboard-phase-energy
+            [now]="state.nowSnapshot()"
+            [phases]="state.phasePerformance()"
+            (activateNow)="onActivateNow($event)" />
+        </div>
+      </div>
+
+      <!-- Gráfico de Ritmo diario con popover flotante M3 al hover (sin cajas grises detrás) -->
       <app-dashboard-habit-tracker
         [days]="state.trackerDays()"
         [rangeDays]="state.selectedRange()"
-        [streakDays]="state.currentStreakDays()"
-        [closedDaysCount]="state.closedDaysCount()"
-        [habitsCompletedToday]="state.habitsTodaySummary().completed"
-        [habitsTotalToday]="state.habitsTodaySummary().total"
-        [routines]="state.todayRoutines()"
-        (markHabitSeries)="onMarkHabitSeries($event)"
         (openAgendaDate)="onOpenAgendaDate($event)" />
     </div>
 
-    <div class="lg:col-span-5">
-      <app-dashboard-harmony-card [snapshot]="state.harmonySnapshot()" />
-    </div>
-  </div>
+    <!-- PANEL DERECHO (4 cols): Perfil + Semana L–D | Bandeja rápida | Diario nocturno -->
+    <aside aria-label="Resumen personal y bandejas" class="xl:col-span-4 flex flex-col gap-5 min-w-0">
+      <app-dashboard-profile-rail
+        [displayName]="profileService.displayName()"
+        [zonaHoraria]="profileService.zonaHoraria()"
+        [weekPulse]="state.weekPulse()"
+        (openAgendaDate)="onOpenAgendaDate($event)" />
 
-  <!-- Fila 2: Diario nocturno de reflexiones reales (7 cols) + Enfoques activos reales (5 cols) -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch flex-1">
-    <div class="lg:col-span-7">
+      <app-dashboard-focus-summary
+        [pendingTasks]="state.pendingFocusTasks()"
+        [isPomodoroRunning]="state.isPomodoroRunning()"
+        [pendingIdeas]="state.pendingIdeas()"
+        [pendingReminders]="state.pendingReminders()"
+        (launchTask)="onLaunchTask($event)" />
+
       <app-dashboard-journal-card
         [entries]="state.journalEntries()"
         [rangeDays]="state.selectedRange()" />
-    </div>
-
-    <div class="lg:col-span-5">
-      <app-dashboard-focus-summary
-        [pendingTasks]="state.pendingFocusTasks()"
-        [completedTasksCount]="state.focusSummary().completedTasksCount"
-        [activeSanctuaryTask]="state.activeSanctuaryTask()"
-        [isPomodoroRunning]="state.isPomodoroRunning()"
-        [pendingRemindersCount]="state.pendingRemindersCount()"
-        (launchTask)="onLaunchTask($event)" />
-    </div>
+    </aside>
   </div>
 
-  <div role="region" aria-label="Notificaciones del tablero">
+  <div role="region" aria-label="Notificaciones del dashboard">
     <m3-snackbar
       [(open)]="snackbarOpen"
       [message]="snackbarMessage()" />

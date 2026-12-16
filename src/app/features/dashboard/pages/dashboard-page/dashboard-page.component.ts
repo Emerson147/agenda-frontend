@@ -7,36 +7,44 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
 import { AgendaService } from '../../../../core/services/agenda.service';
+import { IdeaInboxService } from '../../../../core/services/idea-inbox.service';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
 import {
-  M3ButtonAnchorComponent,
   M3ButtonGroupComponent,
   M3ButtonGroupOption,
   M3SnackbarComponent,
 } from '../../../../shared/ui';
 import { DashboardFocusSummaryComponent } from '../../components/dashboard-focus-summary/dashboard-focus-summary.component';
 import { DashboardHabitTrackerComponent } from '../../components/dashboard-habit-tracker/dashboard-habit-tracker.component';
-import { DashboardHarmonyCardComponent } from '../../components/dashboard-harmony-card/dashboard-harmony-card.component';
+import { DashboardHabitsProgressComponent } from '../../components/dashboard-habits-progress/dashboard-habits-progress.component';
 import { DashboardJournalCardComponent } from '../../components/dashboard-journal-card/dashboard-journal-card.component';
-import { CircadianGreeting, HistoryRangeDays } from '../../models/dashboard.model';
+import { DashboardPhaseEnergyComponent } from '../../components/dashboard-phase-energy/dashboard-phase-energy.component';
+import { DashboardProfileRailComponent } from '../../components/dashboard-profile-rail/dashboard-profile-rail.component';
+import { DashboardTonalSummaryComponent } from '../../components/dashboard-tonal-summary/dashboard-tonal-summary.component';
+import {
+  CircadianGreeting,
+  DashboardNowSnapshot,
+  HistoryRangeDays,
+} from '../../models/dashboard.model';
 import { DashboardStateService } from '../../services/dashboard-state.service';
 
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
   imports: [
-    RouterLink,
-    M3ButtonAnchorComponent,
     M3ButtonGroupComponent,
     M3SnackbarComponent,
+    DashboardTonalSummaryComponent,
+    DashboardHabitsProgressComponent,
+    DashboardPhaseEnergyComponent,
     DashboardHabitTrackerComponent,
-    DashboardHarmonyCardComponent,
-    DashboardJournalCardComponent,
+    DashboardProfileRailComponent,
     DashboardFocusSummaryComponent,
+    DashboardJournalCardComponent,
   ],
   templateUrl: './dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +56,7 @@ export class DashboardPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly agendaService = inject(AgendaService);
   private readonly tareaService = inject(TareaEnfoqueService);
+  private readonly ideaInboxService = inject(IdeaInboxService);
   private readonly router = inject(Router);
   readonly state = inject(DashboardStateService);
   readonly profileService = inject(PracticanteProfileService);
@@ -67,7 +76,7 @@ export class DashboardPageComponent {
     if (hour >= 5 && hour < 12) {
       return {
         greeting: 'Buenos días',
-        phrase: 'Mente despejada para avanzar en tus hábitos y tu enfoque principal con calma.',
+        phrase: 'Vista serena de tu semana, tus hábitos y tu enfoque.',
         icon: 'wb_sunny',
         phase: 'Fase matutina',
       };
@@ -75,7 +84,7 @@ export class DashboardPageComponent {
     if (hour >= 12 && hour < 18) {
       return {
         greeting: 'Buenas tardes',
-        phrase: 'Mantén una cadencia pausada y protege tu atención entre bloques.',
+        phrase: 'Mantén una cadencia pausada entre bloques.',
         icon: 'light_mode',
         phase: 'Fase diurna',
       };
@@ -83,14 +92,14 @@ export class DashboardPageComponent {
     if (hour >= 18 && hour < 22) {
       return {
         greeting: 'Ocaso sereno',
-        phrase: 'Revisa cómo avanzaste hoy y prepara tu cierre nocturno sin prisa.',
+        phrase: 'Revisa tu pulso del día antes del cierre nocturno.',
         icon: 'wb_twilight',
         phase: 'Fase de ocaso',
       };
     }
     return {
       greeting: 'Noche contemplativa',
-      phrase: 'Tu espejo real de constancia. Cierra el día y descansa con tranquilidad.',
+      phrase: 'Tu espejo real de constancia.',
       icon: 'bedtime',
       phase: 'Fase nocturna',
     };
@@ -111,20 +120,18 @@ export class DashboardPageComponent {
     return name ? `${base}, ${name}` : base;
   });
 
-  readonly primaryActionLabel = computed(() =>
-    this.state.isPomodoroRunning() ? 'Volver al enfoque' : 'Abrir Santuario'
-  );
-
   constructor() {
     this.agendaService
       .loadAll(this.state.todayIso())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
     this.tareaService.cargarTareas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.ideaInboxService.loadPending().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.state
       .loadRange(this.state.selectedRange())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
+    this.state.loadCurrentWeek().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   onRangeChange(ids: string[]): void {
@@ -134,12 +141,14 @@ export class DashboardPageComponent {
     }
   }
 
-  onMarkHabitSeries(rutinaId: string): void {
-    this.agendaService.markRutinaSeries(rutinaId, this.state.todayIso()).subscribe({
-      next: () => this.showNotice('Hábito registrado para hoy.'),
-      error: () =>
-        this.showNotice(this.agendaService.error() || 'No se pudo registrar el hábito.'),
-    });
+  onActivateNow(snapshot: DashboardNowSnapshot): void {
+    if (snapshot.actionRoute === '/sanctuary' && snapshot.focusTaskId && !this.state.isPomodoroRunning()) {
+      const targetTask = this.state.focusTasks().find((t) => t.id === snapshot.focusTaskId);
+      if (targetTask) {
+        this.tareaService.seleccionarTarea(targetTask);
+      }
+    }
+    void this.router.navigate([snapshot.actionRoute]);
   }
 
   onOpenAgendaDate(fecha: string): void {
@@ -154,10 +163,5 @@ export class DashboardPageComponent {
     }
     this.tareaService.seleccionarTarea(task);
     void this.router.navigate(['/sanctuary']);
-  }
-
-  private showNotice(message: string): void {
-    this.snackbarMessage.set(message);
-    this.snackbarOpen.set(true);
   }
 }

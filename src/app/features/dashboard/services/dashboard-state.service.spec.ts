@@ -1,27 +1,67 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { HistorialDia, RutinaDiaria } from '../../../core/models/agenda.model';
+import {
+  AgendaDia,
+  DiaSemana,
+  HistorialDia,
+  RutinaDiaria,
+  TODOS_LOS_DIAS,
+  getDiaSemanaFromIsoDate,
+} from '../../../core/models/agenda.model';
+import { Idea } from '../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../core/models/tarea-enfoque.model';
 import { AgendaGatewayPort } from '../../../core/ports/agenda.gateway';
 import { FocusGatewayPort } from '../../../core/ports/focus.gateway';
+import { IdeaGatewayPort } from '../../../core/ports/idea.gateway';
 import {
   AgendaService,
   formatLocalIsoDate,
   shiftIsoDate,
 } from '../../../core/services/agenda.service';
+import { IdeaInboxService } from '../../../core/services/idea-inbox.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
 import { DashboardStateService } from './dashboard-state.service';
 
-describe('DashboardStateService (Real Historial & Habit Tracker)', () => {
+describe('DashboardStateService (Zen 2.0 Cross-Module Analytics)', () => {
   let service: DashboardStateService;
   let agendaService: AgendaService;
   let tareaService: TareaEnfoqueService;
+  let ideaInboxService: IdeaInboxService;
+  let layoutService: LayoutService;
   let agendaGatewaySpy: jasmine.SpyObj<AgendaGatewayPort>;
   let focusGatewaySpy: jasmine.SpyObj<FocusGatewayPort>;
+  let ideaGatewaySpy: jasmine.SpyObj<IdeaGatewayPort>;
 
   const today = formatLocalIsoDate(new Date());
   const yesterday = shiftIsoDate(today, -1);
   const twoDaysAgo = shiftIsoDate(today, -2);
+  const todayWeekday: DiaSemana = getDiaSemanaFromIsoDate(today);
+  const otherWeekday: DiaSemana = TODOS_LOS_DIAS.find((d) => d !== todayWeekday) ?? 'DOM';
+
+  const sampleTodayAgenda: AgendaDia = {
+    fecha: today,
+    diaCerrado: false,
+    items: [
+      {
+        itemId: 'rut-1',
+        tipo: 'RUTINA',
+        titulo: 'Despertar a las 6:00',
+        faseDia: 'MANANA',
+        horaProgramada: '06:00',
+        completado: true,
+      },
+      {
+        itemId: 'task-1',
+        tipo: 'ENFOQUE',
+        titulo: 'Construir Tracker real',
+        faseDia: 'NOCHE',
+        horaProgramada: '23:55',
+        completado: false,
+      },
+    ],
+    reflexiones: [],
+  };
 
   const sampleHistory: HistorialDia[] = [
     {
@@ -30,19 +70,48 @@ describe('DashboardStateService (Real Historial & Habit Tracker)', () => {
       itemsCompletados: 3,
       itemsTotales: 3,
       reflexiones: [{ pregunta: '¿Qué logré hoy?', respuesta: 'Terminé enfoque y calistenia' }],
+      items: [
+        { itemId: 'm1', tipo: 'RUTINA', titulo: 'Agua', faseDia: 'MANANA', completado: true },
+        { itemId: 'm2', tipo: 'ENFOQUE', titulo: 'API', faseDia: 'MANANA', completado: true },
+        { itemId: 't1', tipo: 'ENFOQUE', titulo: 'UI', faseDia: 'TARDE', completado: true },
+      ],
     },
     {
       fecha: yesterday,
       diaCerrado: true,
       itemsCompletados: 2,
-      itemsTotales: 3,
+      itemsTotales: 4,
       reflexiones: [{ pregunta: '¿Qué logré hoy?', respuesta: 'Dormí temprano' }],
+      items: [
+        { itemId: 'm3', tipo: 'RUTINA', titulo: 'Leer', faseDia: 'MANANA', completado: true },
+        { itemId: 't2', tipo: 'ENFOQUE', titulo: 'Tests', faseDia: 'TARDE', completado: true },
+        { itemId: 't3', tipo: 'ENFOQUE', titulo: 'Docs', faseDia: 'TARDE', completado: false },
+        { itemId: 'n1', tipo: 'RECORDATORIO', titulo: 'Luz', faseDia: 'NOCHE', completado: false },
+      ],
     },
   ];
 
   const sampleRoutines: RutinaDiaria[] = [
-    { id: 'rut-1', titulo: 'Despertar a las 6:00', seriesTotales: 1, seriesCompletadasHoy: 1 },
-    { id: 'rut-2', titulo: 'Planchas', seriesTotales: 2, seriesCompletadasHoy: 0 },
+    {
+      id: 'rut-1',
+      titulo: 'Despertar a las 6:00',
+      seriesTotales: 1,
+      seriesCompletadasHoy: 1,
+      diasSemana: [todayWeekday],
+    },
+    {
+      id: 'rut-2',
+      titulo: 'Planchas',
+      seriesTotales: 2,
+      seriesCompletadasHoy: 1,
+    },
+    {
+      id: 'rut-off-day',
+      titulo: 'Rutina de otro día',
+      seriesTotales: 1,
+      seriesCompletadasHoy: 0,
+      diasSemana: [otherWeekday],
+    },
   ];
 
   const sampleTasks: TareaEnfoque[] = [
@@ -55,7 +124,17 @@ describe('DashboardStateService (Real Historial & Habit Tracker)', () => {
     },
   ];
 
+  const sampleIdeas: Idea[] = [
+    {
+      id: 'idea-1',
+      contenido: 'Revisar atajos de teclado del dashboard',
+      procesada: false,
+    },
+  ];
+
   beforeEach(() => {
+    window.localStorage.removeItem('santuario:layout-prefs');
+
     agendaGatewaySpy = jasmine.createSpyObj<AgendaGatewayPort>('AgendaGatewayPort', [
       'listRecordatorios',
       'createRecordatorio',
@@ -73,9 +152,7 @@ describe('DashboardStateService (Real Historial & Habit Tracker)', () => {
       'cerrarDia',
       'getHistorial',
     ]);
-    agendaGatewaySpy.getAgendaDia.and.returnValue(
-      of({ fecha: today, diaCerrado: false, items: [], reflexiones: [] })
-    );
+    agendaGatewaySpy.getAgendaDia.and.returnValue(of(sampleTodayAgenda));
     agendaGatewaySpy.listRecordatorios.and.returnValue(of([]));
     agendaGatewaySpy.listRutinas.and.returnValue(of(sampleRoutines));
     agendaGatewaySpy.getHistorial.and.returnValue(of(sampleHistory));
@@ -96,40 +173,83 @@ describe('DashboardStateService (Real Historial & Habit Tracker)', () => {
     focusGatewaySpy.loadCachedTask.and.returnValue(null);
     focusGatewaySpy.listTasks.and.returnValue(of(sampleTasks));
 
+    ideaGatewaySpy = jasmine.createSpyObj<IdeaGatewayPort>('IdeaGatewayPort', [
+      'listPending',
+      'create',
+      'convert',
+      'markProcessed',
+      'delete',
+    ]);
+    ideaGatewaySpy.listPending.and.returnValue(of(sampleIdeas));
+
     TestBed.configureTestingModule({
       providers: [
         { provide: AgendaGatewayPort, useValue: agendaGatewaySpy },
         { provide: FocusGatewayPort, useValue: focusGatewaySpy },
+        { provide: IdeaGatewayPort, useValue: ideaGatewaySpy },
       ],
     });
 
     agendaService = TestBed.inject(AgendaService);
     tareaService = TestBed.inject(TareaEnfoqueService);
+    ideaInboxService = TestBed.inject(IdeaInboxService);
+    layoutService = TestBed.inject(LayoutService);
     service = TestBed.inject(DashboardStateService);
   });
 
-  it('computes real streak, closed days, journal entries, and harmony score from historial + habits', () => {
+  it('computes weekday-filtered habit progress, streaks, phase energy peaks, week dots, and journal', () => {
     agendaService.loadAll(today).subscribe();
     tareaService.cargarTareas().subscribe();
+    ideaInboxService.loadPending().subscribe();
     service.loadRange(7).subscribe();
+    service.loadCurrentWeek().subscribe();
 
     expect(service.trackerDays().length).toBe(7);
     expect(service.closedDaysCount()).toBe(2);
-    // Two closed prior days + today has 1 completed habit => 3-day consecutive streak
     expect(service.currentStreakDays()).toBe(3);
-    expect(service.habitsTodaySummary()).toEqual({ completed: 1, total: 2, percent: 50 });
-    expect(service.focusSummary().completedCycles).toBe(1);
-    expect(service.focusSummary().estimatedCycles).toBe(2);
+    expect(service.bestStreakDays()).toBe(3);
 
-    // Journal entries are sorted newest first
+    // Off-day routine excluded; pending habits appear before completed ones
+    expect(service.todayRoutines().map((r) => r.id)).toEqual(['rut-1', 'rut-2']);
+    expect(service.habitsTodaySummary()).toEqual({ completed: 1, total: 2, percent: 50 });
+    expect(service.habitProgressItems().map((h) => h.id)).toEqual(['rut-2', 'rut-1']);
+    expect(service.habitProgressItems()[0].percent).toBe(50);
+
+    // Phase performance detects MANANA (4/4 = 100%) as peak energy window
+    const phases = service.phasePerformance();
+    const morning = phases.find((p) => p.phase === 'MANANA');
+    const afternoon = phases.find((p) => p.phase === 'TARDE');
+    expect(morning?.completed).toBe(4);
+    expect(morning?.percent).toBe(100);
+    expect(morning?.isPeak).toBeTrue();
+    expect(afternoon?.completed).toBe(2);
+    expect(afternoon?.total).toBe(3);
+
+    expect(service.weekPulse().days.length).toBe(7);
+    expect(service.pendingIdeasCount()).toBe(1);
     expect(service.journalEntries().map((e) => e.fecha)).toEqual([yesterday, twoDaysAgo]);
-    expect(service.harmonySnapshot().pillars.length).toBe(3);
+  });
+
+  it('builds nowSnapshot from next upcoming Agenda block respecting 12h/24h time format', () => {
+    layoutService.setTimeFormat('24h');
+    agendaService.loadAll(today).subscribe();
+    tareaService.cargarTareas().subscribe();
+
+    const snap24 = service.nowSnapshot();
+    expect(snap24.mode).toBe('upcoming');
+    expect(snap24.title).toBe('Construir Tracker real');
+    expect(snap24.subtitle).toContain('23:55');
+    expect(snap24.actionRoute).toBe('/sanctuary');
+    expect(snap24.focusTaskId).toBe('task-1');
+
+    layoutService.setTimeFormat('12h');
+    const snap12 = service.nowSnapshot();
+    expect(snap12.subtitle.toLowerCase()).toContain('11:55 pm');
   });
 
   it('queries GET /historial with exact desde/hasta window when switching 7 / 14 / 30 days', () => {
     service.loadRange(30).subscribe();
     expect(agendaGatewaySpy.getHistorial).toHaveBeenCalledWith(shiftIsoDate(today, -29), today);
     expect(service.trackerDays().length).toBe(30);
-    expect(service.harmonySnapshot().caption).toContain('30 días');
   });
 });

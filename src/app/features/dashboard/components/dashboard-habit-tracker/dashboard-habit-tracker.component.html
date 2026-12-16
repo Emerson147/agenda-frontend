@@ -3,152 +3,128 @@
   surface="low"
   padding="lg"
   shape="xl"
-  customClass="flex-1 flex flex-col gap-5">
-  <section aria-labelledby="tracker-heading" class="flex-1 flex flex-col gap-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="rhythm-heading" class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
       <div class="flex flex-col gap-0.5">
-        <h2 id="tracker-heading" class="text-headline-sm font-medium tracking-tight text-main">
-          Tracker de constancia
+        <h2 id="rhythm-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Ritmo diario
         </h2>
-        <p class="text-[14px] text-muted">
-          Tu historial real de días cerrados y cumplimiento de hábitos.
+        <p class="text-[13px] text-muted">
+          Últimos {{ rangeDays() }} días · pasa el cursor para ver detalle o haz clic para abrir en Agenda
         </p>
       </div>
-    </div>
 
-    <!-- 3 métricas reales sin cajas anidadas -->
-    <div class="grid grid-cols-3 gap-4 py-1">
-      <div class="flex flex-col gap-0.5">
-        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
-          {{ streakDays() }}
+      <div class="flex items-center gap-4 text-[13px] text-muted shrink-0">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-tertiary" aria-hidden="true"></span>
+          Cerrado
         </span>
-        <span class="text-[13px] text-muted">
-          {{ streakDays() === 1 ? 'Día de racha' : 'Días de racha' }}
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+          Avance
         </span>
-      </div>
-
-      <div class="flex flex-col gap-0.5">
-        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
-          {{ closedDaysCount() }}<span class="text-[16px] text-muted font-sans">/{{ rangeDays() }}</span>
-        </span>
-        <span class="text-[13px] text-muted">Días cerrados</span>
-      </div>
-
-      <div class="flex flex-col gap-0.5">
-        <span class="font-serif text-[28px] sm:text-[32px] leading-none text-main tabular-nums">
-          {{ habitsCompletedToday() }}<span class="text-[16px] text-muted font-sans">/{{ habitsTotalToday() }}</span>
-        </span>
-        <span class="text-[13px] text-muted">Hábitos hoy</span>
       </div>
     </div>
 
-    <!-- Grilla visual de constancia (7 / 14 / 30 días) -->
-    <div class="flex flex-col gap-3">
+    <!-- Gráfico de barras limpio con popover flotante M3 (cero cajas grises detrás) -->
+    <div class="relative pt-14 pb-1" (mouseleave)="hoveredIndex.set(null)">
+
+      <!-- Líneas guía horizontales sutiles -->
       <div
-        class="grid gap-2"
-        [class.grid-cols-7]="true"
-        role="listbox"
-        aria-label="Calendario de constancia">
-        @for (cell of days(); track cell.fecha) {
+        class="pointer-events-none absolute inset-x-0 top-14 bottom-9 flex flex-col justify-between"
+        aria-hidden="true">
+        <div class="border-t border-dashed border-outline-sub/35 flex justify-end">
+          <span class="text-[11px] text-muted/70 tabular-nums -mt-2 bg-surface-low ps-1.5">100%</span>
+        </div>
+        <div class="border-t border-dashed border-outline-sub/25 flex justify-end">
+          <span class="text-[11px] text-muted/70 tabular-nums -mt-2 bg-surface-low ps-1.5">50%</span>
+        </div>
+        <div class="border-t border-outline-sub/40"></div>
+      </div>
+
+      <!-- Contenedor alineado al ancho exacto de las barras para el popover -->
+      <div class="relative me-9">
+        @if (activePopover(); as pop) {
+          <div
+            role="tooltip"
+            class="pointer-events-none absolute -top-14 z-20 min-w-[184px] max-w-[240px] rounded-m3-md bg-inverse-surface text-inverse-on-surface px-3 py-2 shadow-m3-level2 transition-[left,transform,opacity] duration-m3-short4 ease-m3-spring-fast-spatial"
+            [style.left.%]="pop.leftPercent"
+            [style.transform]="getPopoverTransform(pop.align)">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="text-[13px] font-medium truncate">
+                {{ pop.cell.fullLabel }}
+              </span>
+              <span class="font-serif text-[15px] leading-none tabular-nums shrink-0">
+                {{ pop.cell.completionPercent }}%
+              </span>
+            </div>
+            <p class="text-[12px] opacity-80 mt-0.5 tabular-nums truncate">
+              {{ getDayStatusLabel(pop.cell) }}
+            </p>
+            @if (pop.align === 'center') {
+              <span
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-inverse-surface"
+                aria-hidden="true">
+              </span>
+            }
+          </div>
+        }
+
+        <!-- Barras interactivas -->
+        <div
+          class="relative z-10 flex items-end gap-1 sm:gap-1.5 h-44"
+          role="group"
+          aria-label="Ritmo diario de constancia">
+        @for (cell of days(); track cell.fecha; let idx = $index) {
+          @let isHovered = hoveredIndex() === idx;
           <button
             type="button"
-            role="option"
-            [attr.aria-selected]="selectedCell()?.fecha === cell.fecha"
-            [attr.aria-label]="cell.fullLabel + ': ' + getDayStatusLabel(cell)"
-            (click)="selectDay(cell.fecha)"
-            class="state-layer focus-ring-m3 flex flex-col items-center justify-center py-2 px-1 rounded-m3-lg transition-[background-color,color,box-shadow] m3-transition-fast cursor-pointer tabular-nums"
-            [class.bg-tertiary]="cell.status === 'closed'"
-            [class.text-on-tertiary]="cell.status === 'closed'"
-            [class.bg-tertiary-box]="cell.status === 'active'"
-            [class.text-on-tertiary-box]="cell.status === 'active'"
-            [class.bg-surface-box]="cell.status === 'empty'"
-            [class.text-muted]="cell.status === 'empty'"
-            [class.ring-2]="cell.isToday || selectedCell()?.fecha === cell.fecha"
-            [class.ring-primary]="selectedCell()?.fecha === cell.fecha"
-            [class.ring-outline]="cell.isToday && selectedCell()?.fecha !== cell.fecha">
-            <span class="text-[12px] opacity-80 leading-none">{{ cell.weekdayShort }}</span>
-            <span class="text-[14px] font-medium mt-1 leading-none">{{ cell.dayNumber }}</span>
+            [attr.aria-label]="cell.fullLabel + ': ' + cell.completionPercent + '%, ' + getDayStatusLabel(cell) + '. Abrir en Agenda'"
+            (mouseenter)="onBarEnter(idx)"
+            (mouseleave)="onBarLeave(idx)"
+            (focus)="onBarEnter(idx)"
+            (blur)="onBarLeave(idx)"
+            (click)="openAgendaDate.emit(cell.fecha)"
+            class="group focus-ring-m3 relative flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-2 cursor-pointer rounded-m3-sm">
+
+            <!-- Guía vertical sutil solo al hacer hover -->
+            @if (isHovered) {
+              <span
+                class="pointer-events-none absolute top-0 bottom-8 w-px bg-outline/30"
+                aria-hidden="true">
+              </span>
+            }
+
+            <span class="relative z-10 w-full flex-1 flex items-end justify-center">
+              @if (cell.status === 'empty') {
+                <span [class]="getBarClass(cell, isHovered)"></span>
+              } @else {
+                <span
+                  [class]="getBarClass(cell, isHovered)"
+                  [style.height.%]="getBarHeightPercent(cell)">
+                </span>
+              }
+            </span>
+
+            <span
+              class="h-6 flex flex-col items-center justify-center leading-none tabular-nums transition-colors duration-m3-short3"
+              [class.text-main]="isHovered || cell.isToday"
+              [class.font-semibold]="isHovered || cell.isToday"
+              [class.text-muted]="!isHovered && !cell.isToday">
+              @if (shouldShowAxisLabel(cell, idx)) {
+                @if (days().length <= 14) {
+                  <span class="text-[11px] opacity-75">{{ cell.weekdayShort }}</span>
+                }
+                <span class="text-[12px] mt-0.5">{{ cell.dayNumber }}</span>
+              } @else {
+                <span class="w-1 h-1 rounded-full bg-outline-sub/45" aria-hidden="true"></span>
+              }
+            </span>
           </button>
         }
-      </div>
-
-      <!-- Detalle limpio del día seleccionado + leyenda -->
-      @if (selectedCell(); as cell) {
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-m3-lg bg-surface-box">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-[14px] font-medium text-main truncate">
-              {{ cell.fullLabel }}
-            </span>
-            <span class="text-[13px] text-muted">
-              {{ getDayStatusLabel(cell) }}
-            </span>
-          </div>
-
-          <m3-button
-            variant="text"
-            size="xs"
-            icon="arrow_forward"
-            [iconTrailing]="true"
-            (action)="openAgendaDate.emit(cell.fecha)">
-            Ver día
-          </m3-button>
         </div>
-      }
-    </div>
-
-    <m3-divider />
-
-    <!-- Micro-hábitos de hoy accionables desde el Tablero -->
-    <div class="flex flex-col gap-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="text-[15px] font-medium text-main">Micro-hábitos de hoy</h3>
-        <span class="text-[13px] text-muted tabular-nums">
-          {{ habitsCompletedToday() }}/{{ habitsTotalToday() }}
-        </span>
       </div>
-
-      @if (routines().length > 0) {
-        <ul class="flex flex-col gap-2 max-h-52 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
-          @for (rutina of routines(); track rutina.id) {
-            <li class="ps-3.5 pe-2 py-2 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
-              <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-                <span
-                  class="text-[14px] font-medium text-main truncate"
-                  [class.line-through]="isRoutineDone(rutina)"
-                  [class.opacity-60]="isRoutineDone(rutina)">
-                  {{ rutina.titulo }}
-                </span>
-                @if (rutina.seriesTotales > 1) {
-                  <div class="flex items-center gap-1 text-[13px] text-muted tabular-nums">
-                    @for (done of getRoutineDots(rutina); track $index) {
-                      <span
-                        class="w-2 h-2 rounded-full"
-                        [class.bg-tertiary]="done"
-                        [class.bg-surface-highest]="!done">
-                      </span>
-                    }
-                    <span class="ms-1">{{ rutina.seriesCompletadasHoy ?? 0 }}/{{ rutina.seriesTotales }}</span>
-                  </div>
-                }
-              </div>
-
-              <m3-button
-                [variant]="isRoutineDone(rutina) ? 'text' : 'tonal'"
-                size="xs"
-                [morph]="true"
-                [icon]="isRoutineDone(rutina) || rutina.seriesTotales === 1 ? 'check' : 'add'"
-                [disabled]="isRoutineDone(rutina)"
-                (action)="markHabitSeries.emit(rutina.id)">
-                {{ isRoutineDone(rutina) ? 'Hecho' : rutina.seriesTotales === 1 ? 'Hecho' : '+1' }}
-              </m3-button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="text-[14px] text-muted py-2">
-          Aún no definiste micro-hábitos. Créalos en tu Agenda para seguir tu constancia aquí.
-        </p>
-      }
     </div>
   </section>
 </m3-card>

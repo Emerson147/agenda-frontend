@@ -3,66 +3,80 @@
   surface="box"
   padding="lg"
   shape="xl"
-  customClass="flex-1 flex flex-col gap-5">
-  <section aria-labelledby="journal-heading" class="flex-1 flex flex-col gap-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="journal-heading" class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
       <div class="flex flex-col gap-0.5">
         <h2 id="journal-heading" class="text-headline-sm font-medium tracking-tight text-main">
           Diario nocturno
         </h2>
-        <p class="text-[14px] text-muted">
-          Tus reflexiones guardadas en los últimos {{ rangeDays() }} días.
+        <p class="text-[13px] text-muted">
+          Reflexiones en los últimos {{ rangeDays() }} días
         </p>
       </div>
 
-      <span class="text-[13px] font-medium text-muted tabular-nums">
-        {{ entries().length }} {{ entries().length === 1 ? 'cierre' : 'cierres' }}
-      </span>
+      @if (entries().length > 1) {
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            class="state-layer focus-ring-m3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-main hover:bg-surface-high disabled:opacity-35 cursor-pointer disabled:cursor-default"
+            aria-label="Reflexión más reciente"
+            [disabled]="safeIndex() === 0"
+            (click)="prevEntry()">
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <span class="text-[13px] text-muted tabular-nums min-w-[32px] text-center">
+            {{ safeIndex() + 1 }}/{{ entries().length }}
+          </span>
+          <button
+            type="button"
+            class="state-layer focus-ring-m3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-main hover:bg-surface-high disabled:opacity-35 cursor-pointer disabled:cursor-default"
+            aria-label="Reflexión anterior"
+            [disabled]="safeIndex() >= entries().length - 1"
+            (click)="nextEntry()">
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      } @else if (entries().length === 1) {
+        <span class="text-[13px] text-muted tabular-nums shrink-0">1 cierre</span>
+      }
     </div>
 
-    @if (entries().length > 0) {
-      <div class="flex flex-col gap-5 max-h-96 overflow-y-auto overflow-x-hidden pe-2 m3-scrollbar">
-        @for (entry of entries(); track entry.fecha; let last = $last) {
-          <article class="flex flex-col gap-3">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="text-[15px] font-medium text-main">
-                {{ entry.formattedDate }}
-              </h3>
-              @if (entry.itemsTotales > 0) {
-                <span class="text-[13px] text-muted tabular-nums">
-                  {{ entry.itemsCompletados }}/{{ entry.itemsTotales }} bloques
-                </span>
-              }
-            </div>
-
-            <div class="flex flex-col gap-3 ps-4 border-s-2 border-tertiary/55">
-              @for (ref of entry.reflexiones; track ref.pregunta) {
-                <div class="flex flex-col gap-0.5">
-                  <span class="text-[13px] text-muted">{{ ref.pregunta }}</span>
-                  <p class="font-serif text-[17px] text-main leading-relaxed">{{ ref.respuesta }}</p>
-                </div>
-              }
-            </div>
-          </article>
-
-          @if (!last) {
-            <m3-divider />
+    @if (currentEntry(); as entry) {
+      <article class="flex flex-col gap-3">
+        <div class="flex items-baseline justify-between gap-2">
+          <h3 class="text-[14px] font-medium text-main">
+            {{ entry.formattedDate }}
+          </h3>
+          @if (entry.itemsTotales > 0) {
+            <span class="text-[13px] text-muted tabular-nums shrink-0">
+              {{ entry.itemsCompletados }}/{{ entry.itemsTotales }} bloques
+            </span>
           }
-        }
-      </div>
+        </div>
+
+        <div class="flex flex-col gap-3 ps-3.5 border-s-2 border-tertiary/60">
+          @for (ref of entry.reflexiones; track ref.pregunta) {
+            <div class="flex flex-col gap-0.5">
+              <span class="text-[13px] text-muted">{{ ref.pregunta }}</span>
+              <p class="font-serif text-[16px] text-main leading-relaxed">{{ ref.respuesta }}</p>
+            </div>
+          }
+        </div>
+      </article>
     } @else {
-      <div class="flex-1 flex flex-col items-start justify-center gap-3 py-6">
-        <p class="font-serif text-[19px] text-main">
+      <div class="flex flex-col items-start gap-3 py-2">
+        <p class="font-serif text-[18px] text-main leading-snug">
           Aún no hay reflexiones selladas en este periodo.
         </p>
-        <p class="text-[14px] text-muted max-w-[46ch] leading-snug">
-          Al terminar tu jornada, responde las 3 preguntas de cierre en tu Agenda para ver tu evolución nocturna aquí.
+        <p class="text-[13px] text-muted leading-relaxed">
+          Al terminar tu jornada, completa tu cierre en Agenda para conservar tu evolución aquí.
         </p>
         <a
           m3-button
           routerLink="/agenda"
           variant="tonal"
-          size="sm"
+          size="xs"
           [morph]="true"
           icon="nights_stay">
           Ir a cerrar el día

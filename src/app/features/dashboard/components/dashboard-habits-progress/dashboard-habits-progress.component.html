@@ -1,0 +1,90 @@
+<m3-card
+  variant="filled"
+  surface="low"
+  padding="lg"
+  shape="xl"
+  customClass="flex-1 flex flex-col justify-between gap-4">
+  <section aria-labelledby="habits-progress-heading" class="flex-1 flex flex-col gap-4">
+    <div class="flex items-baseline justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="habits-progress-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Hábitos de hoy
+        </h2>
+        <p class="text-[13px] text-muted">
+          Avance individual de las rutinas programadas para hoy
+        </p>
+      </div>
+
+      <span class="font-serif text-[22px] leading-none text-main tabular-nums shrink-0">
+        {{ completedCount() }}<span class="text-[14px] font-sans text-muted">/{{ totalCount() }}</span>
+      </span>
+    </div>
+
+    @if (items().length > 0) {
+      <ul
+        class="flex flex-col gap-3.5 max-h-60 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
+        role="list">
+        @for (habit of items(); track habit.id) {
+          <li class="flex items-center gap-3 min-w-0">
+            <span
+              class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors"
+              [class.bg-tertiary-box]="habit.isCompleted"
+              [class.text-on-tertiary-box]="habit.isCompleted"
+              [class.bg-surface-high]="!habit.isCompleted"
+              [class.text-muted]="!habit.isCompleted"
+              aria-hidden="true">
+              <span class="material-symbols-rounded text-[18px]">
+                {{ habit.isCompleted ? 'check' : 'spa' }}
+              </span>
+            </span>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[14px] font-medium text-main truncate">
+                  {{ habit.titulo }}
+                </span>
+                <span class="text-[13px] text-muted tabular-nums shrink-0">
+                  @if (habit.totalSeries > 1) {
+                    {{ habit.completedSeries }}/{{ habit.totalSeries }} · {{ habit.percent }}%
+                  } @else {
+                    {{ habit.isCompleted ? 'Hecho' : 'Pendiente' }}
+                  }
+                </span>
+              </div>
+
+              <div
+                class="w-full h-2 rounded-full bg-surface-high overflow-hidden"
+                role="progressbar"
+                [attr.aria-label]="habit.titulo + ': ' + habit.percent + ' por ciento'"
+                [attr.aria-valuenow]="habit.percent"
+                aria-valuemin="0"
+                aria-valuemax="100">
+                <div
+                  class="h-full rounded-full transition-[width,background-color] duration-m3-medium2 ease-m3-emphasized"
+                  [class.bg-tertiary]="habit.isCompleted"
+                  [class.bg-primary]="!habit.isCompleted"
+                  [style.width.%]="habit.percent">
+                </div>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="flex-1 flex flex-col items-start justify-center gap-3 py-4">
+        <p class="text-[14px] text-muted leading-relaxed">
+          Hoy no tienes hábitos activos asignados a este día de la semana.
+        </p>
+        <a
+          m3-button
+          routerLink="/agenda"
+          variant="tonal"
+          size="xs"
+          [morph]="true"
+          icon="spa">
+          Configurar en Agenda
+        </a>
+      </div>
+    }
+  </section>
+</m3-card>

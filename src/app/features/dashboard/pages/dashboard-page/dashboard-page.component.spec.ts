@@ -1,20 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { HistorialDia, RutinaDiaria } from '../../../../core/models/agenda.model';
+import { HistorialDia, Recordatorio, RutinaDiaria } from '../../../../core/models/agenda.model';
+import { Idea } from '../../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
 import { AgendaGatewayPort } from '../../../../core/ports/agenda.gateway';
 import { FocusGatewayPort } from '../../../../core/ports/focus.gateway';
+import { IdeaGatewayPort } from '../../../../core/ports/idea.gateway';
 import { PracticanteGatewayPort } from '../../../../core/ports/practicante.gateway';
 import { formatLocalIsoDate, shiftIsoDate } from '../../../../core/services/agenda.service';
+import { DashboardFocusSummaryComponent } from '../../components/dashboard-focus-summary/dashboard-focus-summary.component';
+import { DashboardHabitTrackerComponent } from '../../components/dashboard-habit-tracker/dashboard-habit-tracker.component';
 import { DashboardPageComponent } from './dashboard-page.component';
 
-describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
+describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
   let fixture: ComponentFixture<DashboardPageComponent>;
   let component: DashboardPageComponent;
   let router: Router;
   let agendaGatewaySpy: jasmine.SpyObj<AgendaGatewayPort>;
   let focusGatewaySpy: jasmine.SpyObj<FocusGatewayPort>;
+  let ideaGatewaySpy: jasmine.SpyObj<IdeaGatewayPort>;
 
   const today = formatLocalIsoDate(new Date());
   const yesterday = shiftIsoDate(today, -1);
@@ -34,6 +40,18 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
     seriesCompletadasHoy: 0,
   };
 
+  const sampleReminder: Recordatorio = {
+    id: 'rec-1',
+    titulo: 'Pagar el recibo de agua',
+    completado: false,
+  };
+
+  const sampleIdea: Idea = {
+    id: 'idea-1',
+    contenido: 'Explorar métricas de sueño en cierre nocturno',
+    procesada: false,
+  };
+
   const sampleHistory: HistorialDia[] = [
     {
       fecha: yesterday,
@@ -41,6 +59,10 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
       itemsCompletados: 2,
       itemsTotales: 2,
       reflexiones: [{ pregunta: '¿Qué logré hoy?', respuesta: 'Cumplí calistenia y enfoque' }],
+      items: [
+        { itemId: 'm1', tipo: 'RUTINA', titulo: 'Despertar a las 6:00', faseDia: 'MANANA', completado: true },
+        { itemId: 't1', tipo: 'ENFOQUE', titulo: 'Código', faseDia: 'TARDE', completado: true },
+      ],
     },
   ];
 
@@ -66,9 +88,23 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
       'getHistorial',
     ]);
     agendaGatewaySpy.getAgendaDia.and.returnValue(
-      of({ fecha: today, diaCerrado: false, items: [], reflexiones: [] })
+      of({
+        fecha: today,
+        diaCerrado: false,
+        items: [
+          {
+            itemId: 'task-1',
+            tipo: 'ENFOQUE',
+            titulo: 'Auditoría de arquitectura limpia',
+            faseDia: 'NOCHE',
+            horaProgramada: '23:50',
+            completado: false,
+          },
+        ],
+        reflexiones: [],
+      })
     );
-    agendaGatewaySpy.listRecordatorios.and.returnValue(of([]));
+    agendaGatewaySpy.listRecordatorios.and.returnValue(of([sampleReminder]));
     agendaGatewaySpy.listRutinas.and.returnValue(of([sampleRoutine]));
     agendaGatewaySpy.markRutinaSeries.and.returnValue(of(void 0));
     agendaGatewaySpy.getHistorial.and.returnValue(of(sampleHistory));
@@ -89,6 +125,15 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
     focusGatewaySpy.loadCachedTask.and.returnValue(null);
     focusGatewaySpy.listTasks.and.returnValue(of([sampleTask]));
 
+    ideaGatewaySpy = jasmine.createSpyObj<IdeaGatewayPort>('IdeaGatewayPort', [
+      'listPending',
+      'create',
+      'convert',
+      'markProcessed',
+      'delete',
+    ]);
+    ideaGatewaySpy.listPending.and.returnValue(of([sampleIdea]));
+
     const practicanteSpy = jasmine.createSpyObj<PracticanteGatewayPort>('PracticanteGatewayPort', [
       'getProfile',
       'updateProfile',
@@ -100,6 +145,7 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
         provideRouter([]),
         { provide: AgendaGatewayPort, useValue: agendaGatewaySpy },
         { provide: FocusGatewayPort, useValue: focusGatewaySpy },
+        { provide: IdeaGatewayPort, useValue: ideaGatewaySpy },
         { provide: PracticanteGatewayPort, useValue: practicanteSpy },
       ],
     }).compileComponents();
@@ -112,33 +158,78 @@ describe('DashboardPageComponent (Real Habit Tracker & Night Journal)', () => {
     fixture.detectChanges();
   });
 
-  it('renders 4 real M3 cards (Tracker, Pulso, Diario nocturno, Enfoques) without mock placeholders', () => {
+  it('renders Zen 2.0 two-column dashboard without legacy Pulso or duplicated header links', () => {
     const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('header');
 
     expect(el.querySelector('h1')).not.toBeNull();
-    expect(el.querySelectorAll('m3-card').length).toBe(4);
-    expect(el.textContent).toContain('Tracker de constancia');
-    expect(el.textContent).toContain('Pulso de constancia');
+    expect(header?.querySelectorAll('a').length).toBe(0);
+    // 3 tonal cards + Habits + PhaseEnergy + Rhythm + ProfileRail + Tray + Journal = 9 cards
+    expect(el.querySelectorAll('m3-card').length).toBe(9);
+    expect(el.textContent).toContain('Cumplimiento');
+    expect(el.textContent).toContain('Racha activa');
+    expect(el.textContent).toContain('Enfoque profundo');
+    expect(el.textContent).toContain('Hábitos de hoy');
+    expect(el.textContent).toContain('Despertar a las 6:00');
+    expect(el.textContent).toContain('Energía por franja');
+    expect(el.textContent).toContain('Ritmo diario');
+    expect(el.textContent).toContain('Esta semana');
+    expect(el.textContent).toContain('Bandeja rápida');
     expect(el.textContent).toContain('Diario nocturno');
     expect(el.textContent).toContain('Cumplí calistenia y enfoque');
-    expect(el.textContent).toContain('Auditoría de arquitectura limpia');
-    expect(el.textContent).not.toContain('Slot 4');
-    expect(el.textContent).not.toContain('488h');
+    expect(el.textContent).not.toContain('Pulso de constancia');
+    expect(el.querySelector('a[href="/calendar"]')).not.toBeNull();
   });
 
-  it('switches history window (7 / 14 / 30 days) and marks micro-habits directly from Tracker', () => {
+  it('shows floating hover popover on rhythm bars without giant column backgrounds', () => {
+    const chartDebug = fixture.debugElement.query(By.directive(DashboardHabitTrackerComponent));
+    const chart = chartDebug.componentInstance as DashboardHabitTrackerComponent;
+
+    expect(fixture.nativeElement.querySelector('[role="tooltip"]')).toBeNull();
+
+    chart.onBarEnter(chart.days().length - 2);
+    fixture.detectChanges();
+
+    const tooltip = fixture.nativeElement.querySelector('[role="tooltip"]') as HTMLElement | null;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip?.textContent).toContain('100%');
+    expect(tooltip?.textContent).toContain('2/2 bloques');
+  });
+
+  it('switches Bandeja rápida tabs cleanly between Enfoques, Ideas, and Avisos', () => {
+    const trayDebug = fixture.debugElement.query(By.directive(DashboardFocusSummaryComponent));
+    const tray = trayDebug.componentInstance as DashboardFocusSummaryComponent;
+
+    expect(tray.activeTab()).toBe('focus');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Auditoría de arquitectura limpia'
+    );
+
+    tray.onTabChange(['ideas']);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Explorar métricas de sueño en cierre nocturno'
+    );
+
+    tray.onTabChange(['reminders']);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Pagar el recibo de agua'
+    );
+  });
+
+  it('switches history window (7 / 14 / 30 days) with a single historial request', () => {
     agendaGatewaySpy.getHistorial.calls.reset();
 
     component.onRangeChange(['7']);
     expect(component.state.selectedRange()).toBe(7);
     expect(agendaGatewaySpy.getHistorial).toHaveBeenCalledTimes(1);
-
-    component.onMarkHabitSeries('rut-1');
-    expect(agendaGatewaySpy.markRutinaSeries).toHaveBeenCalledWith('rut-1', today);
-    expect(component.snackbarOpen()).toBeTrue();
   });
 
-  it('opens selected day in /agenda and launches focus task in /sanctuary', () => {
+  it('activates protagonist CTA, opens selected day in /agenda, and launches focus task in /sanctuary', () => {
+    component.onActivateNow(component.state.nowSnapshot());
+    expect(router.navigate).toHaveBeenCalledWith(['/sanctuary']);
+
     component.onOpenAgendaDate(yesterday);
     expect(router.navigate).toHaveBeenCalledWith(['/agenda']);
 
