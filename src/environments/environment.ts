@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:8080/api'
+  apiUrl: 'https://agenda-pomodoro-git-705890503024.us-east1.run.app/api'
 };

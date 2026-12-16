@@ -1,8 +1,8 @@
-import { ReflexionDiaria } from '../../../core/models/agenda.model';
-import { M3ProgressColor } from '../../../shared/ui';
+import { FaseDia, ReflexionDiaria } from '../../../core/models/agenda.model';
 
 export type HistoryRangeDays = 7 | 14 | 30;
 export type TrackerDayStatus = 'closed' | 'active' | 'empty';
+export type DashboardNowMode = 'pomodoro' | 'upcoming' | 'done' | 'closed' | 'empty';
 
 export interface CircadianGreeting {
   readonly greeting: string;
@@ -20,7 +20,66 @@ export interface TrackerDayCell {
   readonly status: TrackerDayStatus;
   readonly itemsCompletados: number;
   readonly itemsTotales: number;
+  readonly completionPercent: number;
   readonly reflexionesCount: number;
+}
+
+export interface DashboardNowSnapshot {
+  readonly mode: DashboardNowMode;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly actionLabel: string;
+  readonly actionRoute: '/sanctuary' | '/agenda';
+  readonly icon: string;
+  readonly focusTaskId?: string;
+}
+
+export interface DashboardWeekDayDot {
+  readonly fecha: string;
+  readonly shortLabel: string;
+  readonly dayNumber: number;
+  readonly isToday: boolean;
+  readonly status: TrackerDayStatus;
+  readonly completed: number;
+  readonly total: number;
+}
+
+export interface DashboardWeekPulse {
+  readonly rangeLabel: string;
+  readonly completedBlocks: number;
+  readonly totalBlocks: number;
+  readonly completionPercent: number;
+  readonly closedDays: number;
+  readonly scheduledDays: number;
+  readonly days: readonly DashboardWeekDayDot[];
+}
+
+export interface DashboardTodayBlocksSummary {
+  readonly completed: number;
+  readonly total: number;
+  readonly percent: number;
+  readonly diaCerrado: boolean;
+}
+
+export interface HabitProgressItem {
+  readonly id: string;
+  readonly titulo: string;
+  readonly completedSeries: number;
+  readonly totalSeries: number;
+  readonly percent: number;
+  readonly isCompleted: boolean;
+  readonly scheduleLabel: string;
+}
+
+export interface PhasePerformanceMetric {
+  readonly phase: FaseDia;
+  readonly label: string;
+  readonly icon: string;
+  readonly completed: number;
+  readonly total: number;
+  readonly percent: number;
+  readonly isPeak: boolean;
 }
 
 export interface JournalDayEntry {
@@ -29,22 +88,6 @@ export interface JournalDayEntry {
   readonly reflexiones: readonly ReflexionDiaria[];
   readonly itemsCompletados: number;
   readonly itemsTotales: number;
-}
-
-export interface HarmonyPillar {
-  readonly id: 'focus' | 'habits' | 'closures';
-  readonly label: string;
-  readonly detail: string;
-  readonly value: number;
-  readonly icon: string;
-  readonly color: M3ProgressColor;
-}
-
-export interface RealHarmonySnapshot {
-  readonly rangeDays: HistoryRangeDays;
-  readonly harmonyScore: number;
-  readonly caption: string;
-  readonly pillars: readonly HarmonyPillar[];
 }
 
 export function formatDashboardDuration(totalMinutes: number): string {

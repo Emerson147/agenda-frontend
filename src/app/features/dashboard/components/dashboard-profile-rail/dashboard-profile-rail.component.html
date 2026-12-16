@@ -1,0 +1,74 @@
+<m3-card
+  variant="filled"
+  surface="box"
+  padding="lg"
+  shape="xl"
+  customClass="flex flex-col gap-4">
+  <section aria-labelledby="profile-week-heading" class="flex flex-col gap-4">
+    <!-- Identidad del practicante -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div
+        class="w-11 h-11 rounded-full bg-primary-box text-on-primary-box font-serif text-[20px] flex items-center justify-center shrink-0 select-none"
+        aria-hidden="true">
+        {{ initial() }}
+      </div>
+
+      <div class="flex flex-col min-w-0 flex-1">
+        <h2 id="profile-week-heading" class="text-[16px] font-medium text-main truncate leading-snug">
+          {{ resolvedName() }}
+        </h2>
+        <span class="inline-flex items-center gap-1 text-[13px] text-muted truncate">
+          <span class="material-symbols-rounded text-[15px] shrink-0" aria-hidden="true">public</span>
+          <span class="truncate">{{ zonaHoraria() }}</span>
+        </span>
+      </div>
+    </div>
+
+    <m3-divider />
+
+    <!-- Pulso de la semana actual (L–D) -->
+    <div class="flex flex-col gap-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <div class="flex flex-col">
+          <span class="text-[14px] font-medium text-main">Esta semana</span>
+          <span class="text-[13px] text-muted">{{ weekPulse().rangeLabel }}</span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5 tabular-nums">
+          <span class="font-serif text-[26px] leading-none text-main">
+            {{ weekPulse().completedBlocks }}<span class="text-[14px] font-sans text-muted">/{{ weekPulse().totalBlocks }}</span>
+          </span>
+          <span class="text-[13px] font-medium text-tertiary">
+            {{ weekPulse().completionPercent }}%
+          </span>
+        </div>
+      </div>
+
+      <!-- 7 cápsulas interactivas L–D -->
+      <div class="grid grid-cols-7 gap-1.5" role="group" aria-label="Días de la semana actual">
+        @for (day of weekPulse().days; track day.fecha) {
+          <button
+            type="button"
+            [class]="getWeekDayClass(day)"
+            [attr.aria-label]="'Abrir ' + day.shortLabel + ' ' + day.dayNumber + ' en Agenda (' + day.completed + ' de ' + day.total + ' bloques)'"
+            (click)="openAgendaDate.emit(day.fecha)">
+            <span class="text-[11px] opacity-80 leading-none">{{ day.shortLabel }}</span>
+            <span class="text-[13px] font-semibold mt-1 leading-none">{{ day.dayNumber }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="flex justify-end pt-0.5">
+        <a
+          m3-button
+          routerLink="/calendar"
+          variant="text"
+          size="xs"
+          icon="arrow_forward"
+          [iconTrailing]="true">
+          Abrir Calendario
+        </a>
+      </div>
+    </div>
+  </section>
+</m3-card>
