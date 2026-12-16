@@ -35,15 +35,14 @@ export class CalendarIntentionsCardComponent {
   readonly targetDayClosed = input<boolean>(false);
 
   readonly scheduleExisting = output<IntentionQuickScheduleEvent>();
-  readonly createNewForDay = output<TipoItemAgenda>();
 
   readonly activeTab = signal<IntentionTrayTab>('ENFOQUE');
 
-  readonly tabOptions = computed<M3ButtonGroupOption[]>(() => [
-    { id: 'ENFOQUE', label: 'Enfoques', badge: this.focusTasks().length || null },
-    { id: 'RUTINA', label: 'Hábitos', badge: this.routines().length || null },
-    { id: 'RECORDATORIO', label: 'Pendientes', badge: this.reminders().length || null },
-  ]);
+  readonly tabOptions: M3ButtonGroupOption[] = [
+    { id: 'ENFOQUE', label: 'Enfoques', width: 'narrow' },
+    { id: 'RUTINA', label: 'Hábitos', width: 'narrow' },
+    { id: 'RECORDATORIO', label: 'Avisos', width: 'narrow' },
+  ];
 
   readonly totalIntentions = computed(
     () => this.focusTasks().length + this.reminders().length

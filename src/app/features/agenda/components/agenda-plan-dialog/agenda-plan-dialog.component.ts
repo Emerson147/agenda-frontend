@@ -47,7 +47,9 @@ export interface AgendaPlanPreset {
   readonly mode?: PlanSourceMode;
   readonly itemId?: string;
   readonly faseDia?: FaseDia;
+  readonly horaProgramada?: string | null;
   readonly scheduleInTimeline?: boolean;
+  readonly headline?: string;
 }
 
 export interface AgendaPlanSubmit {
@@ -201,7 +203,12 @@ export class AgendaPlanDialogComponent {
     return this.sourceMode() === 'existing' ? true : this.scheduleInTimeline();
   });
 
+  readonly dialogHeadline = computed(
+    () => this.preset()?.headline ?? 'Agregar al día'
+  );
+
   readonly submitLabel = computed(() => {
+    if (this.preset()?.headline) return 'Guardar horario';
     if (this.sourceMode() === 'existing') return 'Agendar bloque';
     if (this.effectiveSchedule()) return 'Crear y agendar';
     if (this.tipo() === 'ENFOQUE') return 'Guardar enfoque';
@@ -285,13 +292,16 @@ export class AgendaPlanDialogComponent {
           nextMode === 'existing' && initialItemId
             ? { tipo: nextTipo, itemId: initialItemId }
             : null;
-        const suggestedHour = findNextAvailableTimeInPhase(
-          nextFase,
-          this.scheduledItems(),
-          nextTipo,
-          DEFAULT_PHASE_HOURS[nextFase],
-          exclude
-        );
+        const preferredHour = incoming?.horaProgramada || DEFAULT_PHASE_HOURS[nextFase];
+        const suggestedHour = incoming?.horaProgramada
+          ? preferredHour
+          : findNextAvailableTimeInPhase(
+              nextFase,
+              this.scheduledItems(),
+              nextTipo,
+              preferredHour,
+              exclude
+            );
         this.horaProgramada.set(suggestedHour);
       });
     });

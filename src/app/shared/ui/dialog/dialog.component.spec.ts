@@ -164,4 +164,18 @@ describe('M3DialogComponent', () => {
     fixture.detectChanges();
     expect(dialog.hasAttribute('open')).toBe(false);
   });
+
+  it('closes cleanly on physical Escape keydown even when managedClose sets closedby="none"', () => {
+    const requested: string[] = [];
+    component.closeRequested.subscribe((r) => requested.push(r));
+    fixture.componentRef.setInput('managedClose', true);
+    component.open.set(true);
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog.m3-dialog') as HTMLDialogElement;
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(requested).toEqual(['escape']);
+  });
 });

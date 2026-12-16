@@ -33,6 +33,7 @@ import {
 import { CalendarRhythmCardComponent } from '../../components/calendar-rhythm-card/calendar-rhythm-card.component';
 import {
   CalendarAddBlockEvent,
+  CalendarEditBlockEvent,
   CalendarMoveBlockEvent,
   CalendarWeekGridComponent,
 } from '../../components/calendar-week-grid/calendar-week-grid.component';
@@ -41,7 +42,7 @@ import {
   formatShortDateLabel,
 } from '../../services/calendar-week-state.service';
 
-type CalendarVtSource = 'desktop-add' | 'fab' | null;
+type CalendarVtSource = 'desktop-add' | 'fab' | 'cell-add' | null;
 
 @Component({
   selector: 'app-calendar-page',
@@ -74,6 +75,7 @@ export class CalendarPage {
 
   readonly isPlanDialogOpen = signal(false);
   readonly planPreset = signal<AgendaPlanPreset | null>(null);
+  readonly editingBlock = signal<CalendarEditBlockEvent | null>(null);
   readonly targetDateIso = signal<string>(this.calendarState.selectedDayIso());
   readonly isSavingPlan = signal(false);
 
@@ -81,6 +83,7 @@ export class CalendarPage {
   readonly snackbarMessage = signal('');
 
   readonly activeVtSource = signal<CalendarVtSource>(null);
+  readonly activeAddCellVtKey = signal<string | null>(null);
 
   readonly desktopAddVtName = computed(() =>
     this.activeVtSource() === 'desktop-add' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
@@ -150,6 +153,8 @@ export class CalendarPage {
   }
 
   openDesktopAddDialog(): void {
+    this.editingBlock.set(null);
+    this.activeAddCellVtKey.set(null);
     this.openDialogWithContainerTransform('desktop-add', this.calendarState.selectedDayIso(), {
       tipo: 'ENFOQUE',
       mode: 'new',
@@ -158,6 +163,8 @@ export class CalendarPage {
   }
 
   openFabDialog(): void {
+    this.editingBlock.set(null);
+    this.activeAddCellVtKey.set(null);
     this.openDialogWithContainerTransform('fab', this.calendarState.selectedDayIso(), {
       tipo: 'ENFOQUE',
       mode: 'new',
@@ -172,9 +179,23 @@ export class CalendarPage {
       return;
     }
 
+    this.editingBlock.set(null);
     this.calendarState.selectDay(event.fecha);
+
+    if (event.faseDia) {
+      this.activeAddCellVtKey.set(`${event.fecha}:${event.faseDia}`);
+      this.openDialogWithContainerTransform('cell-add', event.fecha, {
+        tipo,
+        mode: 'new',
+        faseDia: event.faseDia,
+        scheduleInTimeline: true,
+      });
+      return;
+    }
+
     this.targetDateIso.set(event.fecha);
     this.activeVtSource.set(null);
+    this.activeAddCellVtKey.set(null);
     this.planPreset.set({
       tipo,
       mode: 'new',
@@ -184,16 +205,47 @@ export class CalendarPage {
     this.isPlanDialogOpen.set(true);
   }
 
+  onEditBlock(event: CalendarEditBlockEvent): void {
+    const day = this.calendarState.weekDays().find((d) => d.iso === event.fecha);
+    if (day?.diaCerrado) {
+      this.showNotice('Esta jornada ya está cerrada.');
+      return;
+    }
+
+    this.editingBlock.set(event);
+    this.calendarState.selectDay(event.fecha);
+    this.targetDateIso.set(event.fecha);
+    this.activeVtSource.set(null);
+    this.activeAddCellVtKey.set(null);
+    this.planPreset.set({
+      tipo: event.item.tipo,
+      mode: 'existing',
+      itemId: event.item.itemId,
+      faseDia: event.item.faseDia,
+      horaProgramada: event.item.horaProgramada ?? undefined,
+      scheduleInTimeline: true,
+      headline: 'Reprogramar bloque',
+    });
+    this.isPlanDialogOpen.set(true);
+  }
+
   onMoveBlock(event: CalendarMoveBlockEvent): void {
     if (this.calendarState.isMutating()) return;
-    this.calendarState
-      .moveBlock(event.sourceFecha, event.targetFecha, event.item, event.targetFase)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((result) => {
-        if (result.message) {
-          this.showNotice(result.message);
-        }
-      });
+    const action$ =
+      event.mode === 'duplicate'
+        ? this.calendarState.duplicateBlock(event.targetFecha, event.item, event.targetFase)
+        : this.calendarState.moveBlock(
+            event.sourceFecha,
+            event.targetFecha,
+            event.item,
+            event.targetFase
+          );
+
+    action$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
+      if (result.message) {
+        this.showNotice(result.message);
+      }
+    });
   }
 
   onReplicateSelectedDay(): void {
@@ -216,8 +268,10 @@ export class CalendarPage {
       return;
     }
 
+    this.editingBlock.set(null);
     this.targetDateIso.set(day.iso);
     this.activeVtSource.set(null);
+    this.activeAddCellVtKey.set(null);
     this.planPreset.set({
       tipo: event.tipo,
       mode: 'existing',
@@ -229,6 +283,7 @@ export class CalendarPage {
 
   closePlanDialog(): void {
     if (!this.isPlanDialogOpen()) return;
+    this.editingBlock.set(null);
 
     const source = this.activeVtSource();
     if (!source) {
@@ -243,6 +298,7 @@ export class CalendarPage {
       () => {
         if (!this.isPlanDialogOpen() && this.activeVtSource() === source) {
           this.activeVtSource.set(null);
+          this.activeAddCellVtKey.set(null);
         }
       },
       { isExiting: true, rootClass: 'vt-dialog-close' }
@@ -253,6 +309,31 @@ export class CalendarPage {
     if (this.isSavingPlan()) return;
     this.isSavingPlan.set(true);
     const fecha = this.targetDateIso();
+    const editing = this.editingBlock();
+
+    if (
+      editing &&
+      payload.mode === 'existing' &&
+      payload.tipo === editing.item.tipo &&
+      payload.itemId === editing.item.itemId
+    ) {
+      this.calendarState
+        .moveBlock(
+          editing.fecha,
+          fecha,
+          editing.item,
+          payload.faseDia,
+          payload.horaProgramada
+        )
+        .pipe(finalize(() => this.isSavingPlan.set(false)))
+        .subscribe((result) => {
+          this.closePlanDialog();
+          if (result.message) {
+            this.showNotice(result.message);
+          }
+        });
+      return;
+    }
 
     if (payload.mode === 'existing') {
       this.agendaService
@@ -356,7 +437,7 @@ export class CalendarPage {
   }
 
   private openDialogWithContainerTransform(
-    source: 'desktop-add' | 'fab',
+    source: 'desktop-add' | 'fab' | 'cell-add',
     isoDate: string,
     preset: AgendaPlanPreset
   ): void {
