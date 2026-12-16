@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { AdaptiveLayoutService } from '../../../../core/layout/adaptive-layout.service';
 import {
   ContrastLevel,
@@ -17,29 +17,31 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
     class: 'flex flex-col gap-5',
   },
   template: `
-    <!-- Cabecera -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
+    @if (showHeader()) {
+      <!-- Cabecera -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="back.emit()"
+            aria-label="Volver a opciones"
+            class="state-layer focus-ring-m3 touch-target-48 relative w-9 h-9 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
+            <span class="material-symbols-rounded text-[20px] z-10 pointer-events-none" aria-hidden="true">arrow_back</span>
+          </button>
+          <span class="vt-title-appearance font-serif text-title-lg font-medium text-main">
+            Apariencia
+          </span>
+        </div>
+
         <button
           type="button"
-          (click)="back.emit()"
-          aria-label="Volver a opciones"
+          (click)="closePanel.emit()"
+          aria-label="Cerrar opciones"
           class="state-layer focus-ring-m3 touch-target-48 relative w-9 h-9 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-          <span class="material-symbols-rounded text-[20px] z-10 pointer-events-none" aria-hidden="true">arrow_back</span>
+          <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
         </button>
-        <span class="vt-title-appearance font-serif text-title-lg font-medium text-main">
-          Apariencia
-        </span>
       </div>
-
-      <button
-        type="button"
-        (click)="closePanel.emit()"
-        aria-label="Cerrar opciones"
-        class="state-layer focus-ring-m3 touch-target-48 relative w-9 h-9 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-        <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
-      </button>
-    </div>
+    }
 
     <!-- 1. Tema con View Transition radial desde puntero -->
     <div class="relative flex p-1 bg-surface-highest rounded-2xl h-12 select-none overflow-hidden">
@@ -174,6 +176,7 @@ export class SidebarAppearancePanelComponent {
   readonly layoutService = inject(LayoutService);
   private readonly adaptiveLayout = inject(AdaptiveLayoutService);
 
+  readonly showHeader = input<boolean>(true);
   readonly back = output<void>();
   readonly closePanel = output<void>();
 

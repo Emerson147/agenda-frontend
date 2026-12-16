@@ -74,13 +74,12 @@ export class StageOverlayService {
       rootEl?.classList.add(...classes);
       const transition = doc.startViewTransition(() => {
         update();
-        this.appRef.tick();
+        this.safeTick();
       });
 
       const finalize = () => {
         rootEl?.classList.remove(...classes);
         cleanup?.();
-        this.appRef.tick();
       };
 
       if (transition?.finished) {
@@ -92,7 +91,19 @@ export class StageOverlayService {
     }
 
     update();
-    this.appRef.tick();
+    this.safeTick();
     cleanup?.();
+  }
+
+  private safeTick(): void {
+    const appRefState = this.appRef as unknown as { _runningTick?: boolean };
+    if (appRefState._runningTick) {
+      return;
+    }
+    try {
+      this.appRef.tick();
+    } catch {
+      // Safe when invoked during active change detection or isolated tests.
+    }
   }
 }

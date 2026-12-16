@@ -22,6 +22,17 @@
           <span class="truncate">{{ zonaHoraria() }}</span>
         </span>
       </div>
+
+      <button
+        type="button"
+        (click)="openProfileSettings()"
+        aria-label="Editar perfil"
+        title="Editar perfil"
+        [style.view-transition-name]="profileEditVtName()"
+        [class.invisible]="profileEditInvisible()"
+        class="state-layer focus-ring-m3 w-9 h-9 rounded-full hover:rounded-m3-md active:rounded-m3-sm bg-surface-high text-muted hover:text-main flex items-center justify-center shrink-0 transition-[border-radius,background-color,color,transform] duration-m3-short4 ease-m3-spring-fast-spatial active:scale-95 cursor-pointer">
+        <span class="material-symbols-rounded text-[18px] z-10 pointer-events-none" aria-hidden="true">edit</span>
+      </button>
     </div>
 
     <m3-divider />

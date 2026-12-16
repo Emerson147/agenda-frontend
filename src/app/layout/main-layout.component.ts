@@ -1,28 +1,23 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterOutlet } from '@angular/router';
-import { playSessionSound } from '../core/audio/session-sound.util';
 import { StageOverlayService } from '../core/dialog/stage-overlay.service';
 import { AgendaItem } from '../core/models/agenda.model';
 import { AuthGatewayPort } from '../core/ports/auth.gateway';
 import { AgendaAlarmService } from '../core/services/agenda-alarm.service';
 import { AgendaService } from '../core/services/agenda.service';
-import { LayoutService, SoundProfile, TimeFormat } from '../core/services/layout.service';
+import { LayoutService } from '../core/services/layout.service';
 import { PracticanteProfileService } from '../core/services/practicante-profile.service';
-import { PushNotificationService } from '../core/services/push-notification.service';
+import {
+  SettingsCenterService,
+  SettingsSection,
+} from '../core/services/settings-center.service';
 import { TareaEnfoqueService } from '../core/services/tarea-enfoque.service';
 import { formatTimeDisplay } from '../core/utils/time-format.util';
-import {
-  M3ButtonComponent,
-  M3ButtonGroupComponent,
-  M3ButtonGroupOption,
-  M3DialogComponent,
-  M3DividerComponent,
-  M3SliderComponent,
-  M3SwitchComponent,
-} from '../shared/ui';
+import { M3ButtonComponent } from '../shared/ui';
 import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sidebar.component';
+import { SettingsCenterDialogComponent } from './components/settings-center-dialog/settings-center-dialog.component';
 
 @Component({
   selector: 'app-main-layout',
@@ -30,12 +25,8 @@ import { LayoutSidebarComponent } from './components/layout-sidebar/layout-sideb
   imports: [
     RouterOutlet,
     LayoutSidebarComponent,
-    M3DialogComponent,
-    M3DividerComponent,
+    SettingsCenterDialogComponent,
     M3ButtonComponent,
-    M3ButtonGroupComponent,
-    M3SliderComponent,
-    M3SwitchComponent,
   ],
   templateUrl: './main-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,13 +46,12 @@ export class MainLayoutComponent {
   private readonly profileService = inject(PracticanteProfileService);
   private readonly agendaService = inject(AgendaService);
   private readonly tareaService = inject(TareaEnfoqueService);
-  public readonly pushService = inject(PushNotificationService);
+  public readonly settingsCenter = inject(SettingsCenterService);
   public readonly agendaAlarm = inject(AgendaAlarmService);
   public readonly layoutService = inject(LayoutService);
   public readonly stageOverlay = inject(StageOverlayService);
 
-  readonly isSettingsOpen = signal<boolean>(false);
-  readonly notificationPermission = this.pushService.permission;
+  readonly isSettingsOpen = this.settingsCenter.isOpen;
 
   constructor() {
     if (this.authGateway?.isAuthenticated()) {
@@ -96,63 +86,20 @@ export class MainLayoutComponent {
     return 'ps-0';
   });
 
-  readonly focusOptions: M3ButtonGroupOption[] = [
-    { id: '25', label: '25 m' },
-    { id: '45', label: '45 m' },
-    { id: '50', label: '50 m' },
-  ];
-
-  readonly shortBreakOptions: M3ButtonGroupOption[] = [
-    { id: '5', label: '5 m' },
-    { id: '10', label: '10 m' },
-  ];
-
-  readonly longBreakOptions: M3ButtonGroupOption[] = [
-    { id: '15', label: '15 m' },
-    { id: '20', label: '20 m' },
-  ];
-
-  readonly longBreakIntervalOptions: M3ButtonGroupOption[] = [
-    { id: '3', label: '3' },
-    { id: '4', label: '4' },
-    { id: '5', label: '5' },
-  ];
-
-  readonly soundProfileOptions: M3ButtonGroupOption[] = [
-    { id: 'bowl', label: 'Cuenco' },
-    { id: 'orbit', label: 'Órbita' },
-    { id: 'crystal', label: 'Cristal' },
-    { id: 'drop', label: 'Gota zen' },
-  ];
-
-  readonly timeFormatOptions: M3ButtonGroupOption[] = [
-    { id: '12h', label: '12h (AM/PM)' },
-    { id: '24h', label: '24 horas' },
-  ];
-
   formatAlarmTime(hhmm: string | null | undefined): string {
     return formatTimeDisplay(hhmm, this.layoutService.timeFormat());
   }
 
-  onTimeFormatChange(ids: string[]): void {
-    const chosen = ids[0] as TimeFormat | undefined;
-    if (chosen) {
-      this.layoutService.setTimeFormat(chosen);
-    }
-  }
-
-  openSettings(): void {
-    this.pushService.refreshPermission();
-    this.isSettingsOpen.set(true);
+  openSettings(section: SettingsSection = 'pomodoro'): void {
+    this.settingsCenter.open(section);
   }
 
   toggleSettings(): void {
-    this.isSettingsOpen.update((v) => !v);
-  }
-
-  skipToMain(event: Event): void {
-    event.preventDefault();
-    this.document.getElementById('route-stage')?.focus();
+    if (this.settingsCenter.isOpen()) {
+      this.settingsCenter.close();
+      return;
+    }
+    this.settingsCenter.open('profile');
   }
 
   onDurationChange(kind: 'focus' | 'short' | 'long', ids: string[]): void {
@@ -169,37 +116,15 @@ export class MainLayoutComponent {
     }
   }
 
-  onLongBreakIntervalChange(ids: string[]): void {
-    const blocks = Number(ids[0]);
-    if (Number.isInteger(blocks)) {
-      this.layoutService.setLongBreakInterval(blocks);
-    }
+  onLogoutFromSettings(): void {
+    this.profileService.clearProfile();
+    this.authGateway?.logout();
+    void this.router.navigate(['/login']);
   }
 
-  onSoundProfileChange(ids: string[]): void {
-    const profile = ids[0] as SoundProfile | undefined;
-    if (!profile) return;
-    this.layoutService.setSoundProfile(profile);
-    this.previewSound('focus_start');
-  }
-
-  previewSound(cue: 'focus_start' | 'focus_complete' = 'focus_complete'): void {
-    playSessionSound(this.document.defaultView, cue, {
-      profile: this.layoutService.soundProfile(),
-      volume: this.layoutService.soundVolume(),
-    });
-  }
-
-  async onDesktopNotificationsToggle(enabled: boolean): Promise<void> {
-    if (!enabled) {
-      await this.pushService.disableNotifications();
-      return;
-    }
-    await this.pushService.enableNotifications();
-  }
-
-  async onSendTestNotification(): Promise<void> {
-    await this.pushService.sendTestNotification();
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    this.document.getElementById('route-stage')?.focus();
   }
 
   onAlarmPrimaryAction(item: AgendaItem): void {

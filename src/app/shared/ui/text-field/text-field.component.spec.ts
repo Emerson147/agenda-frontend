@@ -211,4 +211,12 @@ describe('M3TextFieldComponent', () => {
     expect(root.classList.contains('is-disabled')).toBe(false);
     expect(inputEl.disabled).toBe(false);
   });
+
+  it('should bind native list attribute for datalist suggestions', () => {
+    fixture.componentRef.setInput('list', 'timezone-options');
+    fixture.detectChanges();
+
+    const inputEl = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(inputEl.getAttribute('list')).toBe('timezone-options');
+  });
 });

@@ -1,10 +1,5 @@
-<!-- Scrim para cerrar al tocar fuera -->
-@if (isOptionsOpen()) {
-  <div class="fixed inset-0 z-40 bg-scrim/18" aria-hidden="true"></div>
-}
-
 @if (isDock()) {
-  <!-- FLOATING TOOLBAR + DETACHED FAB (M3 Expressive Dock) -->
+  <!-- FLOATING TOOLBAR + DETACHED SETTINGS FAB (M3 Expressive Dock) -->
   <div class="vt-nav-shell fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
     <div class="relative flex items-center justify-center gap-2.5 sm:gap-3 max-w-full max-sm:w-full pointer-events-none">
 
@@ -44,29 +39,20 @@
         <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: dockQuickThemeClass }"></ng-container>
       </div>
 
-      <!-- Detached M3 Expressive 56dp FAB con Container Transform -->
-      <div class="relative w-14 h-14 shrink-0 flex items-center justify-center"
-           [class.pointer-events-auto]="!isOptionsOpen()"
-           [class.pointer-events-none]="isOptionsOpen()">
-        @if (!isOptionsOpen()) {
-          <button #optionsTrigger
-                  type="button"
-                  (click)="toggleOptionsMenu()"
-                  aria-haspopup="dialog"
-                  aria-controls="sidebar-options-panel"
-                  [attr.aria-expanded]="isOptionsOpen()"
-                  aria-label="Opciones"
-                  class="vt-options-container state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md shadow-m3-level3 hover:shadow-m3-level4 transition-[box-shadow,background-color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer bg-primary text-on-primary overflow-hidden"
-                  title="Opciones">
-            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
-          </button>
-        }
+      <!-- Detached M3 Expressive 56dp Settings FAB con Container Transform directo -->
+      <div class="relative w-14 h-14 shrink-0 flex items-center justify-center pointer-events-auto">
+        <button
+          type="button"
+          (click)="openSettingsCenter()"
+          aria-haspopup="dialog"
+          aria-label="Configuración"
+          title="Configuración"
+          [style.view-transition-name]="settingsTriggerVtName()"
+          [class.invisible]="settingsTriggerInvisible()"
+          class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md shadow-m3-level3 hover:shadow-m3-level4 transition-[box-shadow,background-color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer bg-primary text-on-primary overflow-hidden">
+          <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
+        </button>
       </div>
-
-      <ng-container *ngTemplateOutlet="popoverHost; context: {
-        optionsClass: 'pointer-events-auto w-64 bottom-[calc(100%+0.75rem)] end-0 max-sm:inset-x-0 max-sm:w-full',
-        appearanceClass: 'pointer-events-auto bottom-[calc(100%+0.75rem)] end-0 max-sm:inset-x-0 max-sm:w-full max-sm:max-w-none'
-      }"></ng-container>
     </div>
   </div>
 } @else {
@@ -176,58 +162,40 @@
       </a>
     }
 
-    <!-- Pie de barra con acceso rápido a tema y trigger de Opciones -->
+    <!-- Pie de barra: acceso directo de 1 clic a Configuración + cambio rápido Claro/Oscuro -->
     <div [class]="styleClasses().footer">
       @if (isRail()) {
         <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
 
         <div class="relative w-full flex items-center justify-center min-h-14">
-          @if (!isOptionsOpen()) {
-            <button #optionsTrigger
-                    type="button"
-                    (click)="toggleOptionsMenu()"
-                    aria-haspopup="dialog"
-                    aria-controls="sidebar-options-panel"
-                    [attr.aria-expanded]="isOptionsOpen()"
-                    aria-label="Opciones"
-                    class="vt-options-container state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box shadow-m3-level2 hover:shadow-m3-level3 transition-[border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden"
-                    title="Opciones">
-              <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
-            </button>
-          }
-
-          <ng-container *ngTemplateOutlet="popoverHost; context: {
-            optionsClass: 'w-64 bottom-0 start-0',
-            appearanceClass: 'bottom-0 start-0'
-          }"></ng-container>
+          <button
+            type="button"
+            (click)="openSettingsCenter()"
+            aria-haspopup="dialog"
+            aria-label="Configuración"
+            title="Configuración"
+            [style.view-transition-name]="settingsTriggerVtName()"
+            [class.invisible]="settingsTriggerInvisible()"
+            class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box shadow-m3-level2 hover:shadow-m3-level3 transition-[border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden">
+            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
+          </button>
         </div>
       } @else {
-        <div class="relative w-full min-h-13 flex items-center">
-          @if (!isOptionsOpen()) {
-            <div [class]="'w-full ' + styleClasses().footerShell">
-              <button #optionsTrigger
-                      type="button"
-                      (click)="toggleOptionsMenu()"
-                      aria-haspopup="dialog"
-                      aria-controls="sidebar-options-panel"
-                      [attr.aria-expanded]="isOptionsOpen()"
-                      aria-label="Opciones"
-                      [class]="'vt-options-container ' + styleClasses().trigger">
-                <div class="flex items-center gap-2.5 min-w-0 z-10 pointer-events-none">
-                  <span class="material-symbols-rounded text-[20px] group-hover:rotate-12 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial shrink-0" aria-hidden="true">tune</span>
-                  <span class="vt-title-options inline-block text-body-md font-medium truncate">Opciones</span>
-                </div>
-                <span class="material-symbols-rounded text-[18px] opacity-75 z-10 pointer-events-none shrink-0" aria-hidden="true">expand_less</span>
-              </button>
-
-              <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
+        <div [class]="'w-full ' + styleClasses().footerShell">
+          <button
+            type="button"
+            (click)="openSettingsCenter()"
+            aria-haspopup="dialog"
+            aria-label="Configuración"
+            [style.view-transition-name]="settingsTriggerVtName()"
+            [class]="getDrawerSettingsTriggerClass()">
+            <div class="flex items-center gap-2.5 min-w-0 z-10 pointer-events-none">
+              <span class="material-symbols-rounded text-[20px] group-hover:rotate-12 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial shrink-0" aria-hidden="true">tune</span>
+              <span class="inline-block text-body-md font-medium truncate">Configuración</span>
             </div>
-          }
+          </button>
 
-          <ng-container *ngTemplateOutlet="popoverHost; context: {
-            optionsClass: 'w-full min-w-60 bottom-0 start-0',
-            appearanceClass: 'bottom-0 start-0'
-          }"></ng-container>
+          <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
         </div>
       }
     </div>
@@ -256,62 +224,4 @@
     <span class="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-70"></span>
     <span class="relative inline-flex rounded-full h-full w-full bg-tertiary"></span>
   </span>
-</ng-template>
-
-<!-- Contenedor único de popovers Opciones / Apariencia -->
-<ng-template #popoverHost let-optionsClass="optionsClass" let-appearanceClass="appearanceClass">
-  @switch (popoverView()) {
-    @case ('options') {
-      <div #activeDialogPanel
-           id="sidebar-options-panel"
-           role="dialog"
-           aria-modal="true"
-           aria-label="Opciones"
-           tabindex="-1"
-           (keydown)="onDialogKeydown($event)"
-           [class]="'vt-options-container absolute z-50 rounded-m3-xl bg-surface-box text-main shadow-m3-level3 border border-outline-sub/50 overflow-hidden ' + optionsClass">
-        <div class="px-4 pt-3 pb-1.5 flex items-center justify-between">
-          <span [class.vt-title-options]="!isDock() && !isRail()" class="text-[13px] font-semibold text-muted inline-block">
-            Opciones
-          </span>
-          <button type="button"
-                  (click)="closeOptionsMenu()"
-                  aria-label="Cerrar opciones"
-                  class="state-layer focus-ring-m3 touch-target-48 relative w-9 h-9 flex items-center justify-center rounded-full text-muted hover:text-main transition-colors cursor-pointer">
-            <span class="material-symbols-rounded text-lg z-10 pointer-events-none" aria-hidden="true">close</span>
-          </button>
-        </div>
-
-        <m3-menu [embedded]="true">
-          <m3-menu-item leadingIcon="palette" trailingIcon="chevron_right" (itemClick)="openAppearance()">
-            <span class="vt-title-appearance inline-block">Apariencia</span>
-          </m3-menu-item>
-
-          <m3-menu-item leadingIcon="timer" [trailingText]="pomodoroCadenceLabel()" (itemClick)="openPreferencesModal()">
-            Preferencias
-          </m3-menu-item>
-
-          <m3-divider class="my-1" />
-
-          <m3-menu-item leadingIcon="logout" tone="danger" (itemClick)="logout()">
-            Cerrar sesión
-          </m3-menu-item>
-        </m3-menu>
-      </div>
-    }
-    @case ('appearance') {
-      <div #activeDialogPanel
-           id="sidebar-options-panel"
-           role="dialog"
-           aria-modal="true"
-           aria-label="Apariencia"
-           tabindex="-1"
-           (keydown)="onDialogKeydown($event)"
-           [class]="'vt-options-container absolute w-88 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto m3-scrollbar bg-surface-high rounded-m3-xl-inc p-5 shadow-m3-level3 border border-outline-sub/50 z-50 ' + appearanceClass">
-        <app-sidebar-appearance-panel
-          (back)="closeAppearance()"
-          (closePanel)="closeOptionsMenu()" />
-      </div>
-    }
-  }
 </ng-template>

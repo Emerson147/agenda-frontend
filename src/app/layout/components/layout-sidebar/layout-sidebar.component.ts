@@ -1,28 +1,19 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
-  DestroyRef,
-  ElementRef,
   computed,
-  effect,
   inject,
   output,
-  signal,
-  untracked,
-  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationStart, Router, RouterModule } from '@angular/router';
-import { filter } from 'rxjs';
-import { AuthGatewayPort } from '../../../core/ports/auth.gateway';
+import { RouterModule } from '@angular/router';
 import { LayoutService, NavigationStyle } from '../../../core/services/layout.service';
-import { PracticanteProfileService } from '../../../core/services/practicante-profile.service';
+import {
+  SettingsCenterService,
+  SettingsSection,
+} from '../../../core/services/settings-center.service';
 import { TareaEnfoqueService } from '../../../core/services/tarea-enfoque.service';
-import { ViewTransitionService } from '../../../core/services/view-transition.service';
-import { M3DividerComponent, M3MenuComponent, M3MenuItemComponent } from '../../../shared/ui';
-import { getFirstFocusable, trapFocusWithin } from '../../../shared/ui/utils/focus-trap.util';
-import { SidebarAppearancePanelComponent } from './components/sidebar-appearance-panel.component';
 import { SidebarFocusCardComponent } from './components/sidebar-focus-card.component';
 
 export interface NavItem {
@@ -33,8 +24,6 @@ export interface NavItem {
   readonly isSanctuary?: boolean;
 }
 
-type PopoverView = 'closed' | 'options' | 'appearance';
-type PendingFocusTarget = 'trigger' | 'options' | 'appearance' | null;
 type SidebarDrawerStyle = Exclude<NavigationStyle, 'Dock'>;
 
 interface SidebarStyleClasses {
@@ -57,9 +46,6 @@ const TRIGGER_BASE =
   'group state-layer focus-ring-m3 relative flex items-center justify-between transition-[background-color,color,border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none overflow-hidden flex-1 min-w-0 px-4 ';
 const QUICK_THEME_BASE =
   'group state-layer focus-ring-m3 touch-target-48 relative flex items-center justify-center shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer text-muted hover:text-main ';
-
-const OPTIONS_PANEL_RADIUS = '28px';
-const APPEARANCE_PANEL_RADIUS = '32px';
 
 const SIDEBAR_STYLE_MAP: Record<SidebarDrawerStyle, SidebarStyleClasses> = {
   // Official M3 Expressive Collapsed Navigation Rail (96dp tonal bar)
@@ -127,39 +113,18 @@ const NAV_ITEM_BASE =
   imports: [
     NgTemplateOutlet,
     RouterModule,
-    M3MenuComponent,
-    M3MenuItemComponent,
-    M3DividerComponent,
     SidebarFocusCardComponent,
-    SidebarAppearancePanelComponent,
   ],
   templateUrl: './layout-sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(document:pointerdown)': 'onDocumentPointerDown($event)',
-    '(document:keydown.escape)': 'onEscape()',
-  },
 })
 export class LayoutSidebarComponent {
-  private readonly document = inject(DOCUMENT);
-  private readonly authService = inject(AuthGatewayPort);
-  private readonly profileService = inject(PracticanteProfileService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly viewTransitionService = inject(ViewTransitionService);
-
+  private readonly cdr = inject(ChangeDetectorRef);
+  readonly settingsCenter = inject(SettingsCenterService);
   readonly tareaService = inject(TareaEnfoqueService);
   readonly layoutService = inject(LayoutService);
 
   readonly openPreferences = output<void>();
-
-  private readonly optionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('optionsTrigger');
-  private readonly activeDialogPanel = viewChild<ElementRef<HTMLElement>>('activeDialogPanel');
-  private readonly pendingFocus = signal<PendingFocusTarget>(null);
-
-  readonly popoverView = signal<PopoverView>('closed');
-  readonly isOptionsOpen = computed(() => this.popoverView() !== 'closed');
-  readonly isAppearanceOpen = computed(() => this.popoverView() === 'appearance');
 
   readonly navItems: ReadonlyArray<NavItem> = [
     { path: '/', icon: 'space_dashboard', label: 'Dashboard', exact: true },
@@ -187,43 +152,15 @@ export class LayoutSidebarComponent {
     this.layoutService.isDarkMode() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
   );
 
-  constructor() {
-    this.router.events
-      .pipe(
-        filter((event): event is NavigationStart => event instanceof NavigationStart),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => {
-        if (this.isOptionsOpen()) {
-          this.resetPopoverState();
-        }
-      });
+  readonly settingsTriggerVtName = computed(() =>
+    this.settingsCenter.vtSource() === 'sidebar-options' && !this.settingsCenter.isOpen()
+      ? 'dialog-transform'
+      : null
+  );
 
-    let lastNavStyle = this.layoutService.effectiveNavigationStyle();
-    effect(() => {
-      const nextStyle = this.layoutService.effectiveNavigationStyle();
-      if (nextStyle !== lastNavStyle) {
-        lastNavStyle = nextStyle;
-        const activeView = untracked(() => this.popoverView());
-        if (activeView !== 'closed') {
-          this.pendingFocus.set(activeView);
-        }
-      }
-    });
-
-    effect(() => {
-      const target = this.pendingFocus();
-      if (!target) return;
-
-      const el = this.resolvePendingFocusElement(target);
-      if (el) {
-        queueMicrotask(() => {
-          el.focus({ preventScroll: true });
-          this.pendingFocus.set(null);
-        });
-      }
-    });
-  }
+  readonly settingsTriggerInvisible = computed(
+    () => this.settingsCenter.vtSource() === 'sidebar-options' && this.settingsCenter.isOpen()
+  );
 
   getDockItemClass(isActive: boolean): string {
     return isActive
@@ -251,146 +188,20 @@ export class LayoutSidebarComponent {
     );
   }
 
-  onQuickThemeToggle(event: MouseEvent): void {
-    if (this.isOptionsOpen()) {
-      this.resetPopoverState();
+  getDrawerSettingsTriggerClass(): string {
+    const parts = [this.styleClasses().trigger];
+    if (this.settingsTriggerInvisible()) {
+      parts.push('invisible');
     }
+    return parts.filter(Boolean).join(' ');
+  }
+
+  onQuickThemeToggle(event: MouseEvent): void {
     this.layoutService.toggleDarkMode(event);
   }
 
-  openPreferencesModal(): void {
-    this.resetPopoverState();
+  openSettingsCenter(section: SettingsSection = 'profile'): void {
     this.openPreferences.emit();
-  }
-
-  toggleOptionsMenu(): void {
-    if (this.isOptionsOpen()) {
-      this.closeOptionsMenu();
-      return;
-    }
-
-    this.pendingFocus.set('options');
-    this.viewTransitionService.startContainerTransform({
-      action: () => this.popoverView.set('options'),
-      transitionName: 'options-container',
-      direction: 'open',
-      borderRadiusPair: [this.getButtonRadius(), OPTIONS_PANEL_RADIUS],
-      backgroundColorPair: [this.getButtonColor(), this.getSurfaceColor('options')],
-    });
-  }
-
-  openAppearance(): void {
-    this.pendingFocus.set('appearance');
-    this.viewTransitionService.startContainerTransform({
-      action: () => this.popoverView.set('appearance'),
-      transitionName: 'options-container',
-      direction: 'morph',
-      borderRadiusPair: [OPTIONS_PANEL_RADIUS, APPEARANCE_PANEL_RADIUS],
-      backgroundColorPair: [this.getSurfaceColor('options'), this.getSurfaceColor('appearance')],
-    });
-  }
-
-  closeAppearance(): void {
-    this.pendingFocus.set('options');
-    this.viewTransitionService.startContainerTransform({
-      action: () => this.popoverView.set('options'),
-      transitionName: 'options-container',
-      direction: 'morph',
-      borderRadiusPair: [APPEARANCE_PANEL_RADIUS, OPTIONS_PANEL_RADIUS],
-      backgroundColorPair: [this.getSurfaceColor('appearance'), this.getSurfaceColor('options')],
-    });
-  }
-
-  closeOptionsMenu(restoreFocus = true): void {
-    const view = this.popoverView();
-    if (view === 'closed') return;
-
-    this.pendingFocus.set(restoreFocus ? 'trigger' : null);
-    this.viewTransitionService.startContainerTransform({
-      action: () => this.popoverView.set('closed'),
-      transitionName: 'options-container',
-      direction: 'close',
-      borderRadiusPair: [view === 'appearance' ? APPEARANCE_PANEL_RADIUS : OPTIONS_PANEL_RADIUS, this.getButtonRadius()],
-      backgroundColorPair: [this.getSurfaceColor(view), this.getButtonColor()],
-    });
-  }
-
-  onDialogKeydown(event: KeyboardEvent): void {
-    const panel = this.activeDialogPanel()?.nativeElement;
-    if (panel) {
-      trapFocusWithin(panel, event, this.document);
-    }
-  }
-
-  onDocumentPointerDown(event: PointerEvent): void {
-    if (!this.isOptionsOpen()) return;
-    const target = event.target as Node | null;
-    if (!target) return;
-
-    if (this.activeDialogPanel()?.nativeElement.contains(target)) {
-      return;
-    }
-
-    if (target instanceof Element && target.closest('a[href]')) {
-      this.resetPopoverState();
-      return;
-    }
-
-    this.closeOptionsMenu(false);
-  }
-
-  onEscape(): void {
-    this.closeOptionsMenu();
-  }
-
-  logout(): void {
-    this.resetPopoverState();
-    this.profileService.clearProfile();
-    this.authService.logout();
-    this.router.navigate(['/login']);
-  }
-
-  private resetPopoverState(): void {
-    this.popoverView.set('closed');
-    this.pendingFocus.set(null);
-  }
-
-  private resolvePendingFocusElement(target: Exclude<PendingFocusTarget, null>): HTMLElement | null {
-    if (target === 'trigger') {
-      return this.optionsTrigger()?.nativeElement ?? null;
-    }
-    const panel = this.activeDialogPanel()?.nativeElement;
-    if (!panel) return null;
-
-    return target === 'options'
-      ? getFirstFocusable(panel, '[role="menuitem"]:not(:disabled)')
-      : getFirstFocusable(panel);
-  }
-
-  private getButtonRadius(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    if (style === 'Bonita') return '24px';
-    return '16px';
-  }
-
-  private resolveColor(token: string): string {
-    return this.viewTransitionService.resolveCssToken(token, `var(${token})`);
-  }
-
-  private getButtonColor(): string {
-    const style = this.layoutService.effectiveNavigationStyle();
-    if (style === 'Dock') {
-      return this.resolveColor('--md-sys-color-primary');
-    }
-    if (style === 'Rail' || style === 'Bonita') {
-      return this.resolveColor('--md-sys-color-primary-container');
-    }
-    return this.resolveColor('--md-sys-color-surface-container');
-  }
-
-  private getSurfaceColor(role: 'options' | 'appearance'): string {
-    return this.resolveColor(
-      role === 'options' ? '--md-sys-color-surface-container' : '--md-sys-color-surface-container-high'
-    );
+    this.settingsCenter.open(section, 'sidebar-options', () => this.cdr.detectChanges());
   }
 }

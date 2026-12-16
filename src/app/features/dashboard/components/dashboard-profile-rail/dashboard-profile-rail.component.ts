@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SettingsCenterService } from '../../../../core/services/settings-center.service';
 import { M3ButtonAnchorComponent, M3CardComponent, M3DividerComponent } from '../../../../shared/ui';
 import { DashboardWeekDayDot, DashboardWeekPulse } from '../../models/dashboard.model';
 
@@ -14,6 +23,9 @@ import { DashboardWeekDayDot, DashboardWeekPulse } from '../../models/dashboard.
   },
 })
 export class DashboardProfileRailComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly settingsCenter = inject(SettingsCenterService);
+
   readonly displayName = input<string>('');
   readonly zonaHoraria = input<string>('UTC');
   readonly weekPulse = input.required<DashboardWeekPulse>();
@@ -23,6 +35,20 @@ export class DashboardProfileRailComponent {
   readonly resolvedName = computed(() => this.displayName().trim() || 'Practicante');
 
   readonly initial = computed(() => this.resolvedName().charAt(0).toUpperCase());
+
+  readonly profileEditVtName = computed(() =>
+    this.settingsCenter.vtSource() === 'dashboard-profile' && !this.settingsCenter.isOpen()
+      ? 'dialog-transform'
+      : null
+  );
+
+  readonly profileEditInvisible = computed(
+    () => this.settingsCenter.vtSource() === 'dashboard-profile' && this.settingsCenter.isOpen()
+  );
+
+  openProfileSettings(): void {
+    this.settingsCenter.open('profile', 'dashboard-profile', () => this.cdr.detectChanges());
+  }
 
   getWeekDayClass(day: DashboardWeekDayDot): string {
     const classes = [

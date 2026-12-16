@@ -419,6 +419,10 @@ export class ThemeService {
   }
 
   private flushDom(): void {
+    const appRefState = this.appRef as unknown as { _runningTick?: boolean };
+    if (appRefState._runningTick) {
+      return;
+    }
     try {
       this.appRef.tick();
     } catch {
