@@ -72,6 +72,7 @@ let nextUniqueId = 0;
                 [attr.inputmode]="inputMode()"
                 [attr.enterkeyhint]="enterkeyhint() || null"
                 [attr.autocomplete]="autocomplete() || null"
+                [attr.list]="list() || null"
                 [attr.placeholder]="isFloated() ? placeholder() : ''"
                 [attr.maxlength]="maxlength() || null"
                 [attr.aria-invalid]="effectiveError() ? 'true' : 'false'"
@@ -94,6 +95,7 @@ let nextUniqueId = 0;
                 [attr.minlength]="minlength() || null"
                 [attr.enterkeyhint]="enterkeyhint() || null"
                 [attr.autocomplete]="autocomplete() || null"
+                [attr.list]="list() || null"
                 [attr.placeholder]="isFloated() ? placeholder() : ''"
                 [attr.maxlength]="maxlength() || null"
                 [attr.aria-invalid]="effectiveError() ? 'true' : 'false'"
@@ -191,6 +193,9 @@ export class M3TextFieldComponent implements ControlValueAccessor {
 
   /** Native browser autofill hint (e.g. 'email', 'name', 'off') */
   readonly autocomplete = input<string | null>(null);
+
+  /** Native HTML <datalist> ID for combobox suggestions */
+  readonly list = input<string | null>(null);
 
   /** Leading Material Symbol icon */
   readonly icon = input<string | null>(null);
