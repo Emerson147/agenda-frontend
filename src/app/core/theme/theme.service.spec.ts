@@ -27,7 +27,8 @@ describe('ThemeService', () => {
     doc.documentElement.removeAttribute('data-contrast');
     doc.documentElement.removeAttribute('data-motion-scheme');
     doc.documentElement.removeAttribute('data-theme');
-    doc.documentElement.classList.remove('dark', 'theme-transition', 'theme-transitioning');
+    doc.documentElement.classList.remove('dark', 'theme-transition', 'theme-transitioning', 'vt-route-nav');
+    doc.querySelector('meta[name="color-scheme"]')?.remove();
   });
 
   it('initializes with Zen default OKLCH seed and clamps --seed-chroma safely', () => {
@@ -97,7 +98,7 @@ describe('ThemeService', () => {
         ready: Promise.resolve(),
         finished: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
-        skipTransition: () => {},
+        skipTransition: () => { },
         types: new Set<string>(),
       } as unknown as ViewTransition;
     }) as Document['startViewTransition']);
@@ -137,7 +138,7 @@ describe('ThemeService', () => {
         ready: Promise.resolve(),
         finished: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
-        skipTransition: () => {},
+        skipTransition: () => { },
         types: new Set<string>(),
       } as unknown as ViewTransition;
     }) as Document['startViewTransition']);
@@ -183,7 +184,7 @@ describe('ThemeService', () => {
         ready: Promise.resolve(),
         finished: queue.shift()!,
         updateCallbackDone: Promise.resolve(),
-        skipTransition: () => {},
+        skipTransition: () => { },
         types: new Set<string>(),
       } as unknown as ViewTransition;
     }) as Document['startViewTransition']);
@@ -200,6 +201,70 @@ describe('ThemeService', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(doc.documentElement.classList.contains('theme-transition')).toBeFalse();
+  });
+
+  it('animates radial clipPath via WAAPI on ::view-transition-new(root) and respects motion scheme duration', async () => {
+    const animateSpy = spyOn(doc.documentElement, 'animate').and.returnValue({
+      cancel: jasmine.createSpy('cancel'),
+    } as unknown as Animation);
+
+    spyOn(doc, 'startViewTransition').and.callFake(((cb: ViewTransitionUpdateCallback) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        finished: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        skipTransition: () => {},
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    }) as Document['startViewTransition']);
+
+    doc.documentElement.classList.add('vt-route-nav');
+    service.setMotionScheme('expressive');
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 40, clientY: 50 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
+    expect(animateSpy).toHaveBeenCalledTimes(1);
+    const [keyframes, options] = animateSpy.calls.mostRecent().args as [
+      { clipPath: string[] },
+      KeyframeAnimationOptions,
+    ];
+    expect(keyframes.clipPath[0]).toBe('circle(0px at 40px 50px)');
+    expect(keyframes.clipPath[1]).toMatch(/^circle\(\d+px at 40px 50px\)$/);
+    expect(options.pseudoElement).toBe('::view-transition-new(root)');
+    expect(options.duration).toBe(560);
+    expect(options.easing).toBe('cubic-bezier(0.35, 0, 0.2, 1)');
+    expect(JSON.parse(window.localStorage.getItem('santuario:theme-prefs') ?? '{}').isDark).toBeTrue();
+
+    service.setMotionScheme('standard');
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 40, clientY: 50 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const [, zenOptions] = animateSpy.calls.mostRecent().args as [
+      unknown,
+      KeyframeAnimationOptions,
+    ];
+    expect(zenOptions.duration).toBe(420);
+  });
+
+  it('syncs meta[name="color-scheme"] and avoids opaque overlay fallback when View Transitions are unavailable', () => {
+    const meta = doc.createElement('meta');
+    meta.setAttribute('name', 'color-scheme');
+    meta.setAttribute('content', 'light dark');
+    doc.head.appendChild(meta);
+
+    spyOn(service, 'hasViewTransitions').and.returnValue(false);
+    const bodyChildrenBefore = doc.body.children.length;
+
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 24, clientY: 24 }));
+
+    expect(service.isDarkMode()).toBeTrue();
+    expect(meta.getAttribute('content')).toBe('dark');
+    expect(doc.body.children.length).toBe(bodyChildrenBefore);
+
+    service.toggleThemeMode(new MouseEvent('click', { clientX: 24, clientY: 24 }));
+    expect(meta.getAttribute('content')).toBe('light');
   });
 
   it('applies harmonious non-green tertiary hues for non-botanical presets like Bruma Oceánica', () => {

@@ -13,13 +13,13 @@
   customClass="!w-[min(860px,calc(100vw-2rem))]"
   [showCloseButton]="true">
 
-  <div class="flex flex-col md:flex-row gap-5 md:gap-6 min-h-[390px]">
+  <div class="flex flex-col md:flex-row gap-4 md:gap-6 h-[min(560px,calc(100dvh-13.5rem))] md:h-[min(520px,calc(100dvh-13.5rem))] overflow-hidden">
 
     <!-- Barra lateral izquierda estilo centro unificado (en móvil: pestañas horizontales) -->
     <aside
       aria-label="Secciones de configuración"
-      class="md:w-52 shrink-0 flex flex-col justify-between gap-4 md:border-e md:border-outline-sub/55 md:pe-4">
-      <nav class="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-1 md:pb-0 scrollbar-none">
+      class="md:w-52 md:h-full shrink-0 flex flex-col justify-between gap-4 md:border-e md:border-outline-sub/55 md:pe-4">
+      <nav class="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-1.5 md:pb-0 -mx-1 px-1 scrollbar-none">
         @for (item of sections; track item.id) {
           @let isActive = settingsCenter.activeSection() === item.id;
           <button
@@ -64,24 +64,19 @@
       </div>
     </aside>
 
-    <!-- Panel derecho de contenido activo -->
+    <!-- Panel derecho de contenido activo (altura fija móvil + desktop + Patrón 4 M3 Fade-Through) -->
     <section
       [attr.aria-label]="activeSectionMeta().label"
-      class="flex-1 min-w-0 flex flex-col gap-4">
-      <div class="flex flex-col gap-0.5">
-        <h3 class="font-serif text-[22px] leading-snug text-main tracking-tight">
-          {{ activeSectionMeta().label }}
-        </h3>
-        <p class="text-[13px] text-muted">
-          {{ activeSectionMeta().subtitle }}
-        </p>
-      </div>
-
+      class="flex-1 min-h-0 min-w-0 h-full overflow-y-auto overflow-x-hidden pe-1.5 m3-scrollbar flex flex-col">
       @switch (settingsCenter.activeSection()) {
 
         <!-- 1. PERFIL (GET / PATCH /api/practicantes/me) -->
         @case ('profile') {
-          <div class="flex flex-col gap-3.5">
+          <div
+            class="flex flex-col gap-4 origin-center"
+            [class.m3-anim-fade-through]="sectionChanged()">
+            <ng-container *ngTemplateOutlet="sectionHeader" />
+            <div class="flex flex-col gap-3.5">
             <!-- Cabecera visual de identidad -->
             <div class="flex items-center gap-3.5 px-4 py-3 rounded-m3-xl bg-surface-high/60">
               <div
@@ -189,12 +184,17 @@
                 </m3-button>
               </div>
             </form>
+            </div>
           </div>
         }
 
         <!-- 2. POMODORO -->
         @case ('pomodoro') {
-          <div class="flex flex-col gap-4">
+          <div
+            class="flex flex-col gap-4 origin-center"
+            [class.m3-anim-fade-through]="sectionChanged()">
+            <ng-container *ngTemplateOutlet="sectionHeader" />
+            <div class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3 text-main">
                 <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">self_improvement</span>
@@ -264,12 +264,17 @@
                 [value]="[layoutService.longBreakInterval() + '']"
                 (selectionChange)="onLongBreakIntervalChange($event)" />
             </div>
+            </div>
           </div>
         }
 
         <!-- 3. SONIDO Y AVISOS -->
         @case ('notifications') {
-          <div class="flex flex-col gap-4">
+          <div
+            class="flex flex-col gap-4 origin-center"
+            [class.m3-anim-fade-through]="sectionChanged()">
+            <ng-container *ngTemplateOutlet="sectionHeader" />
+            <div class="flex flex-col gap-4">
             <div class="flex flex-col gap-3">
               <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 text-main">
@@ -286,14 +291,17 @@
               </div>
 
               @if (layoutService.chimeEnabled()) {
-                <div class="flex flex-wrap items-center justify-between gap-2.5 ps-8">
-                  <m3-button-group
-                    variant="connected"
-                    size="sm"
-                    ariaLabel="Tipo de sonido"
-                    [options]="soundProfileOptions"
-                    [value]="[layoutService.soundProfile()]"
-                    (selectionChange)="onSoundProfileChange($event)" />
+                <div class="flex flex-wrap items-center justify-between gap-2.5 ps-0 sm:ps-8">
+                  <div class="max-w-full overflow-x-auto scrollbar-none">
+                    <m3-button-group
+                      variant="connected"
+                      size="sm"
+                      customClass="[&>.m3-btn]:px-2.5 sm:[&>.m3-btn]:px-3.5"
+                      ariaLabel="Tipo de sonido"
+                      [options]="soundProfileOptions"
+                      [value]="[layoutService.soundProfile()]"
+                      (selectionChange)="onSoundProfileChange($event)" />
+                  </div>
 
                   <m3-button
                     variant="tonal"
@@ -305,7 +313,7 @@
                   </m3-button>
                 </div>
 
-                <div class="flex items-center gap-4 ps-8">
+                <div class="flex items-center gap-3 sm:gap-4 ps-0 sm:ps-8">
                   <span class="text-[13px] text-muted shrink-0">Volumen</span>
                   <m3-slider
                     class="flex-1"
@@ -351,7 +359,7 @@
               </div>
 
               @if (layoutService.desktopNotifications()) {
-                <div class="flex flex-wrap items-center justify-between gap-2 ps-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 ps-0 sm:ps-8">
                   @if (pushService.statusMessage(); as msg) {
                     <span class="text-[12px] text-muted flex-1 min-w-0 leading-snug">{{ msg }}</span>
                   }
@@ -367,7 +375,7 @@
                 </div>
               } @else {
                 @if (pushService.statusMessage(); as msg) {
-                  <span class="text-[12px] text-muted ps-8 leading-snug">{{ msg }}</span>
+                  <span class="text-[12px] text-muted ps-0 sm:ps-8 leading-snug">{{ msg }}</span>
                 }
               }
             </div>
@@ -402,16 +410,33 @@
                 [value]="[layoutService.timeFormat()]"
                 (selectionChange)="onTimeFormatChange($event)" />
             </div>
+            </div>
           </div>
         }
 
         <!-- 4. APARIENCIA (reutiliza el panel M3 Expressive sin duplicar código) -->
         @case ('appearance') {
-          <app-sidebar-appearance-panel [showHeader]="false" />
+          <div
+            class="flex flex-col gap-4 origin-center"
+            [class.m3-anim-fade-through]="sectionChanged()">
+            <ng-container *ngTemplateOutlet="sectionHeader" />
+            <app-sidebar-appearance-panel [showHeader]="false" />
+          </div>
         }
       }
     </section>
   </div>
+
+  <ng-template #sectionHeader>
+    <div class="flex flex-col gap-0.5">
+      <h3 class="font-serif text-[22px] leading-snug text-main tracking-tight">
+        {{ activeSectionMeta().label }}
+      </h3>
+      <p class="text-[13px] text-muted">
+        {{ activeSectionMeta().subtitle }}
+      </p>
+    </div>
+  </ng-template>
 
   <div dialog-actions>
     <m3-button

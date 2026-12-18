@@ -107,9 +107,10 @@ export class MainLayoutComponent {
   readonly routeStageClass = computed(() => {
     const base =
       'w-full h-full bg-surface overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar';
+    const corner = this.isFramedCanvas() ? ' rounded-[23px]' : '';
     return this.isDockMode()
-      ? `${base} pb-[calc(7.5rem+env(safe-area-inset-bottom))]`
-      : base;
+      ? `${base}${corner} pb-[calc(7.5rem+env(safe-area-inset-bottom))]`
+      : `${base}${corner}`;
   });
 
   formatAlarmTime(hhmm: string | null | undefined): string {

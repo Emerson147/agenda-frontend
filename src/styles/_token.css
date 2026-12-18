@@ -9,8 +9,16 @@
        - m3.material.io/foundations/design-tokens/how-to-use-tokens
        - m3.material.io/styles/color/system/overview
      ========================================================= */
-  color-scheme: light;
+  color-scheme: light dark;
   accent-color: var(--md-sys-color-primary);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
   --in-oklab: ;
   --in-oklch: ;
 

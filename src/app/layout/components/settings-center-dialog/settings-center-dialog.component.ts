@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -105,6 +105,7 @@ function buildTimezoneSuggestions(): readonly string[] {
   selector: 'app-settings-center-dialog',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     M3DialogComponent,
     M3DividerComponent,
     M3ButtonComponent,
@@ -137,6 +138,7 @@ export class SettingsCenterDialogComponent {
   readonly zonaHorariaDraft = signal<string>('');
   readonly isSavingProfile = signal<boolean>(false);
   readonly profileFeedback = signal<{ tone: 'success' | 'error'; message: string } | null>(null);
+  readonly sectionChanged = signal<boolean>(false);
 
   readonly dialogVtName = computed(() =>
     this.settingsCenter.vtSource() !== null && this.settingsCenter.isOpen()
@@ -214,6 +216,7 @@ export class SettingsCenterDialogComponent {
     effect(() => {
       if (this.settingsCenter.isOpen()) {
         untracked(() => {
+          this.sectionChanged.set(false);
           this.pushService.refreshPermission();
           this.syncProfileDraft();
         });
@@ -228,6 +231,9 @@ export class SettingsCenterDialogComponent {
   }
 
   selectSection(section: SettingsSection): void {
+    if (section !== this.settingsCenter.activeSection()) {
+      this.sectionChanged.set(true);
+    }
     this.settingsCenter.selectSection(section);
   }
 
@@ -364,7 +370,7 @@ export class SettingsCenterDialogComponent {
 
   getNavItemClass(active: boolean): string {
     const base =
-      'state-layer focus-ring-m3 flex items-center gap-2.5 px-3.5 py-2.5 text-[14px] transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none whitespace-nowrap';
+      'state-layer focus-ring-m3 shrink-0 flex items-center gap-2 md:gap-2.5 px-3 py-2 md:px-3.5 md:py-2.5 text-[13px] md:text-[14px] transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none whitespace-nowrap';
     if (active) {
       return `${base} rounded-full bg-sec-box text-on-sec-box font-semibold`;
     }

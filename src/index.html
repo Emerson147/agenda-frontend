@@ -6,6 +6,29 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var raw = localStorage.getItem('santuario:theme-prefs');
+      var prefs = raw ? JSON.parse(raw) : null;
+      var root = document.documentElement;
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var hasExplicitTheme = prefs && typeof prefs.isDark === 'boolean';
+      var isDark = hasExplicitTheme
+        ? prefs.isDark
+        : matchMedia('(prefers-color-scheme: dark)').matches;
+      root.classList.toggle('dark', isDark);
+      if (isDark) root.setAttribute('data-theme', 'dark');
+      if (meta && hasExplicitTheme) {
+        meta.setAttribute('content', isDark ? 'dark' : 'light');
+      }
+      if (prefs && prefs.motion === 'expressive') {
+        root.removeAttribute('data-motion-scheme');
+      }
+      if (prefs && (prefs.contrast === 'medium' || prefs.contrast === 'high')) {
+        root.setAttribute('data-contrast', prefs.contrast);
+      }
+    } catch (_) {}
+  </script>
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Google Fonts: Fraunces (Brand Display) & Inter (Plain UI) -->

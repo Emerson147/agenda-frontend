@@ -3,8 +3,24 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, ViewTransitionInfo } from '@angular/router';
 import { RouteTransitionCoordinator } from './app.config';
 
+function buildNestedSnapshot(path: string): unknown {
+  const clean = path.split('?')[0].split('#')[0].replace(/^\/+/, '').replace(/\/+$/, '');
+  const leafUrl = clean ? clean.split('/').map((segment) => ({ path: segment })) : [];
+  return {
+    url: [],
+    firstChild: {
+      url: [],
+      firstChild: {
+        url: leafUrl,
+        firstChild: null,
+      },
+    },
+  };
+}
+
 function createTransitionInfo(fromPath: string, toPath: string): {
   info: ViewTransitionInfo;
+  skipSpy: jasmine.Spy;
   resolveFinished: () => void;
   rejectFinished: (reason?: unknown) => void;
 } {
@@ -14,17 +30,18 @@ function createTransitionInfo(fromPath: string, toPath: string): {
     resolveFinished = resolve;
     rejectFinished = reject;
   });
+  const skipSpy = jasmine.createSpy('skipTransition');
 
   const info = {
-    from: { url: { toString: () => fromPath } },
-    to: { url: { toString: () => toPath } },
+    from: buildNestedSnapshot(fromPath),
+    to: buildNestedSnapshot(toPath),
     transition: {
       finished,
-      skipTransition: () => {},
+      skipTransition: skipSpy,
     },
   } as unknown as ViewTransitionInfo;
 
-  return { info, resolveFinished, rejectFinished };
+  return { info, skipSpy, resolveFinished, rejectFinished };
 }
 
 describe('RouteTransitionCoordinator', () => {
@@ -43,29 +60,53 @@ describe('RouteTransitionCoordinator', () => {
     doc.documentElement.classList.remove('vt-route-nav', 'vt-nav-forward', 'vt-nav-backward');
   });
 
-  it('keeps vt-route-nav active when an earlier superseded route transition aborts', async () => {
+  it('uses M3 Pattern 4 fade-through (vt-route-nav without lateral direction classes) and stays active if a superseded transition aborts', async () => {
     const first = createTransitionInfo('', 'sanctuary');
-    const second = createTransitionInfo('sanctuary', '');
+    const second = createTransitionInfo('sanctuary', 'calendar');
 
     coordinator.onViewTransitionCreated(first.info);
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
-    expect(doc.documentElement.classList.contains('vt-nav-forward')).toBeTrue();
+    expect(doc.documentElement.classList.contains('vt-nav-forward')).toBeFalse();
+    expect(doc.documentElement.classList.contains('vt-nav-backward')).toBeFalse();
 
     coordinator.onViewTransitionCreated(second.info);
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
-    expect(doc.documentElement.classList.contains('vt-nav-forward')).toBeFalse();
-    expect(doc.documentElement.classList.contains('vt-nav-backward')).toBeTrue();
 
     first.rejectFinished(new DOMException('Aborted', 'AbortError'));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
-    expect(doc.documentElement.classList.contains('vt-nav-backward')).toBeTrue();
 
     second.resolveFinished();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
-    expect(doc.documentElement.classList.contains('vt-nav-backward')).toBeFalse();
+  });
+
+  it('does not skip view transitions when navigating out of Dashboard root into a child module', () => {
+    const fromDashboard = createTransitionInfo('/', '/agenda');
+
+    coordinator.onViewTransitionCreated(fromDashboard.info);
+
+    expect(fromDashboard.skipSpy).not.toHaveBeenCalled();
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
+  });
+
+  it('skips view transitions when navigating to the same top-level module', () => {
+    const same = createTransitionInfo('/agenda', '/agenda?day=today');
+
+    coordinator.onViewTransitionCreated(same.info);
+
+    expect(same.skipSpy).toHaveBeenCalled();
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
+  });
+
+  it('keeps auth route transitions isolated from shell fade-through', () => {
+    const authNav = createTransitionInfo('/login', '/register');
+
+    coordinator.onViewTransitionCreated(authNav.info);
+
+    expect(authNav.skipSpy).not.toHaveBeenCalled();
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
   });
 });

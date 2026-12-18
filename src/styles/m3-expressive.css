@@ -100,12 +100,10 @@
 @layer components {
   .hero-mesh-m3 {
     background-color: var(--md-sys-color-surface-container);
-    background-image: linear-gradient(
-      135deg var(--in-oklab),
-      color-mix(in oklab, var(--md-sys-color-primary-container) 30%, var(--md-sys-color-surface-container)) 0%,
-      var(--md-sys-color-surface-container) 54%,
-      color-mix(in oklab, var(--md-sys-color-tertiary-container) 24%, var(--md-sys-color-surface-container)) 100%
-    );
+    background-image: linear-gradient(135deg var(--in-oklab),
+        color-mix(in oklab, var(--md-sys-color-primary-container) 30%, var(--md-sys-color-surface-container)) 0%,
+        var(--md-sys-color-surface-container) 54%,
+        color-mix(in oklab, var(--md-sys-color-tertiary-container) 24%, var(--md-sys-color-surface-container)) 100%);
   }
 
   .hero-mesh-m3:not(.m3-aurora-glow) {
@@ -117,25 +115,57 @@
   }
 }
 
-/* Circular Dark/Light Theme Reveal */
-html.theme-transition::view-transition-old(root) {
-  z-index: 1;
+/* Circular Dark/Light Theme Reveal (Compositor-Only Radial Wipe) */
+html.theme-transition::view-transition,
+html.theme-transitioning::view-transition {
+  pointer-events: none;
+}
+
+html.theme-transition::view-transition-group(root),
+html.theme-transitioning::view-transition-group(root) {
   animation: none;
 }
 
-html.theme-transition::view-transition-new(root) {
-  z-index: 9999;
-  animation: circle-reveal var(--md-sys-motion-duration-long2, 500ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+html.theme-transition::view-transition-image-pair(root) {
+  isolation: auto;
 }
 
-@keyframes circle-reveal {
-  from {
-    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
-  }
+html.theme-transition::view-transition-old(root),
+html.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 
-  to {
-    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%));
-  }
+html.theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transition::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Isolate every descendant (dialogs, auth cards, nav shells) into the single root wipe
+   and freeze CSS color transitions so the live new snapshot renders fully resolved at 60/120fps. */
+html.theme-transition *,
+html.theme-transitioning * {
+  view-transition-name: none !important;
+}
+
+html.theme-transition *:not(:autofill),
+html.theme-transition *::before,
+html.theme-transition *::after,
+html.theme-transition *::backdrop,
+html.theme-transitioning *:not(:autofill),
+html.theme-transitioning *::before,
+html.theme-transitioning *::after,
+html.theme-transitioning *::backdrop {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+html.theme-transition .m3-aurora-orb,
+html.theme-transitioning .m3-aurora-orb {
+  animation-play-state: paused;
 }
 
 @keyframes fade-out {
@@ -256,4 +286,37 @@ html.theme-transition::view-transition-new(root) {
 
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* M3 Expressive OKLCH Color Swatch (liquid spring morph: hover scales round, click/selected morphs to squircle) */
+.m3-color-swatch {
+  border-radius: 22px;
+  border: 1px solid oklch(0% 0 0 / 0.08);
+  transform: scale(1);
+  will-change: transform, border-radius;
+  transition:
+    border-radius var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    box-shadow var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1));
+}
+
+:root.dark .m3-color-swatch,
+.dark .m3-color-swatch,
+[data-theme="dark"] .m3-color-swatch {
+  border-color: oklch(100% 0 0 / 0.12);
+}
+
+.m3-color-swatch:hover:not(.is-selected) {
+  transform: scale(1.1);
+}
+
+.m3-color-swatch:active {
+  border-radius: 12px;
+  transform: scale(0.96);
+}
+
+.m3-color-swatch.is-selected {
+  border-radius: 12px;
+  transform: scale(1.04);
+  box-shadow: var(--md-sys-elevation-level2);
 }

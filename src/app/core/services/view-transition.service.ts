@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ApplicationRef, Injectable, inject } from '@angular/core';
+import { ApplicationRef, Injectable, NgZone, inject } from '@angular/core';
 
 export const PRETTY_MODAL_EASE =
   'linear(0, 0.115 5%, 0.247 10%, 0.39 15%, 0.535 20%, 0.674 25%, 0.8 30%, 0.849 40%, 0.893 50%, 0.93 60%, 0.959 70%, 0.982 80%, 0.995 90%, 1)';
@@ -33,6 +33,7 @@ export interface ContainerTransformOptions {
 export class ViewTransitionService {
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
+  private readonly ngZone = inject(NgZone);
   private transitionSeq = 0;
 
   /**
@@ -106,13 +107,17 @@ export class ViewTransitionService {
     });
 
     const pseudoElement = `::view-transition-group(${transitionName})`;
+    const activeAnims: Animation[] = [];
 
     if (borderRadiusPair) {
       viewTransition.ready
         .then(() => {
-          root.animate(
-            { borderRadius: borderRadiusPair },
-            { duration: resolvedSpatialDuration, easing: resolvedSpatialEase, fill: 'both', pseudoElement }
+          if (this.transitionSeq !== seq) return;
+          activeAnims.push(
+            root.animate(
+              { borderRadius: borderRadiusPair },
+              { duration: resolvedSpatialDuration, easing: resolvedSpatialEase, fill: 'both', pseudoElement }
+            )
           );
         })
         .catch(() => {});
@@ -121,9 +126,12 @@ export class ViewTransitionService {
     if (backgroundColorPair) {
       viewTransition.ready
         .then(() => {
-          root.animate(
-            { backgroundColor: backgroundColorPair },
-            { duration: resolvedEffectDuration, easing: resolvedEffectEase, fill: 'both', pseudoElement }
+          if (this.transitionSeq !== seq) return;
+          activeAnims.push(
+            root.animate(
+              { backgroundColor: backgroundColorPair },
+              { duration: resolvedEffectDuration, easing: resolvedEffectEase, fill: 'both', pseudoElement }
+            )
           );
         })
         .catch(() => {});
@@ -132,6 +140,13 @@ export class ViewTransitionService {
     viewTransition.finished
       .catch(() => {})
       .finally(() => {
+        for (const anim of activeAnims) {
+          try {
+            anim.cancel();
+          } catch {
+            // Safe when animation was already cleared.
+          }
+        }
         if (this.transitionSeq === seq) {
           root.removeAttribute('data-view-transition');
         }
@@ -146,7 +161,11 @@ export class ViewTransitionService {
       return;
     }
     try {
-      this.appRef.tick();
+      this.ngZone.run(() => {
+        if (!appRefState._runningTick) {
+          this.appRef.tick();
+        }
+      });
     } catch {
       // Safe when invoked inside an active tick or synchronous test spy.
     }

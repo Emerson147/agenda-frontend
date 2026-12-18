@@ -152,6 +152,7 @@ describe('M3DialogComponent', () => {
 
     const dialog = fixture.nativeElement.querySelector('dialog.m3-dialog') as HTMLDialogElement;
     expect(dialog.getAttribute('closedby')).toBe('none');
+    expect(dialog.classList.contains('is-vt-managed')).toBe(true);
 
     component.dismiss('escape');
     fixture.detectChanges();
@@ -163,6 +164,8 @@ describe('M3DialogComponent', () => {
     component.open.set(false);
     fixture.detectChanges();
     expect(dialog.hasAttribute('open')).toBe(false);
+    // Keeps is-vt-managed while managedClose stays true so el.close() leaves Top Layer instantly
+    expect(dialog.classList.contains('is-vt-managed')).toBe(true);
   });
 
   it('closes cleanly on physical Escape keydown even when managedClose sets closedby="none"', () => {

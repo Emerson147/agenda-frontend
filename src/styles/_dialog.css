@@ -90,10 +90,13 @@ dialog.m3-dialog[open]:where(:not([data-closing])) {
   }
 }
 
-/* When View Transitions API orchestrates Container Transform, defer dialog transitions/shadow to VT group */
+/* When View Transitions API orchestrates Container Transform, disable discrete dialog/backdrop transitions
+   so el.close() removes the modal + backdrop from Top Layer immediately before Chrome captures the new snapshot. */
+html.vt-running dialog.m3-dialog,
+html.vt-running dialog.m3-dialog::backdrop,
 dialog.m3-dialog.is-vt-managed,
 dialog.m3-dialog.is-vt-managed::backdrop {
-  transition: none;
+  transition: none !important;
 }
 
 dialog.m3-dialog.is-vt-managed[open]:where(:not([data-closing])) {

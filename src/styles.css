@@ -212,8 +212,9 @@ html.vt-running .m3-auth-quote-card {
     opacity var(--md-sys-motion-spring-default-effects-duration, 200ms) var(--md-sys-motion-spring-default-effects, cubic-bezier(0.34, 0.80, 0.34, 1));
 }
 
+/* Let View Transitions snapshot #app-stage at its exact final geometry/opacity instead of mid-CSS-transition */
 html.vt-running #app-stage {
-  will-change: transform, opacity;
+  transition: none !important;
 }
 
 #route-stage:focus:not(:focus-visible) {

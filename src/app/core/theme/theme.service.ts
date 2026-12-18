@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ApplicationRef, inject, Injectable, signal } from '@angular/core';
+import { ApplicationRef, inject, Injectable, NgZone, signal } from '@angular/core';
 import { readJsonStorage, writeJsonStorage } from '../adapters/storage.helper';
 
 export type ContrastLevel = 'standard' | 'medium' | 'high';
@@ -15,6 +15,9 @@ interface StoredThemePrefs {
 const THEME_STORAGE_KEY = 'santuario:theme-prefs';
 const VALID_CONTRAST_LEVELS: ReadonlySet<ContrastLevel> = new Set(['standard', 'medium', 'high']);
 const VALID_MOTION_SCHEMES: ReadonlySet<MotionScheme> = new Set(['expressive', 'standard']);
+const RADIAL_DURATION_EXPRESSIVE_MS = 560;
+const RADIAL_DURATION_STANDARD_MS = 420;
+const RADIAL_EASING = 'cubic-bezier(0.35, 0, 0.2, 1)';
 
 export type ThemeColor =
   | 'zen'
@@ -159,8 +162,10 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
+  private readonly ngZone = inject(NgZone);
   private readonly storedPrefs = this.readStoredPrefs();
   private transitionSeq = 0;
+  private activeTransitionAnim: Animation | null = null;
 
   readonly presets = THEME_SEED_PRESETS;
   readonly activePreset = signal<ThemeColor>(this.readInitialPreset());
@@ -231,23 +236,15 @@ export class ThemeService {
 
   setDarkMode(nextDark: boolean, event?: MouseEvent): void {
     if (this.isDarkMode() === nextDark) return;
-    if (this.prefersReducedMotion()) {
+    if (this.prefersReducedMotion() || !this.hasViewTransitions()) {
       this.applyThemeState(nextDark);
       return;
     }
-    if (this.hasViewTransitions()) {
-      if (event) {
-        this.runRadialViewTransition(nextDark, event);
-      } else {
-        this.runCrossfadeViewTransition(nextDark);
-      }
-      return;
-    }
     if (event) {
-      this.runRippleThemeTransition(nextDark, event);
-      return;
+      this.runRadialViewTransition(nextDark, event);
+    } else {
+      this.runCrossfadeViewTransition(nextDark);
     }
-    this.applyThemeState(nextDark);
   }
 
   hasViewTransitions(): boolean {
@@ -316,7 +313,7 @@ export class ThemeService {
     }
   }
 
-  private syncDarkDomState(isDark: boolean): void {
+  private syncDarkDomState(isDark: boolean, explicitOverride = false): void {
     const root = this.document.documentElement;
     if (!root) return;
     root.classList.toggle('dark', isDark);
@@ -325,16 +322,23 @@ export class ThemeService {
     } else {
       root.removeAttribute('data-theme');
     }
+    if (explicitOverride || typeof this.storedPrefs?.isDark === 'boolean') {
+      this.document
+        .querySelector('meta[name="color-scheme"]')
+        ?.setAttribute('content', isDark ? 'dark' : 'light');
+    }
   }
 
   private prefersReducedMotion(): boolean {
     return !!this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   }
 
-  private applyThemeState(isDark: boolean): void {
+  private applyThemeState(isDark: boolean, persist = true): void {
     this.isDarkMode.set(isDark);
-    this.syncDarkDomState(isDark);
-    this.persistPrefs();
+    this.syncDarkDomState(isDark, true);
+    if (persist) {
+      this.persistPrefs();
+    }
   }
 
   private getRadialGeometry(event: MouseEvent): { x: number; y: number; endRadius: number } {
@@ -376,23 +380,65 @@ export class ThemeService {
     }
 
     const seq = ++this.transitionSeq;
+    this.cancelActiveTransitionAnim();
+
+    const radius = Math.ceil(endRadius) + 2;
     docEl.style.setProperty('--theme-x', `${x}px`);
     docEl.style.setProperty('--theme-y', `${y}px`);
-    docEl.style.setProperty('--theme-r', `${endRadius}px`);
-    docEl.classList.remove('theme-transitioning');
+    docEl.style.setProperty('--theme-r', `${radius}px`);
+    docEl.classList.remove('theme-transitioning', 'vt-route-nav');
     docEl.classList.add('theme-transition');
 
+    const duration =
+      this.motionScheme() === 'standard'
+        ? RADIAL_DURATION_STANDARD_MS
+        : RADIAL_DURATION_EXPRESSIVE_MS;
+
     const transition = this.document.startViewTransition(() => {
-      this.applyThemeState(nextDark);
+      this.applyThemeState(nextDark, false);
       this.flushDom();
     });
 
-    transition?.ready?.catch(() => {});
+    const startRadialAnim = () => {
+      if (this.transitionSeq !== seq) return;
+      this.persistPrefs();
+      if (typeof docEl.animate !== 'function') return;
+      try {
+        this.activeTransitionAnim = docEl.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration,
+            easing: RADIAL_EASING,
+            fill: 'both',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      } catch {
+        // Safe when runtime does not support WAAPI pseudoElement targeting.
+      }
+    };
+
+    if (transition?.ready) {
+      transition.ready.then(startRadialAnim).catch(() => {
+        if (this.transitionSeq === seq) {
+          this.persistPrefs();
+        }
+      });
+    } else {
+      this.persistPrefs();
+    }
+
     transition?.updateCallbackDone?.catch(() => {});
     transition?.finished
-      ?.catch(() => {})
+      ?.catch(() => { })
       .finally(() => {
         if (this.transitionSeq === seq) {
+          this.cancelActiveTransitionAnim();
           docEl.classList.remove('theme-transition');
         }
       });
@@ -401,23 +447,45 @@ export class ThemeService {
   private runCrossfadeViewTransition(nextDark: boolean): void {
     const docEl = this.document.documentElement;
     const seq = ++this.transitionSeq;
-    docEl?.classList.remove('theme-transition');
+    this.cancelActiveTransitionAnim();
+    docEl?.classList.remove('theme-transition', 'vt-route-nav');
     docEl?.classList.add('theme-transitioning');
 
     const transition = this.document.startViewTransition(() => {
-      this.applyThemeState(nextDark);
+      this.applyThemeState(nextDark, false);
       this.flushDom();
     });
 
-    transition?.ready?.catch(() => {});
+    const persistIfLatest = () => {
+      if (this.transitionSeq === seq) {
+        this.persistPrefs();
+      }
+    };
+
+    if (transition?.ready) {
+      transition.ready.then(persistIfLatest).catch(persistIfLatest);
+    } else {
+      persistIfLatest();
+    }
+
     transition?.updateCallbackDone?.catch(() => {});
     transition?.finished
-      ?.catch(() => {})
+      ?.catch(() => { })
       .finally(() => {
         if (this.transitionSeq === seq) {
           docEl?.classList.remove('theme-transitioning');
         }
       });
+  }
+
+  private cancelActiveTransitionAnim(): void {
+    if (!this.activeTransitionAnim) return;
+    try {
+      this.activeTransitionAnim.cancel();
+    } catch {
+      // Safe when animation was already cleared by browser.
+    }
+    this.activeTransitionAnim = null;
   }
 
   private flushDom(): void {
@@ -426,33 +494,13 @@ export class ThemeService {
       return;
     }
     try {
-      this.appRef.tick();
+      this.ngZone.run(() => {
+        if (!appRefState._runningTick) {
+          this.appRef.tick();
+        }
+      });
     } catch {
       // Safe when invoked inside an active tick or synchronous test spy.
     }
-  }
-
-  private runRippleThemeTransition(nextDark: boolean, event: MouseEvent): void {
-    const ripple = this.document.createElement('div');
-    if (typeof ripple.animate !== 'function') {
-      this.applyThemeState(nextDark);
-      return;
-    }
-
-    const { x, y, endRadius } = this.getRadialGeometry(event);
-    ripple.className = 'fixed inset-0 pointer-events-none z-[9999]';
-
-    this.applyThemeState(nextDark);
-    ripple.style.backgroundColor = 'var(--md-sys-color-surface)';
-    this.document.body.appendChild(ripple);
-
-    const anim = ripple.animate(
-      [
-        { clipPath: `circle(0px at ${x}px ${y}px)` },
-        { clipPath: `circle(${endRadius}px at ${x}px ${y}px)` }
-      ],
-      { duration: 450, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
-    );
-    anim.onfinish = () => ripple.remove();
   }
 }

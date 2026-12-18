@@ -73,8 +73,8 @@ const TONE_ICON_CLASSES: Record<M3DialogTone, string> = {
         [class.relative]="!isExpressive() && !aurora()">
         @if (isExpressive()) {
           <!-- EXPRESSIVE HEADER (Icon Pill + Headline + Subtitle + Extra Badges + Close Button) -->
-          <header class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-outline-sub shrink-0">
-            <div class="flex items-start gap-3 min-w-0">
+          <header class="flex items-start justify-between gap-2 sm:gap-3 pb-3.5 border-b border-outline-sub shrink-0">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
               @if (icon()) {
                 <div
                   [class]="toneBadgeClass()"
@@ -231,7 +231,7 @@ export class M3DialogComponent {
     if (this.aurora()) {
       classes.push('hero-mesh-m3', 'm3-aurora-glow');
     }
-    if (this.viewTransitionName()) {
+    if (this.viewTransitionName() || this.managedClose()) {
       classes.push('is-vt-managed');
     }
     if (this.customClass()) {

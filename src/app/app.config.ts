@@ -7,6 +7,7 @@ import {
   provideZoneChangeDetection
 } from '@angular/core';
 import {
+  ActivatedRouteSnapshot,
   NavigationEnd,
   PreloadAllModules,
   Router,
@@ -33,7 +34,7 @@ import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
 import { PushGatewayPort } from './core/ports/push.gateway';
 import { routes } from './app.routes';
 
-const SHELL_STEPS: readonly string[] = ['', 'agenda', 'calendar', 'sanctuary'];
+const SHELL_ROUTES = new Set<string>(['', 'agenda', 'calendar', 'sanctuary']);
 
 @Injectable({
   providedIn: 'root'
@@ -59,27 +60,23 @@ export class RouteTransitionCoordinator {
     info.transition.updateCallbackDone?.catch(() => undefined);
     info.transition.finished?.catch(() => undefined);
 
-    const fromPath = this.extractStepPath(info.from.url.toString() || this.currentUrl);
-    const toPath = this.extractStepPath(info.to.url.toString());
-
-    const fromStep = SHELL_STEPS.indexOf(fromPath);
-    const toStep = SHELL_STEPS.indexOf(toPath);
+    const fromPath = info.from ? this.extractSnapshotPath(info.from) : this.normalizePath(this.currentUrl);
+    const toPath = this.extractSnapshotPath(info.to);
 
     // Keep /login <-> /register View Transitions (.vt-media / .vt-form) completely isolated.
-    if (fromStep === -1 || toStep === -1) {
+    if (!SHELL_ROUTES.has(fromPath) || !SHELL_ROUTES.has(toPath)) {
       return;
     }
 
-    if (fromStep === toStep) {
+    if (fromPath === toPath) {
       info.transition.skipTransition();
       return;
     }
 
+    // M3 Pattern 4 — Top Level (Fade-Through): peer shell destinations have no lateral X order.
     const seq = ++this.transitionSeq;
-    const directionClass = toStep > fromStep ? 'vt-nav-forward' : 'vt-nav-backward';
     const root = this.document.documentElement;
-    root.classList.remove('vt-nav-forward', 'vt-nav-backward');
-    root.classList.add('vt-route-nav', directionClass);
+    root.classList.add('vt-route-nav');
 
     void info.transition.finished
       .catch(() => undefined)
@@ -87,7 +84,7 @@ export class RouteTransitionCoordinator {
         if (this.transitionSeq !== seq) {
           return;
         }
-        root.classList.remove('vt-route-nav', directionClass);
+        root.classList.remove('vt-route-nav');
         const stage = this.document.getElementById('route-stage');
         if (stage instanceof HTMLElement) {
           stage.focus({ preventScroll: true });
@@ -95,8 +92,31 @@ export class RouteTransitionCoordinator {
       });
   }
 
-  private extractStepPath(rawUrl: string): string {
-    return rawUrl.split('?')[0].split('#')[0].replace(/^\/+/, '');
+  private extractSnapshotPath(snapshot: ActivatedRouteSnapshot | null | undefined): string {
+    const segments: string[] = [];
+    let current = snapshot ?? null;
+    while (current) {
+      const url = current.url as unknown;
+      if (Array.isArray(url)) {
+        for (const segment of url) {
+          const part = typeof segment === 'string' ? segment : segment?.path;
+          if (part) {
+            segments.push(part);
+          }
+        }
+      } else if (url && typeof url.toString === 'function') {
+        const raw = this.normalizePath(url.toString());
+        if (raw) {
+          segments.push(raw);
+        }
+      }
+      current = current.firstChild ?? null;
+    }
+    return this.normalizePath(segments.join('/'));
+  }
+
+  private normalizePath(rawUrl: string): string {
+    return rawUrl.split('?')[0].split('#')[0].replace(/^\/+/, '').replace(/\/+$/, '');
   }
 }
 

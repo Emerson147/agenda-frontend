@@ -103,20 +103,14 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
             [attr.aria-label]="'Semilla ' + color.label"
             [attr.aria-pressed]="layoutService.themeColor() === color.id"
             [title]="color.label"
-            class="focus-ring-m3 touch-target-48 relative w-11 h-11 transition-[transform,border-radius,box-shadow] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-110 active:rounded-[12px] active:scale-95 flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer border border-outline-sub"
-            [class.rounded-[22px]]="layoutService.themeColor() !== color.id"
-            [class.rounded-[12px]]="layoutService.themeColor() === color.id"
-            [class.scale-105]="layoutService.themeColor() === color.id"
-            [class.ring-2]="layoutService.themeColor() === color.id"
-            [class.ring-primary]="layoutService.themeColor() === color.id"
-            [class.ring-offset-2]="layoutService.themeColor() === color.id"
-            [class.ring-offset-surface-high]="layoutService.themeColor() === color.id"
+            class="m3-color-swatch focus-ring-m3 touch-target-48 relative w-11 h-11 flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer"
+            [class.is-selected]="layoutService.themeColor() === color.id"
             [style.background]="color.previewBg">
             @if (layoutService.themeColor() === color.id) {
               <span
-                class="w-6 h-6 rounded-full bg-black/55 text-white flex items-center justify-center shadow-xs m3-anim-spring-pop"
+                class="w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center m3-anim-spring-pop pointer-events-none"
                 aria-hidden="true">
-                <span class="material-symbols-rounded text-[16px]">check</span>
+                <span class="material-symbols-rounded text-[15px]">check</span>
               </span>
             }
           </button>
