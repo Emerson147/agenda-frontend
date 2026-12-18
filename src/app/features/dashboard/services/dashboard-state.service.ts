@@ -616,6 +616,7 @@ export class DashboardStateService {
   });
 
   loadRange(rangeDays: HistoryRangeDays = this.selectedRange()): Observable<HistorialDia[]> {
+    const hasCachedRange = this.historial().length > 0 && this.selectedRange() === rangeDays;
     this.selectedRange.set(rangeDays);
     if (!this.agendaGateway) {
       return of([]);
@@ -624,7 +625,9 @@ export class DashboardStateService {
     const seq = ++this.historySeq;
     const hasta = this.todayIso();
     const desde = shiftIsoDate(hasta, -(rangeDays - 1));
-    this.isLoadingHistory.set(true);
+    if (!hasCachedRange) {
+      this.isLoadingHistory.set(true);
+    }
 
     return this.agendaGateway.getHistorial(desde, hasta).pipe(
       tap((items) => {

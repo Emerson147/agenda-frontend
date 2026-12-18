@@ -27,7 +27,13 @@ describe('ThemeService', () => {
     doc.documentElement.removeAttribute('data-contrast');
     doc.documentElement.removeAttribute('data-motion-scheme');
     doc.documentElement.removeAttribute('data-theme');
-    doc.documentElement.classList.remove('dark', 'theme-transition', 'theme-transitioning', 'vt-route-nav');
+    doc.documentElement.classList.remove(
+      'dark',
+      'theme-transition',
+      'theme-transition-reverse',
+      'theme-transitioning',
+      'vt-route-nav'
+    );
     doc.querySelector('meta[name="color-scheme"]')?.remove();
   });
 
@@ -214,7 +220,7 @@ describe('ThemeService', () => {
         ready: Promise.resolve(),
         finished: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
-        skipTransition: () => {},
+        skipTransition: () => { },
         types: new Set<string>(),
       } as unknown as ViewTransition;
     }) as Document['startViewTransition']);
@@ -238,13 +244,31 @@ describe('ThemeService', () => {
     expect(JSON.parse(window.localStorage.getItem('santuario:theme-prefs') ?? '{}').isDark).toBeTrue();
 
     service.setMotionScheme('standard');
+    let hadReverseClassDuringLightReturn = false;
+    (doc.startViewTransition as jasmine.Spy).and.callFake(((cb: ViewTransitionUpdateCallback) => {
+      hadReverseClassDuringLightReturn = doc.documentElement.classList.contains('theme-transition-reverse');
+      cb();
+      return {
+        ready: Promise.resolve(),
+        finished: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        skipTransition: () => {},
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    }) as Document['startViewTransition']);
+
     service.toggleThemeMode(new MouseEvent('click', { clientX: 40, clientY: 50 }));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const [, zenOptions] = animateSpy.calls.mostRecent().args as [
-      unknown,
+    expect(hadReverseClassDuringLightReturn).toBeTrue();
+    expect(doc.documentElement.classList.contains('theme-transition-reverse')).toBeFalse();
+    const [reverseKeyframes, zenOptions] = animateSpy.calls.mostRecent().args as [
+      { clipPath: string[] },
       KeyframeAnimationOptions,
     ];
+    expect(reverseKeyframes.clipPath[0]).toMatch(/^circle\(\d+px at 40px 50px\)$/);
+    expect(reverseKeyframes.clipPath[1]).toBe('circle(0px at 40px 50px)');
+    expect(zenOptions.pseudoElement).toBe('::view-transition-old(root)');
     expect(zenOptions.duration).toBe(420);
   });
 

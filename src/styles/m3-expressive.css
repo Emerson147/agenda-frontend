@@ -144,6 +144,15 @@ html.theme-transition::view-transition-new(root) {
   z-index: 2;
 }
 
+/* Reverse (Dark -> Light): old dark snapshot sits on top and contracts back into the trigger */
+html.theme-transition.theme-transition-reverse::view-transition-old(root) {
+  z-index: 2;
+}
+
+html.theme-transition.theme-transition-reverse::view-transition-new(root) {
+  z-index: 1;
+}
+
 /* Isolate every descendant (dialogs, auth cards, nav shells) into the single root wipe
    and freeze CSS color transitions so the live new snapshot renders fully resolved at 60/120fps. */
 html.theme-transition *,

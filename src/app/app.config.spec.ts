@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, ViewTransitionInfo } from '@angular/router';
+import { NavigationCancel, NavigationStart, provideRouter, Router, ViewTransitionInfo } from '@angular/router';
+import { Subject } from 'rxjs';
 import { RouteTransitionCoordinator } from './app.config';
 
 function buildNestedSnapshot(path: string): unknown {
@@ -99,6 +100,27 @@ describe('RouteTransitionCoordinator', () => {
 
     expect(same.skipSpy).toHaveBeenCalled();
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
+  });
+
+  it('pre-tags vt-route-nav on shell NavigationStart before snapshot and cleans up on NavigationCancel', () => {
+    const events$ = new Subject<unknown>();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Router,
+          useValue: { url: '/agenda', events: events$.asObservable() },
+        },
+      ],
+    });
+    TestBed.inject(RouteTransitionCoordinator);
+    const testDoc = TestBed.inject(DOCUMENT);
+
+    events$.next(new NavigationStart(1, '/calendar'));
+    expect(testDoc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
+
+    events$.next(new NavigationCancel(1, '/calendar', 'guard'));
+    expect(testDoc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
   });
 
   it('keeps auth route transitions isolated from shell fade-through', () => {

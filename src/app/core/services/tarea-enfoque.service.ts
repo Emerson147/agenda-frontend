@@ -20,6 +20,7 @@ export class TareaEnfoqueService {
   private readonly pomodoroActivoSignal = signal<boolean>(false);
   private readonly isLoadingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
+  private hasLoadedTasks = false;
 
   readonly tareas = computed(() => this.tareasSignal());
   readonly tareasPendientes = computed(() => this.tareasSignal().filter((t) => !t.completada));
@@ -34,11 +35,14 @@ export class TareaEnfoqueService {
       return of([]);
     }
 
-    this.isLoadingSignal.set(true);
+    if (!this.hasLoadedTasks) {
+      this.isLoadingSignal.set(true);
+    }
     return this.gateway.listTasks().pipe(
       tap((tasks) => {
         const list = Array.isArray(tasks) ? tasks : [];
         this.tareasSignal.set(list);
+        this.hasLoadedTasks = true;
 
         const active = this.tareaActivaSignal();
         if (active) {

@@ -8,7 +8,10 @@ import {
 } from '@angular/core';
 import {
   ActivatedRouteSnapshot,
+  NavigationCancel,
   NavigationEnd,
+  NavigationError,
+  NavigationStart,
   PreloadAllModules,
   Router,
   ViewTransitionInfo,
@@ -44,12 +47,33 @@ export class RouteTransitionCoordinator {
   private readonly router = inject(Router);
   private currentUrl = '';
   private transitionSeq = 0;
+  private activeTransitions = 0;
+  private preTaggedRouteNav = false;
 
   constructor() {
     this.currentUrl = this.router.url;
     this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        const fromPath = this.normalizePath(this.currentUrl);
+        const toPath = this.normalizePath(event.url);
+        if (SHELL_ROUTES.has(fromPath) && SHELL_ROUTES.has(toPath) && fromPath !== toPath) {
+          // Pre-tag before Angular calls startViewTransition so Chrome skips capturing root.
+          this.document.documentElement?.classList.add('vt-route-nav');
+          this.preTaggedRouteNav = true;
+        } else {
+          this.clearPreTagIfIdle();
+        }
+        return;
+      }
+
       if (event instanceof NavigationEnd) {
         this.currentUrl = event.urlAfterRedirects;
+        this.clearPreTagIfIdle();
+        return;
+      }
+
+      if (event instanceof NavigationCancel || event instanceof NavigationError) {
+        this.clearPreTagIfIdle();
       }
     });
   }
@@ -65,15 +89,19 @@ export class RouteTransitionCoordinator {
 
     // Keep /login <-> /register View Transitions (.vt-media / .vt-form) completely isolated.
     if (!SHELL_ROUTES.has(fromPath) || !SHELL_ROUTES.has(toPath)) {
+      this.clearPreTagIfIdle();
       return;
     }
 
     if (fromPath === toPath) {
+      this.clearPreTagIfIdle();
       info.transition.skipTransition();
       return;
     }
 
     // M3 Pattern 4 — Top Level (Fade-Through): peer shell destinations have no lateral X order.
+    this.preTaggedRouteNav = false;
+    this.activeTransitions++;
     const seq = ++this.transitionSeq;
     const root = this.document.documentElement;
     root.classList.add('vt-route-nav');
@@ -81,6 +109,7 @@ export class RouteTransitionCoordinator {
     void info.transition.finished
       .catch(() => undefined)
       .finally(() => {
+        this.activeTransitions = Math.max(0, this.activeTransitions - 1);
         if (this.transitionSeq !== seq) {
           return;
         }
@@ -90,6 +119,13 @@ export class RouteTransitionCoordinator {
           stage.focus({ preventScroll: true });
         }
       });
+  }
+
+  private clearPreTagIfIdle(): void {
+    if (this.preTaggedRouteNav && this.activeTransitions === 0) {
+      this.document.documentElement?.classList.remove('vt-route-nav');
+      this.preTaggedRouteNav = false;
+    }
   }
 
   private extractSnapshotPath(snapshot: ActivatedRouteSnapshot | null | undefined): string {

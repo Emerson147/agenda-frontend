@@ -53,6 +53,7 @@ export class AgendaService {
   private readonly isLoadingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
   private dateRequestSeq = 0;
+  private readonly loadedDates = new Set<string>();
 
   readonly selectedDate = computed(() => this.selectedDateSignal());
   readonly agenda = computed(() => this.agendaSignal());
@@ -113,7 +114,9 @@ export class AgendaService {
     this.selectedDateSignal.set(fecha);
     if (!this.gateway) return of(void 0);
 
-    this.isLoadingSignal.set(true);
+    if (!this.loadedDates.has(fecha)) {
+      this.isLoadingSignal.set(true);
+    }
     this.errorSignal.set(null);
 
     return forkJoin({
@@ -127,6 +130,7 @@ export class AgendaService {
         this.setAgendaState(agenda);
         this.recordatoriosSignal.set(recordatorios);
         this.rutinasSignal.set(rutinas);
+        this.loadedDates.add(fecha);
         this.isLoadingSignal.set(false);
       }),
       switchMap(() => of(void 0))

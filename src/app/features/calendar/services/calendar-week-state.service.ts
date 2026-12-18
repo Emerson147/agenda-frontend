@@ -211,6 +211,7 @@ export class CalendarWeekStateService {
   private readonly isMutatingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
   private requestSeq = 0;
+  private readonly loadedWeeks = new Set<string>();
 
   readonly weekStartIso = computed(() => this.weekStartSignal());
   readonly selectedDayIso = computed(() => this.selectedDaySignal());
@@ -320,7 +321,9 @@ export class CalendarWeekStateService {
       return of([]);
     }
 
-    this.isLoadingSignal.set(true);
+    if (!this.loadedWeeks.has(normalizedMonday)) {
+      this.isLoadingSignal.set(true);
+    }
     this.errorSignal.set(null);
 
     return this.gateway.getHistorial(normalizedMonday, sundayIso).pipe(
@@ -331,6 +334,7 @@ export class CalendarWeekStateService {
           nextMap[entry.fecha] = entry;
         }
         this.historyByDateSignal.set(nextMap);
+        this.loadedWeeks.add(normalizedMonday);
         this.isLoadingSignal.set(false);
       }),
       catchError(() => {

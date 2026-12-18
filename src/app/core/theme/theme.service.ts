@@ -382,12 +382,14 @@ export class ThemeService {
     const seq = ++this.transitionSeq;
     this.cancelActiveTransitionAnim();
 
+    const isReverse = !nextDark;
     const radius = Math.ceil(endRadius) + 2;
     docEl.style.setProperty('--theme-x', `${x}px`);
     docEl.style.setProperty('--theme-y', `${y}px`);
     docEl.style.setProperty('--theme-r', `${radius}px`);
     docEl.classList.remove('theme-transitioning', 'vt-route-nav');
     docEl.classList.add('theme-transition');
+    docEl.classList.toggle('theme-transition-reverse', isReverse);
 
     const duration =
       this.motionScheme() === 'standard'
@@ -403,19 +405,19 @@ export class ThemeService {
       if (this.transitionSeq !== seq) return;
       this.persistPrefs();
       if (typeof docEl.animate !== 'function') return;
+      const clipPath = isReverse
+        ? [`circle(${radius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
+        : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`];
       try {
         this.activeTransitionAnim = docEl.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${radius}px at ${x}px ${y}px)`,
-            ],
-          },
+          { clipPath },
           {
             duration,
             easing: RADIAL_EASING,
             fill: 'both',
-            pseudoElement: '::view-transition-new(root)',
+            pseudoElement: isReverse
+              ? '::view-transition-old(root)'
+              : '::view-transition-new(root)',
           }
         );
       } catch {
@@ -433,13 +435,13 @@ export class ThemeService {
       this.persistPrefs();
     }
 
-    transition?.updateCallbackDone?.catch(() => {});
+    transition?.updateCallbackDone?.catch(() => { });
     transition?.finished
       ?.catch(() => { })
       .finally(() => {
         if (this.transitionSeq === seq) {
           this.cancelActiveTransitionAnim();
-          docEl.classList.remove('theme-transition');
+          docEl.classList.remove('theme-transition', 'theme-transition-reverse');
         }
       });
   }
@@ -448,7 +450,7 @@ export class ThemeService {
     const docEl = this.document.documentElement;
     const seq = ++this.transitionSeq;
     this.cancelActiveTransitionAnim();
-    docEl?.classList.remove('theme-transition', 'vt-route-nav');
+    docEl?.classList.remove('theme-transition', 'theme-transition-reverse', 'vt-route-nav');
     docEl?.classList.add('theme-transitioning');
 
     const transition = this.document.startViewTransition(() => {
@@ -468,7 +470,7 @@ export class ThemeService {
       persistIfLatest();
     }
 
-    transition?.updateCallbackDone?.catch(() => {});
+    transition?.updateCallbackDone?.catch(() => { });
     transition?.finished
       ?.catch(() => { })
       .finally(() => {
