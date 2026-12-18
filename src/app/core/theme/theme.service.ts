@@ -388,6 +388,7 @@ export class ThemeService {
     });
 
     transition?.ready?.catch(() => {});
+    transition?.updateCallbackDone?.catch(() => {});
     transition?.finished
       ?.catch(() => {})
       .finally(() => {
@@ -409,6 +410,7 @@ export class ThemeService {
     });
 
     transition?.ready?.catch(() => {});
+    transition?.updateCallbackDone?.catch(() => {});
     transition?.finished
       ?.catch(() => {})
       .finally(() => {

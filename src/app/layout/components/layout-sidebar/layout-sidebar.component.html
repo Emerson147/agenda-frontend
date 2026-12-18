@@ -1,46 +1,47 @@
 @if (isDock()) {
   <!-- FLOATING TOOLBAR + DETACHED SETTINGS FAB (M3 Expressive Dock) -->
-  <div class="vt-nav-shell fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-    <div class="relative flex items-center justify-center gap-2.5 sm:gap-3 max-w-full max-sm:w-full pointer-events-none">
+  <div class="vt-nav-shell fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center px-2.5 sm:px-4 pointer-events-none">
+    <div class="relative flex items-center justify-center gap-2 sm:gap-3 max-w-full pointer-events-none">
 
-      <div class="pointer-events-auto flex items-center h-16 px-2 gap-1.5 bg-surface-high rounded-full shadow-m3-level3 select-none border border-outline-sub/50">
-        <nav aria-label="Navegación principal" class="flex items-center gap-1">
+      <div class="pointer-events-auto flex items-center h-14 sm:h-16 px-1.5 sm:px-2 gap-0.5 sm:gap-1.5 bg-surface-high rounded-full shadow-m3-level3 select-none border border-outline-sub/50 max-w-full">
+        <nav aria-label="Navegación principal" class="flex items-center gap-0.5 sm:gap-1">
           @for (item of navItems; track item.path) {
             <a [routerLink]="item.path"
                routerLinkActive="active-dock-item"
                [routerLinkActiveOptions]="{ exact: !!item.exact }"
                ariaCurrentWhenActive="page"
                #rla="routerLinkActive"
-               [class]="'group state-layer focus-ring-m3 relative flex items-center justify-center h-12 shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden ' + getDockItemClass(rla.isActive)"
+               (click)="onNavItemClick(item.path, rla.isActive)"
+               [class]="'group state-layer focus-ring-m3 relative flex items-center justify-center h-10 sm:h-12 shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden ' + getDockItemClass(isNavItemActive(rla.isActive, item.path))"
                [attr.aria-label]="item.label"
-               [attr.title]="rla.isActive ? null : item.label">
+               [attr.title]="isNavItemActive(rla.isActive, item.path) ? null : item.label">
               <span
-                class="material-symbols-rounded text-[22px] transition-transform group-hover:scale-105 duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
-                [class.icon-filled]="rla.isActive"
+                class="material-symbols-rounded text-[20px] sm:text-[22px] transition-transform group-hover:scale-105 duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
+                [class.icon-filled]="isNavItemActive(rla.isActive, item.path)"
                 aria-hidden="true">
                 {{ item.icon }}
               </span>
 
-              @if (rla.isActive) {
-                <span class="text-label-lg z-10 pointer-events-none whitespace-nowrap">
+              @if (isNavItemActive(rla.isActive, item.path)) {
+                <span class="text-[12.5px] sm:text-label-lg z-10 pointer-events-none whitespace-nowrap">
                   {{ item.label }}
                 </span>
               }
 
               @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-                <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-2 end-2.5 h-2 w-2' }"></ng-container>
+                <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-1.5 sm:top-2 end-2 sm:end-2.5 h-2 w-2' }"></ng-container>
               }
             </a>
           }
         </nav>
 
-        <span class="w-px h-6 bg-outline-sub/60 mx-0.5 shrink-0" aria-hidden="true"></span>
+        <span class="w-px h-5 sm:h-6 bg-outline-sub/60 mx-0.5 shrink-0" aria-hidden="true"></span>
 
         <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: dockQuickThemeClass }"></ng-container>
       </div>
 
-      <!-- Detached M3 Expressive 56dp Settings FAB con Container Transform directo -->
-      <div class="relative w-14 h-14 shrink-0 flex items-center justify-center pointer-events-auto">
+      <!-- Detached M3 Expressive Settings FAB (48dp móvil / 56dp desktop) con Container Transform directo -->
+      <div class="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center pointer-events-auto">
         <button
           type="button"
           (click)="openSettingsCenter()"
@@ -49,157 +50,230 @@
           title="Configuración"
           [style.view-transition-name]="settingsTriggerVtName()"
           [class.invisible]="settingsTriggerInvisible()"
-          class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md shadow-m3-level3 hover:shadow-m3-level4 transition-[box-shadow,background-color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer bg-primary text-on-primary overflow-hidden">
-          <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
+          class="state-layer focus-ring-m3 relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-[16px] sm:rounded-[18px] hover:scale-105 active:rounded-[12px] active:scale-95 shadow-m3-level3 hover:shadow-m3-level4 transition-[box-shadow,background-color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer bg-primary text-on-primary overflow-hidden">
+          <span class="material-symbols-rounded text-[22px] sm:text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
         </button>
       </div>
     </div>
   </div>
-} @else {
-  <!-- NAVEGACIÓN LATERAL: CLÁSICA / BONITA / RAIL -->
-  <aside [class]="'vt-nav-shell ' + styleClasses().container">
+} @else if (isBonita()) {
+  <!-- BONITA: CÁPSULAS FLOTANTES DE SOLO TEXTO CENTRADAS AL MEDIO, SIN CAJA NI ÍCONOS -->
+  <aside
+    data-layout="bonita"
+    class="vt-nav-shell fixed inset-y-0 start-0 z-50 w-44 flex flex-col justify-between py-5 ps-5 pe-3 pointer-events-none select-none">
+    <div aria-hidden="true"></div>
 
-    <!-- Cabecera con sello de marca Santuario de Enfoque -->
-    <div [class]="styleClasses().header">
-      @if (isRail()) {
-        <a routerLink="/"
-           aria-label="Santuario de Enfoque — Dashboard"
-           [class]="styleClasses().brandBadge">
-          <span class="material-symbols-rounded text-2xl icon-filled" aria-hidden="true">eco</span>
-        </a>
-      } @else {
-        <a routerLink="/"
-           class="group focus-ring-m3 flex items-center gap-2.5 min-w-0 rounded-m3-lg p-1 -m-1 transition-colors">
-          <div [class]="styleClasses().brandBadge">
-            <span class="material-symbols-rounded text-[22px] icon-filled" aria-hidden="true">eco</span>
-          </div>
-          <div class="min-w-0">
-            <p class="font-serif text-[15px] font-medium tracking-tight text-main leading-tight truncate">
-              Santuario de Enfoque
-            </p>
-            <p class="text-[13px] text-muted font-normal leading-snug">Agenda consciente</p>
-          </div>
-        </a>
-      }
-    </div>
-
-    <!-- Navegación principal -->
-    <nav aria-label="Navegación principal" [class]="styleClasses().nav">
+    <nav
+      aria-label="Navegación principal"
+      class="pointer-events-auto flex flex-col items-start gap-2 my-auto">
       @for (item of navItems; track item.path) {
-        @if (isRail()) {
-          <a [routerLink]="item.path"
-             routerLinkActive="active-rail-item"
-             [routerLinkActiveOptions]="{ exact: !!item.exact }"
-             ariaCurrentWhenActive="page"
-             #rla="routerLinkActive"
-             class="group focus-ring-m3 flex flex-col items-center gap-1.5 w-full py-0.5 select-none">
-            <span
-              class="state-layer relative flex items-center justify-center h-8 w-14 group-active:rounded-m3-md transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial overflow-hidden"
-              [class.rounded-full]="rla.isActive"
-              [class.bg-sec-box]="rla.isActive"
-              [class.text-on-sec-box]="rla.isActive"
-              [class.rounded-m3-lg]="!rla.isActive"
-              [class.group-hover:rounded-full]="!rla.isActive"
-              [class.text-muted]="!rla.isActive"
-              [class.group-hover:text-main]="!rla.isActive"
-              [class.group-hover:bg-surface-high]="!rla.isActive">
-              <span
-                class="material-symbols-rounded text-[22px] z-10 pointer-events-none transition-transform group-hover:scale-105 duration-m3-short4 ease-m3-spring-fast-spatial"
-                [class.icon-filled]="rla.isActive"
-                aria-hidden="true">
-                {{ item.icon }}
-              </span>
-            </span>
-            <span
-              class="text-[13px] leading-tight transition-colors m3-transition-fast"
-              [class.font-semibold]="rla.isActive"
-              [class.text-main]="rla.isActive"
-              [class.font-medium]="!rla.isActive"
-              [class.text-muted]="!rla.isActive">
-              {{ item.label }}
-            </span>
-          </a>
-        } @else {
-          <a [routerLink]="item.path"
-             routerLinkActive="active-sidebar-item"
-             [routerLinkActiveOptions]="{ exact: !!item.exact }"
-             ariaCurrentWhenActive="page"
-             #rla="routerLinkActive"
-             [class]="getItemClass(rla.isActive)">
-            <span
-              class="material-symbols-rounded text-[22px] group-hover:scale-105 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
-              [class.icon-filled]="rla.isActive"
-              aria-hidden="true">
-              {{ item.icon }}
-            </span>
-            <span class="z-10 pointer-events-none truncate">{{ item.label }}</span>
+        <a [routerLink]="item.path"
+           routerLinkActive="active-bonita-item"
+           [routerLinkActiveOptions]="{ exact: !!item.exact }"
+           ariaCurrentWhenActive="page"
+           #rla="routerLinkActive"
+           (click)="onNavItemClick(item.path, rla.isActive)"
+           [class]="getBonitaItemClass(isNavItemActive(rla.isActive, item.path))">
+          <span class="z-10 pointer-events-none">{{ item.label }}</span>
 
-            @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
-              <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'ms-auto relative h-2.5 w-2.5 shrink-0' }"></ng-container>
-            }
-          </a>
-        }
+          @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
+            <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'relative h-2 w-2 shrink-0' }"></ng-container>
+          }
+        </a>
       }
     </nav>
 
-    <!-- Estado de enfoque Pomodoro en Clásica y Bonita -->
-    @if (!isRail()) {
+    <div class="pointer-events-auto flex items-center gap-2 w-max">
+      <button
+        type="button"
+        (click)="openSettingsCenter()"
+        aria-haspopup="dialog"
+        aria-label="Configuración"
+        [style.view-transition-name]="settingsTriggerVtName()"
+        [class]="getBonitaSettingsTriggerClass()">
+        <span class="z-10 pointer-events-none">Configuración</span>
+      </button>
+
+      <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: bonitaQuickThemeClass }"></ng-container>
+    </div>
+  </aside>
+} @else {
+  <!-- CLÁSICA: BARRA LATERAL COLAPSABLE EN UN SOLO DOM + FRAMED CANVAS -->
+  <aside
+    data-layout="clasica"
+    [class]="'vt-nav-shell ' + containerClass()"
+    [attr.data-collapsed]="isCollapsed() ? 'true' : 'false'">
+
+    <!-- Cabecera: marca Santuario de Enfoque + botón de contraer/expandir en 1 clic -->
+    <div [class]="headerClass()">
+      <a routerLink="/"
+         [attr.aria-label]="isCollapsed() ? 'Santuario de Enfoque — Dashboard' : null"
+         (pointerenter)="showRailTooltip($event, 'Santuario de Enfoque')"
+         (pointerleave)="scheduleHideRailTooltip()"
+         (focus)="showRailTooltip($event, 'Santuario de Enfoque')"
+         (blur)="hideRailTooltipImmediate()"
+         class="group focus-ring-m3 flex items-center min-w-0 rounded-m3-lg py-0.5 transition-[padding] duration-m3-medium2 ease-m3-emphasized"
+         [class.ps-1.5]="!isCollapsed()"
+         [class.px-0]="isCollapsed()">
+        <div [class]="brandBadgeClass">
+          <span class="material-symbols-rounded text-[20px] icon-filled" aria-hidden="true">eco</span>
+        </div>
+        <div [class]="brandTextClass()">
+          <p class="font-serif text-[14.5px] font-medium tracking-[-0.02em] text-main leading-tight whitespace-nowrap">
+            Santuario de Enfoque
+          </p>
+          <p class="text-[12px] text-muted font-normal leading-snug whitespace-nowrap">Agenda consciente</p>
+        </div>
+      </a>
+
+      @if (canToggleCollapse()) {
+        <button
+          type="button"
+          (click)="toggleCollapse()"
+          (pointerenter)="showRailTooltip($event, collapseToggleLabel(), 'Ctrl+B')"
+          (pointerleave)="scheduleHideRailTooltip()"
+          (focus)="showRailTooltip($event, collapseToggleLabel(), 'Ctrl+B')"
+          (blur)="hideRailTooltipImmediate()"
+          [attr.aria-expanded]="!isCollapsed()"
+          [attr.aria-label]="collapseToggleLabel()"
+          [attr.title]="isCollapsed() ? null : collapseToggleLabel() + ' (Ctrl+B)'"
+          class="state-layer focus-ring-m3 relative shrink-0 h-8 flex items-center justify-center rounded-[16px] active:rounded-[10px] text-muted hover:text-main hover:bg-surface-high hover:scale-105 active:scale-95 transition-[width,background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer"
+          [class.w-8]="!isCollapsed()"
+          [class.w-11]="isCollapsed()">
+          <span class="material-symbols-rounded text-[19px] z-10 pointer-events-none" aria-hidden="true">
+            {{ isCollapsed() ? 'left_panel_open' : 'left_panel_close' }}
+          </span>
+        </button>
+      }
+    </div>
+
+    <!-- Navegación principal (un solo árbol DOM persistente — cero saltos al plegar) -->
+    <nav aria-label="Navegación principal" [class]="navClass()">
+      @for (item of navItems; track item.path) {
+        <a [routerLink]="item.path"
+           routerLinkActive="active-sidebar-item"
+           [routerLinkActiveOptions]="{ exact: !!item.exact }"
+           ariaCurrentWhenActive="page"
+           #rla="routerLinkActive"
+           (click)="onNavItemClick(item.path, rla.isActive)"
+           [attr.aria-label]="isCollapsed() ? item.label : null"
+           (pointerenter)="showRailTooltip($event, item.label)"
+           (pointerleave)="scheduleHideRailTooltip()"
+           (focus)="showRailTooltip($event, item.label)"
+           (blur)="hideRailTooltipImmediate()"
+           [class]="getClassicItemClass(isNavItemActive(rla.isActive, item.path))">
+          <span
+            class="material-symbols-rounded text-[22px] group-hover:scale-105 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
+            [class.icon-filled]="isNavItemActive(rla.isActive, item.path)"
+            aria-hidden="true">
+            {{ item.icon }}
+          </span>
+
+          <span [class]="navLabelClass()">{{ item.label }}</span>
+
+          @if (item.isSanctuary && tareaService.isPomodoroActivo()) {
+            <ng-container
+              *ngTemplateOutlet="
+                pomodoroPulse;
+                context: {
+                  dotClass: isCollapsed()
+                    ? 'absolute top-2 end-2.5 h-2 w-2'
+                    : 'ms-auto relative h-2.5 w-2.5 shrink-0'
+                }
+              "></ng-container>
+          }
+        </a>
+      }
+    </nav>
+
+    <!-- Estado de enfoque Pomodoro (tarjeta completa en expandido, pill táctil en colapsado) -->
+    @if (!isCollapsed()) {
       <div class="pb-1 shrink-0">
         <app-sidebar-focus-card
           [task]="tareaService.tareaActiva()"
           [isPomodoroActivo]="tareaService.isPomodoroActivo()"
           [cadenceLabel]="pomodoroCadenceLabel()"
-          [ceramic]="isBonita()" />
+          [ceramic]="false" />
       </div>
-    } @else if (tareaService.isPomodoroActivo()) {
-      <!-- Indicador táctil de foco activo exclusivo para Rail -->
-      <a routerLink="/sanctuary"
-         aria-label="Enfoque activo — abrir Santuario"
-         title="Enfoque activo — abrir Santuario"
-         class="state-layer focus-ring-m3 relative mb-3 w-12 h-12 rounded-full hover:rounded-m3-lg active:rounded-m3-md bg-tertiary-box text-on-tertiary-box flex items-center justify-center transition-[border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-105 shrink-0">
-        <span class="material-symbols-rounded text-[20px] icon-filled z-10 pointer-events-none" aria-hidden="true">spa</span>
-        <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-2 end-2 h-2 w-2' }"></ng-container>
-      </a>
+    } @else {
+      <div class="pb-1.5 flex justify-center shrink-0">
+        <a routerLink="/sanctuary"
+           [attr.aria-label]="focusTooltipLabel()"
+           (pointerenter)="showRailTooltip($event, focusTooltipLabel())"
+           (pointerleave)="scheduleHideRailTooltip()"
+           (focus)="showRailTooltip($event, focusTooltipLabel())"
+           (blur)="hideRailTooltipImmediate()"
+           [class]="collapsedFocusPillClass()">
+          <span
+            class="material-symbols-rounded text-[20px] z-10 pointer-events-none"
+            [class.icon-filled]="tareaService.isPomodoroActivo()"
+            aria-hidden="true">
+            {{ tareaService.tareaActiva() ? 'spa' : 'self_improvement' }}
+          </span>
+          @if (tareaService.isPomodoroActivo()) {
+            <ng-container *ngTemplateOutlet="pomodoroPulse; context: { dotClass: 'absolute top-1.5 end-1.5 h-2 w-2' }"></ng-container>
+          }
+        </a>
+      </div>
     }
 
-    <!-- Pie de barra: acceso directo de 1 clic a Configuración + cambio rápido Claro/Oscuro -->
-    <div [class]="styleClasses().footer">
-      @if (isRail()) {
-        <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
+    <!-- Pie de barra: botón persistente de Configuración (Container Transform) + Claro/Oscuro -->
+    <div [class]="footerClass">
+      <div [class]="footerShellClass()">
+        <button
+          type="button"
+          (click)="openSettingsCenter()"
+          (pointerenter)="showRailTooltip($event, 'Configuración')"
+          (pointerleave)="scheduleHideRailTooltip()"
+          (focus)="showRailTooltip($event, 'Configuración')"
+          (blur)="hideRailTooltipImmediate()"
+          aria-haspopup="dialog"
+          aria-label="Configuración"
+          [style.view-transition-name]="settingsTriggerVtName()"
+          [class]="getDrawerSettingsTriggerClass()">
+          <span
+            class="material-symbols-rounded text-[20px] group-hover:rotate-12 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none shrink-0"
+            aria-hidden="true">
+            tune
+          </span>
+          <span
+            class="z-10 pointer-events-none text-[14px] whitespace-nowrap overflow-hidden transition-[opacity,max-width,margin] ease-m3-emphasized"
+            [class.ms-2.5]="!isCollapsed()"
+            [class.max-w-[140px]]="!isCollapsed()"
+            [class.opacity-100]="!isCollapsed()"
+            [class.duration-m3-medium1]="!isCollapsed()"
+            [class.ms-0]="isCollapsed()"
+            [class.max-w-0]="isCollapsed()"
+            [class.opacity-0]="isCollapsed()"
+            [class.duration-m3-short3]="isCollapsed()">
+            Configuración
+          </span>
+        </button>
 
-        <div class="relative w-full flex items-center justify-center min-h-14">
-          <button
-            type="button"
-            (click)="openSettingsCenter()"
-            aria-haspopup="dialog"
-            aria-label="Configuración"
-            title="Configuración"
-            [style.view-transition-name]="settingsTriggerVtName()"
-            [class.invisible]="settingsTriggerInvisible()"
-            class="state-layer focus-ring-m3 relative flex items-center justify-center w-14 h-14 rounded-m3-lg hover:rounded-full active:rounded-m3-md bg-primary-box text-on-primary-box shadow-m3-level2 hover:shadow-m3-level3 transition-[border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer overflow-hidden">
-            <span class="material-symbols-rounded text-[24px] z-10 pointer-events-none" aria-hidden="true">tune</span>
-          </button>
-        </div>
-      } @else {
-        <div [class]="'w-full ' + styleClasses().footerShell">
-          <button
-            type="button"
-            (click)="openSettingsCenter()"
-            aria-haspopup="dialog"
-            aria-label="Configuración"
-            [style.view-transition-name]="settingsTriggerVtName()"
-            [class]="getDrawerSettingsTriggerClass()">
-            <div class="flex items-center gap-2.5 min-w-0 z-10 pointer-events-none">
-              <span class="material-symbols-rounded text-[20px] group-hover:rotate-12 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial shrink-0" aria-hidden="true">tune</span>
-              <span class="inline-block text-body-md font-medium truncate">Configuración</span>
-            </div>
-          </button>
-
-          <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: styleClasses().quickTheme }"></ng-container>
-        </div>
-      }
+        <ng-container *ngTemplateOutlet="quickThemeButton; context: { buttonClass: quickThemeClass() }"></ng-container>
+      </div>
     </div>
   </aside>
+
+  <!-- Tooltip flotante M3 Expressive en modo colapsado (WCAG 1.4.13: hoverable, dismissible con Escape) -->
+  @if (isCollapsed() && railTooltip(); as tip) {
+    <div
+      aria-hidden="true"
+      (pointerenter)="cancelHideRailTooltip()"
+      (pointerleave)="scheduleHideRailTooltip()"
+      [style.top.px]="tip.top"
+      [style.left.px]="tip.left"
+      class="fixed -translate-y-1/2 z-[70]">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-m3-sm bg-inverse-surface text-inverse-on-surface text-[12px] font-medium shadow-m3-level2 whitespace-nowrap select-none m3-anim-fade-through">
+        <span>{{ tip.label }}</span>
+        @if (tip.shortcut) {
+          <kbd class="px-1.5 py-0.5 rounded bg-inverse-on-surface/15 text-[11px] font-sans tracking-wide opacity-90">
+            {{ tip.shortcut }}
+          </kbd>
+        }
+      </div>
+    </div>
+  }
 }
 
 <!-- Acceso rápido reutilizable a tema Claro/Oscuro -->
@@ -207,9 +281,13 @@
   <button type="button"
           (pointerdown)="$event.stopPropagation()"
           (click)="onQuickThemeToggle($event)"
+          (pointerenter)="showRailTooltip($event, themeToggleAriaLabel())"
+          (pointerleave)="scheduleHideRailTooltip()"
+          (focus)="showRailTooltip($event, themeToggleAriaLabel())"
+          (blur)="hideRailTooltipImmediate()"
           [attr.aria-label]="themeToggleAriaLabel()"
           [attr.aria-pressed]="layoutService.isDarkMode()"
-          [title]="themeToggleAriaLabel()"
+          [attr.title]="isCollapsed() ? null : themeToggleAriaLabel()"
           [class]="buttonClass">
     <span class="material-symbols-rounded text-[20px] transition-transform group-hover:rotate-12 duration-m3-short4 ease-m3-spring-fast-spatial z-10 pointer-events-none" aria-hidden="true">
       {{ layoutService.isDarkMode() ? 'light_mode' : 'dark_mode' }}

@@ -89,15 +89,22 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
   it('adjusts main horizontal offset to active navigation style', () => {
     layoutService.setNavigationStyle('Dock');
     expect(component.mainPaddingClass()).toBe('ps-0');
-
-    layoutService.setNavigationStyle('Rail');
-    expect(component.mainPaddingClass()).toBe('ps-24');
+    expect(component.stageFrameClass()).not.toContain('rounded-[24px]');
 
     layoutService.setNavigationStyle('Clásica');
+    layoutService.setSidebarCollapsed(false);
     expect(component.mainPaddingClass()).toBe('ps-64');
+    expect(component.stageFrameClass()).toContain('rounded-[24px]');
+
+    layoutService.setSidebarCollapsed(true);
+    expect(component.mainPaddingClass()).toBe('ps-[76px]');
 
     layoutService.setNavigationStyle('Bonita');
-    expect(component.mainPaddingClass()).toBe('ps-68');
+    layoutService.setSidebarCollapsed(false);
+    expect(component.mainPaddingClass()).toBe('ps-44');
+    expect(component.stageFrameClass()).not.toContain('rounded-[24px]');
+    expect(component.outerShellClass()).toContain('bg-surface');
+    expect(component.outerShellClass()).not.toContain('bg-surface-low');
   });
 
   it('reserves bottom clearance on route-stage only when Dock mode is active', () => {
@@ -105,11 +112,12 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
 
     layoutService.setNavigationStyle('Dock');
     fixture.detectChanges();
-    expect(stage?.classList.contains('pb-28')).toBeTrue();
+    expect(stage?.className).toContain('pb-[calc(7.5rem+env(safe-area-inset-bottom))]');
 
-    layoutService.setNavigationStyle('Rail');
+    layoutService.setNavigationStyle('Clásica');
+    layoutService.setSidebarCollapsed(true);
     fixture.detectChanges();
-    expect(stage?.classList.contains('pb-28')).toBeFalse();
+    expect(stage?.className).not.toContain('pb-[calc(7.5rem+env(safe-area-inset-bottom))]');
   });
 
   it('opens unified Settings Center dialog with 4 sections and updates LayoutService timer values', () => {
@@ -182,10 +190,10 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
 
     adaptiveLayout.windowWidth.set(720);
     fixture.detectChanges();
-    expect(getEnabledNavLabels()).toEqual(['Rail', 'Dock']);
+    expect(getEnabledNavLabels()).toEqual(['Clásica', 'Dock']);
 
     adaptiveLayout.windowWidth.set(1280);
     fixture.detectChanges();
-    expect(getEnabledNavLabels()).toEqual(['Clásica', 'Bonita', 'Rail', 'Dock']);
+    expect(getEnabledNavLabels()).toEqual(['Clásica', 'Bonita', 'Dock']);
   });
 });

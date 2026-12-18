@@ -103,9 +103,9 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
             [attr.aria-label]="'Semilla ' + color.label"
             [attr.aria-pressed]="layoutService.themeColor() === color.id"
             [title]="color.label"
-            class="focus-ring-m3 touch-target-48 relative w-11 h-11 transition-[transform,border-radius,box-shadow] m3-transition-emphasized hover:scale-105 hover:rounded-2xl flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer border border-outline-sub"
-            [class.rounded-[50%]]="layoutService.themeColor() !== color.id"
-            [class.rounded-2xl]="layoutService.themeColor() === color.id"
+            class="focus-ring-m3 touch-target-48 relative w-11 h-11 transition-[transform,border-radius,box-shadow] duration-m3-short4 ease-m3-spring-fast-spatial hover:scale-110 active:rounded-[12px] active:scale-95 flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer border border-outline-sub"
+            [class.rounded-[22px]]="layoutService.themeColor() !== color.id"
+            [class.rounded-[12px]]="layoutService.themeColor() === color.id"
             [class.scale-105]="layoutService.themeColor() === color.id"
             [class.ring-2]="layoutService.themeColor() === color.id"
             [class.ring-primary]="layoutService.themeColor() === color.id"
@@ -124,19 +124,19 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
       </div>
     </div>
 
-    <!-- 3. Navegación (M3 Button Group en grilla 2x2) -->
+    <!-- 3. Navegación (M3 Connected Button Group de 3 estilos) -->
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2 ms-1">
         <span class="text-[13px] font-medium text-muted">Navegación</span>
         @if (adaptiveHint(); as hint) {
-          <span class="text-[13px] font-medium text-tertiary">{{ hint }}</span>
+          <span class="text-[12.5px] font-medium text-tertiary">{{ hint }}</span>
         }
       </div>
       <m3-button-group
         class="block w-full"
-        variant="standard"
+        variant="connected"
         size="sm"
-        customClass="!grid grid-cols-2 w-full"
+        customClass="w-full [&>.m3-btn]:flex-1"
         ariaLabel="Estilo de navegación"
         [options]="navStyleOptions()"
         [value]="[layoutService.effectiveNavigationStyle()]"
@@ -186,9 +186,8 @@ export class SidebarAppearancePanelComponent {
     const isCompact = this.adaptiveLayout.isCompact();
     const isMedium = this.adaptiveLayout.isMedium();
     return [
-      { id: 'Clásica', label: 'Clásica', disabled: isCompact || isMedium },
+      { id: 'Clásica', label: 'Clásica', disabled: isCompact },
       { id: 'Bonita', label: 'Bonita', disabled: isCompact || isMedium },
-      { id: 'Rail', label: 'Rail', disabled: isCompact },
       { id: 'Dock', label: 'Dock' },
     ];
   });
@@ -213,9 +212,21 @@ export class SidebarAppearancePanelComponent {
     if (this.adaptiveLayout.isCompact()) {
       return 'Dock activo (< 600dp)';
     }
-    const chosen = this.layoutService.navigationStyle();
-    if (this.adaptiveLayout.isMedium() && (chosen === 'Clásica' || chosen === 'Bonita')) {
-      return 'Adaptado a Rail (tablet)';
+    if (this.adaptiveLayout.isMedium()) {
+      if (this.layoutService.navigationStyle() === 'Bonita') {
+        return 'Adaptado a barra compacta';
+      }
+      if (this.layoutService.effectiveNavigationStyle() === 'Clásica') {
+        return 'Barra compacta en tablet';
+      }
+      return null;
+    }
+    const style = this.layoutService.effectiveNavigationStyle();
+    if (style === 'Clásica') {
+      return 'Ctrl+B para contraer';
+    }
+    if (style === 'Bonita') {
+      return 'Flotante sin marco';
     }
     return null;
   });

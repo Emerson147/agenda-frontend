@@ -61,7 +61,11 @@ export class StageOverlayService {
     options: ViewTransitionOptions = {}
   ): void {
     const doc = this.document as unknown as {
-      startViewTransition?: (cb: () => void) => { finished?: Promise<unknown> };
+      startViewTransition?: (cb: () => void) => {
+        ready?: Promise<unknown>;
+        updateCallbackDone?: Promise<unknown>;
+        finished?: Promise<unknown>;
+      };
       documentElement?: HTMLElement;
     };
 
@@ -77,13 +81,16 @@ export class StageOverlayService {
         this.safeTick();
       });
 
+      transition?.ready?.catch(() => undefined);
+      transition?.updateCallbackDone?.catch(() => undefined);
+
       const finalize = () => {
         rootEl?.classList.remove(...classes);
         cleanup?.();
       };
 
       if (transition?.finished) {
-        transition.finished.finally(finalize).catch(() => {});
+        transition.finished.catch(() => undefined).finally(finalize);
       } else {
         finalize();
       }

@@ -1,4 +1,4 @@
-<div class="h-dvh overflow-hidden w-full bg-surface font-sans text-main selection:bg-primary/20 relative flex flex-col">
+<div [class]="outerShellClass()">
 
   <!-- Skip Link (WCAG 2.4.1 Bypass Blocks) -->
   <a
@@ -14,13 +14,12 @@
        [class.stage-recessed]="isSettingsOpen() || stageOverlay.isOverlayOpen()"
        [class.stage-normal]="!(isSettingsOpen() || stageOverlay.isOverlayOpen())">
 
-    <!-- Main Router Viewport (Adapts horizontal offset to M3 Navigation Style) -->
-    <main [class]="'flex-1 w-full h-dvh relative transition-[padding] duration-m3-medium2 ease-m3-emphasized flex flex-col ' + mainPaddingClass()">
-      <div class="flex-1 w-full h-full relative">
+    <!-- Main Router Viewport (Adapts horizontal offset + Framed Canvas inset to M3 Navigation Style) -->
+    <main [class]="'flex-1 w-full h-dvh relative transition-[padding] duration-m3-medium2 ease-m3-emphasized flex flex-col ' + mainPaddingClass() + ' ' + mainFrameInsetClass()">
+      <div [class]="stageFrameClass()">
         <div id="route-stage"
              tabindex="-1"
-             class="w-full h-full bg-surface overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar"
-             [class.pb-28]="isDockMode()">
+             [class]="routeStageClass()">
           <router-outlet></router-outlet>
         </div>
       </div>

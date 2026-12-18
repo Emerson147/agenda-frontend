@@ -27,11 +27,18 @@
   user-select: none;
   white-space: nowrap;
   vertical-align: middle;
-  transition: 
-    background-color var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard),
+  --_m3-px-start: 24px;
+  --_m3-px-end: 24px;
+  --_m3-morph-stretch: 0px;
+  padding-inline-start: calc(var(--_m3-px-start) + var(--_m3-morph-stretch));
+  padding-inline-end: calc(var(--_m3-px-end) + var(--_m3-morph-stretch));
+  transition:
+    background-color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1)),
+    color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1)),
     box-shadow var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard),
-    border-radius var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-spring-fast-spatial, cubic-bezier(0.42, 1.67, 0.21, 0.90)),
-    transform var(--md-sys-motion-duration-short3, 150ms) var(--md-sys-motion-easing-spring);
+    padding-inline var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    border-radius var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90)));
 }
 
 .m3-btn:active:not(:disabled) {
@@ -41,65 +48,70 @@
 /* SIZES (5-Tier M3 Expressive Scale: xs, sm, md, lg, xl) */
 .m3-btn-xs {
   height: 28px;
-  padding: 0 12px;
+  --_m3-px-start: 12px;
+  --_m3-px-end: 12px;
   font-size: var(--md-sys-typescale-label-small-size, 0.6875rem);
   gap: 4px;
 }
 .m3-btn-xs.has-icon-leading {
-  padding-left: 8px;
+  --_m3-px-start: 8px;
 }
 .m3-btn-xs.has-icon-trailing {
-  padding-right: 8px;
+  --_m3-px-end: 8px;
 }
 
 .m3-btn-sm {
   height: 32px;
-  padding: 0 16px;
+  --_m3-px-start: 16px;
+  --_m3-px-end: 16px;
   font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
   gap: 6px;
 }
 .m3-btn-sm.has-icon-leading {
-  padding-left: 12px;
+  --_m3-px-start: 12px;
 }
 .m3-btn-sm.has-icon-trailing {
-  padding-right: 12px;
+  --_m3-px-end: 12px;
 }
 
 .m3-btn-md {
   height: 40px;
-  padding: 0 24px;
+  --_m3-px-start: 24px;
+  --_m3-px-end: 24px;
 }
 .m3-btn-md.has-icon-leading {
-  padding-left: 16px;
+  --_m3-px-start: 16px;
 }
 .m3-btn-md.has-icon-trailing {
-  padding-right: 16px;
+  --_m3-px-end: 16px;
 }
 
 .m3-btn-lg {
   height: 48px;
-  padding: 0 28px;
+  --_m3-px-start: 28px;
+  --_m3-px-end: 28px;
   font-size: var(--md-sys-typescale-title-small-size, 0.875rem);
   gap: 10px;
 }
 .m3-btn-lg.has-icon-leading {
-  padding-left: 20px;
+  --_m3-px-start: 20px;
 }
 .m3-btn-lg.has-icon-trailing {
-  padding-right: 20px;
+  --_m3-px-end: 20px;
 }
 
 .m3-btn-xl {
   height: 56px;
-  padding: 0 32px;
+  --_m3-px-start: 32px;
+  --_m3-px-end: 32px;
   font-size: var(--md-sys-typescale-title-medium-size, 1rem);
   gap: 12px;
 }
 .m3-btn-xl.has-icon-leading {
-  padding-left: 24px;
+  --_m3-px-start: 24px;
 }
 .m3-btn-xl.has-icon-trailing {
-  padding-right: 24px;
+  --_m3-px-end: 24px;
 }
 
 /* ICON-ONLY BUTTON VARIATION */
@@ -236,9 +248,42 @@
   color: color-mix(in oklab, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%), transparent);
 }
 
-/* SHAPE MORPHING CAPABILITY (Expressive M3) */
-.m3-btn-morph:hover:not(:disabled) {
+/* SHAPE MORPHING CAPABILITY (Expressive M3: matches Button Group 350ms damped spring physics) */
+.m3-btn-morph:not([class*="m3-btn-icon-"]):hover:not(:disabled) {
+  --_m3-morph-stretch: 2.5px;
+}
+
+.m3-btn-morph[class*="m3-btn-icon-"]:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.m3-btn-morph:active:not(:disabled) {
   border-radius: var(--md-sys-shape-corner-medium, 12px);
+  --_m3-morph-stretch: 4px;
+  transform: scaleY(0.97);
+}
+
+/* Shared Button-Group-grade elastic spring for standalone pills (e.g. Bonita nav pills) */
+.m3-elastic-pill {
+  --_m3-pill-px: 16px;
+  --_m3-pill-expand: 0px;
+  padding-inline: calc(var(--_m3-pill-px) + var(--_m3-pill-expand));
+  transition:
+    background-color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1)),
+    color var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1)),
+    box-shadow var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard),
+    border-radius var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    padding-inline var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
+    transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90)));
+}
+
+.m3-elastic-pill:hover:not(:disabled) {
+  --_m3-pill-expand: 3px;
+}
+
+.m3-elastic-pill:active:not(:disabled) {
+  --_m3-pill-expand: 5px;
+  transform: scaleY(0.97);
 }
 
 /* --- TOGGLE BUTTON (M3 Expressive Pill <-> Square Shape Morph + Color Shift) --- */

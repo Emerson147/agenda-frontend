@@ -6,7 +6,7 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { SettingsCenterService } from '../../../core/services/settings-center.service';
 import { LayoutSidebarComponent } from './layout-sidebar.component';
 
-describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
+describe('LayoutSidebarComponent (M3 Expressive Collapsible Navigation)', () => {
   let fixture: ComponentFixture<LayoutSidebarComponent>;
   let component: LayoutSidebarComponent;
   let layoutService: LayoutService;
@@ -38,6 +38,7 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     adaptiveLayout.windowWidth.set(1280);
     layoutService = TestBed.inject(LayoutService);
     layoutService.setNavigationStyle('Clásica');
+    layoutService.setSidebarCollapsed(false);
     settingsCenter = TestBed.inject(SettingsCenterService);
     settingsCenter.isOpen.set(false);
     settingsCenter.vtSource.set(null);
@@ -63,24 +64,79 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     expect(el.textContent).not.toContain('Crear transferencia');
   });
 
-  it('switches cleanly between Clásica, Bonita, Rail, and Dock modes', () => {
+  it('collapses and expands in a single persistent DOM via button and Ctrl+B shortcut', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const aside = el.querySelector('aside');
+    const firstNavLink = el.querySelector('nav a');
+    const toggleBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Contraer barra lateral"]');
+
+    expect(aside?.className).toContain('w-64');
+    expect(aside?.getAttribute('data-collapsed')).toBe('false');
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+
+    toggleBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.isCollapsed()).toBeTrue();
+    expect(el.querySelector('aside')).toBe(aside);
+    expect(el.querySelector('nav a')).toBe(firstNavLink);
+    expect(aside?.className).toContain('w-[76px]');
+    expect(aside?.getAttribute('data-collapsed')).toBe('true');
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    expect(toggleBtn?.getAttribute('aria-label')).toBe('Expandir barra lateral');
+
+    // Ctrl+B expands back cleanly
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(component.isCollapsed()).toBeFalse();
+    expect(aside?.className).toContain('w-64');
+  });
+
+  it('shows M3 rail tooltip on hover/focus when collapsed and dismisses it on Escape', () => {
+    layoutService.setSidebarCollapsed(true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const firstLink = el.querySelector<HTMLAnchorElement>('nav a');
+    firstLink?.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    expect(component.railTooltip()?.label).toBe('Dashboard');
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(component.railTooltip()).toBeNull();
+  });
+
+  it('switches cleanly between Clásica, boxless text-only Bonita, and Dock modes', () => {
     const el = fixture.nativeElement as HTMLElement;
 
+    expect(el.querySelector('aside')?.getAttribute('data-layout')).toBe('clasica');
     expect(el.querySelector('aside')?.className).toContain('w-64');
-    expect(el.querySelector('aside')?.className).toContain('rounded-e-m3-xl');
+    expect(el.querySelector('aside')?.className).toContain('bg-surface-low');
 
     layoutService.setNavigationStyle('Bonita');
     fixture.detectChanges();
     expect(component.isBonita()).toBeTrue();
-    expect(el.querySelector('aside')?.className).toContain('rounded-m3-xl-inc');
-    expect(el.querySelector('aside')?.className).toContain('m3-ceramic-surface');
-    expect(el.querySelector('aside')?.className).toContain('top-3');
-    expect(el.querySelector('aside')?.className).not.toContain('top-0');
+    const bonitaAside = el.querySelector('aside');
+    expect(bonitaAside?.getAttribute('data-layout')).toBe('bonita');
+    expect(bonitaAside?.className).toContain('pointer-events-none');
+    expect(bonitaAside?.className).not.toContain('bg-surface-box');
+    // Text-only floating pills: no icons inside Bonita nav links and Button-Group-grade elastic spring
+    expect(el.querySelectorAll('nav a .material-symbols-rounded').length).toBe(0);
+    const navLinks = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a'));
+    expect(navLinks[0]?.className).toContain('w-fit');
+    expect(navLinks[3]?.className).toContain('m3-elastic-pill');
 
-    layoutService.setNavigationStyle('Rail');
+    // Clicking an inactive pill locks its morphed active state immediately without snapping back
+    component.onNavItemClick('/sanctuary', false);
     fixture.detectChanges();
-    expect(component.isRail()).toBeTrue();
-    expect(el.querySelector('aside')?.className).toContain('w-24');
+    expect(component.pendingNavPath()).toBe('/sanctuary');
+    expect(navLinks[3]?.className).toContain('rounded-[12px]');
+    expect(navLinks[3]?.className).toContain('bg-sec-box');
+    component.pendingNavPath.set(null);
 
     layoutService.setNavigationStyle('Dock');
     fixture.detectChanges();
@@ -109,14 +165,24 @@ describe('LayoutSidebarComponent (M3 Expressive Navigation)', () => {
     expect(settingsCenter.activeSection()).toBe('profile');
   });
 
-  it('exposes Configuración trigger in Dock, Rail, Bonita, and Clásica modes', () => {
+  it('exposes Configuración trigger across all styles and collapse states', () => {
     const el = fixture.nativeElement as HTMLElement;
 
-    for (const style of ['Clásica', 'Bonita', 'Rail', 'Dock'] as const) {
+    for (const style of ['Clásica', 'Bonita', 'Dock'] as const) {
       layoutService.setNavigationStyle(style);
+      layoutService.setSidebarCollapsed(false);
       fixture.detectChanges();
-      const trigger = el.querySelector('button[aria-label="Configuración"]');
-      expect(trigger).withContext(`Trigger in ${style} mode`).not.toBeNull();
+      expect(el.querySelector('button[aria-label="Configuración"]'))
+        .withContext(`Expanded trigger in ${style}`)
+        .not.toBeNull();
+
+      if (style !== 'Dock') {
+        layoutService.setSidebarCollapsed(true);
+        fixture.detectChanges();
+        expect(el.querySelector('button[aria-label="Configuración"]'))
+          .withContext(`Collapsed trigger in ${style}`)
+          .not.toBeNull();
+      }
     }
   });
 });

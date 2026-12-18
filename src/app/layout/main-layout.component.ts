@@ -72,18 +72,44 @@ export class MainLayoutComponent {
     () => this.layoutService.effectiveNavigationStyle() === 'Dock'
   );
 
+  readonly isFramedCanvas = computed(
+    () => this.layoutService.effectiveNavigationStyle() === 'Clásica'
+  );
+
+  readonly outerShellClass = computed(() => {
+    const bg = this.isFramedCanvas() ? 'bg-surface-low' : 'bg-surface';
+    return `h-dvh overflow-hidden w-full ${bg} font-sans text-main selection:bg-primary/20 relative flex flex-col transition-colors duration-m3-medium2 ease-m3-emphasized`;
+  });
+
   readonly mainPaddingClass = computed(() => {
     const style = this.layoutService.effectiveNavigationStyle();
+    const collapsed = this.layoutService.isSidebarCollapsed();
     if (style === 'Bonita') {
-      return 'ps-68';
+      return 'ps-44';
     }
     if (style === 'Clásica') {
-      return 'ps-64';
-    }
-    if (style === 'Rail') {
-      return 'ps-24';
+      return collapsed ? 'ps-[76px]' : 'ps-64';
     }
     return 'ps-0';
+  });
+
+  readonly mainFrameInsetClass = computed(() =>
+    this.isFramedCanvas() ? 'py-2.5 pe-2.5' : ''
+  );
+
+  readonly stageFrameClass = computed(() => {
+    if (!this.isFramedCanvas()) {
+      return 'flex-1 min-h-0 w-full h-full relative bg-surface';
+    }
+    return 'flex-1 min-h-0 w-full h-full relative rounded-[24px] overflow-hidden bg-surface border border-outline-sub/45 transition-[border-radius] duration-m3-medium2 ease-m3-emphasized';
+  });
+
+  readonly routeStageClass = computed(() => {
+    const base =
+      'w-full h-full bg-surface overflow-y-auto overflow-x-hidden overscroll-contain m3-scrollbar';
+    return this.isDockMode()
+      ? `${base} pb-[calc(7.5rem+env(safe-area-inset-bottom))]`
+      : base;
   });
 
   formatAlarmTime(hhmm: string | null | undefined): string {

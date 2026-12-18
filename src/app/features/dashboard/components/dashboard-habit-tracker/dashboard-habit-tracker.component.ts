@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { AdaptiveLayoutService } from '../../../../core/layout/adaptive-layout.service';
 import { M3CardComponent } from '../../../../shared/ui';
 import { HistoryRangeDays, TrackerDayCell } from '../../models/dashboard.model';
 
@@ -19,6 +20,8 @@ export interface ChartPopoverState {
   },
 })
 export class DashboardHabitTrackerComponent {
+  readonly adaptiveLayout = inject(AdaptiveLayoutService);
+
   readonly days = input.required<readonly TrackerDayCell[]>();
   readonly rangeDays = input.required<HistoryRangeDays>();
 
@@ -102,10 +105,20 @@ export class DashboardHabitTrackerComponent {
 
   shouldShowAxisLabel(cell: TrackerDayCell, index: number): boolean {
     const total = this.days().length;
-    if (total <= 14) return true;
+    const isCompact = this.adaptiveLayout.isCompact();
+    if (total <= 7) return true;
     if (cell.isToday || index === 0 || index === total - 1) return true;
     if (this.hoveredIndex() === index) return true;
-    return index % 5 === 0;
+    if (total <= 14) {
+      return isCompact ? index % 2 === 0 : true;
+    }
+    return index % (isCompact ? 6 : 5) === 0;
+  }
+
+  shouldShowWeekdayShort(): boolean {
+    const total = this.days().length;
+    if (total <= 7) return true;
+    return total <= 14 && !this.adaptiveLayout.isCompact();
   }
 
   getDayStatusLabel(cell: TrackerDayCell): string {

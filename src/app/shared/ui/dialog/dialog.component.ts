@@ -1,8 +1,10 @@
 import {
   Component,
   ElementRef,
+  NgZone,
   computed,
   effect,
+  inject,
   input,
   model,
   output,
@@ -198,6 +200,7 @@ export class M3DialogComponent {
   readonly descId = `m3-dialog-desc-${this.seqId}`;
   readonly extraDescId = `m3-dialog-extra-desc-${this.seqId}`;
 
+  private readonly ngZone = inject(NgZone);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
   private pressedOutside = false;
   private syncCloseEmitted = false;
@@ -250,7 +253,9 @@ export class M3DialogComponent {
           this.previouslyFocusedEl = active instanceof HTMLElement ? active : null;
           if (typeof el.showModal === 'function') {
             try {
-              el.showModal();
+              // Run outside Angular zone so synchronous focus/blur events fired by showModal()
+              // inside this effect never re-enter ApplicationRef.tick() (NG0101).
+              this.ngZone.runOutsideAngular(() => el.showModal());
             } catch {
               el.setAttribute('open', '');
             }
@@ -261,7 +266,7 @@ export class M3DialogComponent {
       } else if (el.hasAttribute('open')) {
         if (typeof el.close === 'function') {
           try {
-            el.close();
+            this.ngZone.runOutsideAngular(() => el.close());
           } catch {
             el.removeAttribute('open');
           }

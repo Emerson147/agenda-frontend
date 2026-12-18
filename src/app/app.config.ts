@@ -54,6 +54,11 @@ export class RouteTransitionCoordinator {
   }
 
   onViewTransitionCreated(info: ViewTransitionInfo): void {
+    // Prevent unhandled AbortError rejections when a View Transition is skipped or superseded.
+    info.transition.ready?.catch(() => undefined);
+    info.transition.updateCallbackDone?.catch(() => undefined);
+    info.transition.finished?.catch(() => undefined);
+
     const fromPath = this.extractStepPath(info.from.url.toString() || this.currentUrl);
     const toPath = this.extractStepPath(info.to.url.toString());
 

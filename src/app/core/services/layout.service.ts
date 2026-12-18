@@ -13,12 +13,13 @@ import {
   ThemeService
 } from '../theme/theme.service';
 
-export type NavigationStyle = 'Clásica' | 'Bonita' | 'Dock' | 'Rail';
+export type NavigationStyle = 'Clásica' | 'Bonita' | 'Dock';
 export type { ContrastLevel, MotionScheme, SoundProfile, ThemeColor, ThemeSeedPreset, TimeFormat };
 export { THEME_SEED_PRESETS };
 
 interface StoredLayoutPrefs {
-  navigationStyle?: NavigationStyle;
+  navigationStyle?: NavigationStyle | 'Rail';
+  sidebarCollapsed?: boolean;
   focusMinutes?: number;
   shortBreakMinutes?: number;
   longBreakMinutes?: number;
@@ -32,7 +33,7 @@ interface StoredLayoutPrefs {
 }
 
 const LAYOUT_STORAGE_KEY = 'santuario:layout-prefs';
-const VALID_NAVIGATION_STYLES: ReadonlySet<NavigationStyle> = new Set(['Clásica', 'Bonita', 'Dock', 'Rail']);
+const VALID_NAVIGATION_STYLES: ReadonlySet<NavigationStyle> = new Set(['Clásica', 'Bonita', 'Dock']);
 const VALID_SOUND_PROFILES: ReadonlySet<SoundProfile> = new Set(['bowl', 'orbit', 'crystal', 'drop']);
 const VALID_TIME_FORMATS: ReadonlySet<TimeFormat> = new Set(['12h', '24h']);
 
@@ -47,17 +48,34 @@ export class LayoutService {
 
   readonly themePresets = this.themeService.presets;
   readonly navigationStyle = signal<NavigationStyle>(this.readInitialNavigationStyle());
+  readonly sidebarCollapsed = signal<boolean>(this.readInitialSidebarCollapsed());
+
   readonly effectiveNavigationStyle = computed<NavigationStyle>(() => {
     if (this.adaptiveLayout.isCompact()) {
       return 'Dock';
     }
     const chosen = this.navigationStyle();
-    // Preserve workspace width on medium tablets by folding wide drawers into Rail.
-    if (this.adaptiveLayout.isMedium() && (chosen === 'Clásica' || chosen === 'Bonita')) {
-      return 'Rail';
+    // On medium tablets, fold floating Bonita text pills into compact collapsed Clásica rail.
+    if (this.adaptiveLayout.isMedium() && chosen === 'Bonita') {
+      return 'Clásica';
     }
     return chosen;
   });
+
+  readonly isSidebarCollapsed = computed<boolean>(() => {
+    if (this.effectiveNavigationStyle() !== 'Clásica') {
+      return false;
+    }
+    // Preserve workspace width on medium tablets by folding Clásica into a compact icon rail.
+    if (this.adaptiveLayout.isMedium()) {
+      return true;
+    }
+    return this.sidebarCollapsed();
+  });
+
+  readonly canToggleSidebarCollapse = computed<boolean>(
+    () => this.effectiveNavigationStyle() === 'Clásica' && !this.adaptiveLayout.isMedium()
+  );
 
   readonly focusMinutes = signal<number>(this.readInitialMinutes(this.storedPrefs?.focusMinutes, 25));
   readonly shortBreakMinutes = signal<number>(this.readInitialMinutes(this.storedPrefs?.shortBreakMinutes, 5));
@@ -96,6 +114,16 @@ export class LayoutService {
 
   setNavigationStyle(style: NavigationStyle): void {
     this.navigationStyle.set(style);
+    this.persistPrefs();
+  }
+
+  setSidebarCollapsed(collapsed: boolean): void {
+    this.sidebarCollapsed.set(collapsed);
+    this.persistPrefs();
+  }
+
+  toggleSidebarCollapsed(): void {
+    this.sidebarCollapsed.update((prev) => !prev);
     this.persistPrefs();
   }
 
@@ -182,7 +210,17 @@ export class LayoutService {
 
   private readInitialNavigationStyle(): NavigationStyle {
     const candidate = this.storedPrefs?.navigationStyle;
+    if (candidate === 'Rail') {
+      return 'Clásica';
+    }
     return candidate && VALID_NAVIGATION_STYLES.has(candidate) ? candidate : 'Dock';
+  }
+
+  private readInitialSidebarCollapsed(): boolean {
+    if (typeof this.storedPrefs?.sidebarCollapsed === 'boolean') {
+      return this.storedPrefs.sidebarCollapsed;
+    }
+    return this.storedPrefs?.navigationStyle === 'Rail';
   }
 
   private readInitialSoundProfile(): SoundProfile {
@@ -209,6 +247,7 @@ export class LayoutService {
   private persistPrefs(): void {
     writeJsonStorage<StoredLayoutPrefs>(this.document, LAYOUT_STORAGE_KEY, {
       navigationStyle: this.navigationStyle(),
+      sidebarCollapsed: this.sidebarCollapsed(),
       focusMinutes: this.focusMinutes(),
       shortBreakMinutes: this.shortBreakMinutes(),
       longBreakMinutes: this.longBreakMinutes(),

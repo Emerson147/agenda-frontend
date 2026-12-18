@@ -11,7 +11,7 @@
           Ritmo diario
         </h2>
         <p class="text-[13px] text-muted">
-          Últimos {{ rangeDays() }} días · pasa el cursor para ver detalle o haz clic para abrir en Agenda
+          Últimos {{ rangeDays() }} días · selecciona un día para abrir en Agenda
         </p>
       </div>
 
@@ -44,7 +44,7 @@
       </div>
 
       <!-- Contenedor alineado al ancho exacto de las barras para el popover -->
-      <div class="relative me-9">
+      <div class="relative me-8 sm:me-9">
         @if (activePopover(); as pop) {
           <div
             role="tooltip"
@@ -73,7 +73,7 @@
 
         <!-- Barras interactivas -->
         <div
-          class="relative z-10 flex items-end gap-1 sm:gap-1.5 h-44"
+          class="relative z-10 flex items-end gap-0.5 sm:gap-1.5 h-40 sm:h-44"
           role="group"
           aria-label="Ritmo diario de constancia">
         @for (cell of days(); track cell.fecha; let idx = $index) {
@@ -113,10 +113,10 @@
               [class.font-semibold]="isHovered || cell.isToday"
               [class.text-muted]="!isHovered && !cell.isToday">
               @if (shouldShowAxisLabel(cell, idx)) {
-                @if (days().length <= 14) {
+                @if (shouldShowWeekdayShort()) {
                   <span class="text-[11px] opacity-75">{{ cell.weekdayShort }}</span>
                 }
-                <span class="text-[12px] mt-0.5">{{ cell.dayNumber }}</span>
+                <span class="text-[11.5px] sm:text-[12px] mt-0.5">{{ cell.dayNumber }}</span>
               } @else {
                 <span class="w-1 h-1 rounded-full bg-outline-sub/45" aria-hidden="true"></span>
               }
