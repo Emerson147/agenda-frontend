@@ -27,7 +27,16 @@ export class DashboardPhaseEnergyComponent {
   readonly activateNow = output<DashboardNowSnapshot>();
 
   readonly peakPhaseLabel = computed(() => {
-    const peak = this.phases().find((p) => p.isPeak);
-    return peak ? `Tu mayor rendimiento es en la ${peak.label.toLowerCase()}` : 'Completa bloques para descubrir tu mejor franja';
+    const peaks = this.phases().filter((p) => p.isPeak);
+    if (peaks.length === 0) {
+      return 'Completa bloques para descubrir tu mejor franja';
+    }
+    if (peaks.length === 1) {
+      return `Tu mayor rendimiento es en la ${peaks[0].label.toLowerCase()}`;
+    }
+    if (peaks.length === 2) {
+      return `Rendimiento parejo en ${peaks[0].label.toLowerCase()} y ${peaks[1].label.toLowerCase()}`;
+    }
+    return 'Rendimiento equilibrado en todas las franjas';
   });
 }

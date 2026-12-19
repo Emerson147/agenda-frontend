@@ -12,7 +12,7 @@
             Pensamientos fugaces
           </h2>
           <p class="text-[14px] text-muted leading-snug">
-            Descarga distracciones sin romper la inmersión; conviértelas en enfoque o descártalas.
+            Descarga distracciones sin romper la inmersión; conviértelas en enfoque, recordatorio o hábito.
           </p>
         </div>
         <span class="text-[13px] font-medium text-muted tabular-nums shrink-0 pt-1">
@@ -25,29 +25,74 @@
           class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
           role="list">
           @for (idea of ideas(); track idea.id) {
-            <li class="ps-3.5 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center gap-2 min-w-0">
-              <span class="flex-1 text-[14px] text-main leading-snug min-w-0 break-words">
-                {{ idea.contenido }}
-              </span>
+            <li
+              class="ps-3.5 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex flex-col gap-2 min-w-0"
+              (keydown.escape)="cancelConvertPicker()">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="flex-1 text-[14px] text-main leading-snug min-w-0 break-words">
+                  {{ idea.contenido }}
+                </span>
 
-              <div class="flex items-center gap-0.5 shrink-0">
-                <m3-button
-                  [iconOnly]="true"
-                  variant="text"
-                  size="sm"
-                  icon="bolt"
-                  customClass="text-tertiary"
-                  [ariaLabel]="'Convertir en tarea de enfoque: ' + idea.contenido"
-                  (action)="convertIdea.emit(idea)" />
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <m3-button
+                    [iconOnly]="true"
+                    [variant]="convertingId() === idea.id ? 'tonal' : 'text'"
+                    size="sm"
+                    icon="bolt"
+                    customClass="text-tertiary"
+                    [ariaLabel]="'Convertir pensamiento: ' + idea.contenido"
+                    (action)="toggleConvertPicker(idea.id)" />
 
-                <m3-button
-                  [iconOnly]="true"
-                  variant="text"
-                  size="sm"
-                  icon="check"
-                  [ariaLabel]="'Descartar pensamiento: ' + idea.contenido"
-                  (action)="dismissIdea.emit(idea)" />
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="sm"
+                    icon="check"
+                    [ariaLabel]="'Archivar pensamiento: ' + idea.contenido"
+                    (action)="dismissIdea.emit(idea)" />
+
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="sm"
+                    icon="delete_outline"
+                    customClass="hover:text-error"
+                    [ariaLabel]="'Eliminar pensamiento: ' + idea.contenido"
+                    (action)="deleteIdea.emit(idea)" />
+                </div>
               </div>
+
+              @if (convertingId() === idea.id) {
+                <div
+                  class="flex flex-wrap items-center gap-1.5 pb-1 pe-1.5"
+                  role="group"
+                  [attr.aria-label]="'Convertir ' + idea.contenido + ' en'">
+                  <m3-button
+                    variant="tonal"
+                    size="xs"
+                    [morph]="true"
+                    icon="bolt"
+                    (action)="selectConversion(idea, 'ENFOQUE')">
+                    Enfoque
+                  </m3-button>
+                  <m3-button
+                    variant="tonal"
+                    size="xs"
+                    [morph]="true"
+                    icon="notifications"
+                    (action)="selectConversion(idea, 'RECORDATORIO')">
+                    Recordatorio
+                  </m3-button>
+                  <m3-button
+                    variant="tonal"
+                    size="xs"
+                    [morph]="true"
+                    icon="repeat"
+                    (action)="selectConversion(idea, 'RUTINA')">
+                    Hábito
+                  </m3-button>
+                </div>
+              }
             </li>
           }
         </ul>

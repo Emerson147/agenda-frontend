@@ -5,6 +5,7 @@ import { Observable, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AuthGatewayPort,
+  ChangePasswordPayload,
   LoginCredentials,
   LoginResponse,
   RegisterPayload,
@@ -43,6 +44,13 @@ export class HttpAuthAdapter extends AuthGatewayPort {
     const rememberMe = this.isPersistedInLocalStorage();
     return this.http
       .post<LoginResponse>(`${this.apiUrl}/refresh`, { refreshToken })
+      .pipe(tap((response) => this.persistSession(response, rememberMe)));
+  }
+
+  override changePassword(payload: ChangePasswordPayload): Observable<LoginResponse> {
+    const rememberMe = this.isPersistedInLocalStorage();
+    return this.http
+      .patch<LoginResponse>(`${this.apiUrl}/password`, payload)
       .pipe(tap((response) => this.persistSession(response, rememberMe)));
   }
 

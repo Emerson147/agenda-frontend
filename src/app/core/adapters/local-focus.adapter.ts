@@ -96,4 +96,16 @@ export class LocalFocusAdapter extends CachedFocusGatewayBase {
     }
     return of(void 0).pipe(delay(60));
   }
+
+  override reopenTask(tareaId: string): Observable<TareaEnfoque> {
+    const idx = this.tasksStore.findIndex((t) => t.id === tareaId);
+    const updated: TareaEnfoque =
+      idx >= 0
+        ? { ...this.tasksStore[idx], completada: false }
+        : { id: tareaId, titulo: 'Enfoque', pomodorosEstimados: 1, completada: false };
+    if (idx >= 0) {
+      this.tasksStore[idx] = updated;
+    }
+    return of(updated).pipe(delay(60));
+  }
 }

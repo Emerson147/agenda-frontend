@@ -122,6 +122,7 @@ export interface AgendaItem {
   readonly seriesTotales?: number;
   readonly pomodorosCompletados?: number;
   readonly pomodorosEstimados?: number;
+  readonly cicloEnCurso?: boolean;
 }
 
 export interface ReflexionDiaria {
@@ -139,6 +140,15 @@ export interface AgendaDia {
 export interface PlanificarItemRequest {
   readonly itemId: string;
   readonly fecha: string;
+  readonly faseDia: FaseDia;
+  readonly horaProgramada: string;
+}
+
+export interface ReprogramarItemRequest {
+  readonly tipo: TipoItemAgenda;
+  readonly itemId: string;
+  readonly fechaOrigen: string;
+  readonly fechaDestino: string;
   readonly faseDia: FaseDia;
   readonly horaProgramada: string;
 }

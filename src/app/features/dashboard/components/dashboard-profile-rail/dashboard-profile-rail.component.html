@@ -5,43 +5,13 @@
   shape="xl"
   customClass="flex flex-col gap-4">
   <section aria-labelledby="profile-week-heading" class="flex flex-col gap-4">
-    <!-- Identidad del practicante -->
-    <div class="flex items-center gap-3 min-w-0">
-      <div
-        class="w-11 h-11 rounded-full bg-primary-box text-on-primary-box font-serif text-[20px] flex items-center justify-center shrink-0 select-none"
-        aria-hidden="true">
-        {{ initial() }}
-      </div>
-
-      <div class="flex flex-col min-w-0 flex-1">
-        <h2 id="profile-week-heading" class="text-[16px] font-medium text-main truncate leading-snug">
-          {{ resolvedName() }}
-        </h2>
-        <span class="inline-flex items-center gap-1 text-[13px] text-muted truncate">
-          <span class="material-symbols-rounded text-[15px] shrink-0" aria-hidden="true">public</span>
-          <span class="truncate">{{ zonaHoraria() }}</span>
-        </span>
-      </div>
-
-      <button
-        type="button"
-        (click)="openProfileSettings()"
-        aria-label="Editar perfil"
-        title="Editar perfil"
-        [style.view-transition-name]="profileEditVtName()"
-        [class.invisible]="profileEditInvisible()"
-        class="state-layer focus-ring-m3 w-9 h-9 rounded-full hover:rounded-m3-md active:rounded-m3-sm bg-surface-high text-muted hover:text-main flex items-center justify-center shrink-0 transition-[border-radius,background-color,color,transform] duration-m3-short4 ease-m3-spring-fast-spatial active:scale-95 cursor-pointer">
-        <span class="material-symbols-rounded text-[18px] z-10 pointer-events-none" aria-hidden="true">edit</span>
-      </button>
-    </div>
-
-    <m3-divider />
-
-    <!-- Pulso de la semana actual (L–D) -->
+    <!-- Pulso de la semana actual (L–D) como protagonista del panel lateral -->
     <div class="flex flex-col gap-3">
       <div class="flex items-baseline justify-between gap-2">
         <div class="flex flex-col">
-          <span class="text-[14px] font-medium text-main">Esta semana</span>
+          <h2 id="profile-week-heading" class="text-[15px] font-medium text-main leading-snug">
+            Esta semana
+          </h2>
           <span class="text-[13px] text-muted">{{ weekPulse().rangeLabel }}</span>
         </div>
 
@@ -69,7 +39,7 @@
         }
       </div>
 
-      <div class="flex justify-end pt-0.5">
+      <div class="flex justify-end">
         <a
           m3-button
           routerLink="/calendar"
@@ -80,6 +50,36 @@
           Abrir Calendario
         </a>
       </div>
+    </div>
+
+    <!-- Pie compacto de identidad y acceso rápido a perfil -->
+    <div class="flex items-center gap-2.5 min-w-0 pt-3 border-t border-outline-sub/45">
+      <div
+        class="w-8 h-8 rounded-full bg-primary-box text-on-primary-box font-serif text-[15px] flex items-center justify-center shrink-0 select-none"
+        aria-hidden="true">
+        {{ initial() }}
+      </div>
+
+      <div class="flex flex-col min-w-0 flex-1">
+        <span class="text-[13.5px] font-medium text-main truncate leading-tight">
+          {{ resolvedName() }}
+        </span>
+        <span class="inline-flex items-center gap-1 text-[12px] text-muted truncate">
+          <span class="material-symbols-rounded text-[13px] shrink-0" aria-hidden="true">public</span>
+          <span class="truncate">{{ zonaHoraria() }}</span>
+        </span>
+      </div>
+
+      <button
+        type="button"
+        (click)="openProfileSettings()"
+        aria-label="Editar perfil"
+        title="Editar perfil"
+        [style.view-transition-name]="profileEditVtName()"
+        [class.invisible]="profileEditInvisible()"
+        class="state-layer focus-ring-m3 touch-target-48 w-9 h-9 rounded-full hover:rounded-m3-md active:rounded-m3-sm bg-surface-high text-muted hover:text-main flex items-center justify-center shrink-0 transition-[border-radius,background-color,color,transform] duration-m3-short4 ease-m3-spring-fast-spatial active:scale-95 cursor-pointer">
+        <span class="material-symbols-rounded text-[17px] z-10 pointer-events-none" aria-hidden="true">edit</span>
+      </button>
     </div>
   </section>
 </m3-card>

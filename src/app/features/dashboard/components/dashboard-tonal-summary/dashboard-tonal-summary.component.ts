@@ -35,10 +35,28 @@ export class DashboardTonalSummaryComponent {
   readonly estimatedCycles = input.required<number>();
   readonly focusPercent = input.required<number>();
   readonly completedTasksCount = input.required<number>();
+  readonly focusQualityPercent = input<number | null>(null);
+  readonly peakFocusPhaseLabel = input<string | null>(null);
 
   readonly formattedFocusDuration = computed(() =>
     formatDashboardDuration(this.totalFocusMinutes())
   );
+
+  readonly focusFooterTooltip = computed(() => {
+    const quality = this.focusQualityPercent();
+    const peak = this.peakFocusPhaseLabel();
+    const parts = [
+      `${this.completedCycles()}/${this.estimatedCycles()} ciclos de enfoque`,
+      `${this.completedTasksCount()} ${this.completedTasksCount() === 1 ? 'tarea completada' : 'tareas completadas'}`,
+    ];
+    if (quality !== null) {
+      parts.push(`${quality}% de ciclos completados sin interrupciones`);
+    }
+    if (peak) {
+      parts.push(`Franja más productiva: ${peak}`);
+    }
+    return parts.join(' · ');
+  });
 
   readonly activeDaysPercent = computed(() => {
     const total = Math.max(1, this.rangeDays());

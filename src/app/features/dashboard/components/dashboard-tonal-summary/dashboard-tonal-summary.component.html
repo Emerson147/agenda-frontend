@@ -83,7 +83,7 @@
         customClass="m3-progress-inherit"
         size="md"
         [wavy]="true"
-        [wavelength]="40"
+        [wavelength]="28"
         [amplitude]="3"
         [showStop]="false"
         [ariaLabel]="'Constancia del periodo: ' + activeDaysCount() + ' de ' + rangeDays() + ' días activos'" />
@@ -122,14 +122,20 @@
         customClass="m3-progress-inherit"
         size="md"
         [wavy]="true"
-        [wavelength]="40"
+        [wavelength]="28"
         [amplitude]="3"
         [showStop]="false"
         [ariaLabel]="'Progreso de ciclos de enfoque: ' + focusPercent() + ' por ciento'" />
     </div>
 
-    <span class="text-[12px] sm:text-[13px] opacity-80 tabular-nums truncate">
-      {{ completedCycles() }}/{{ estimatedCycles() }} ciclos · {{ completedTasksCount() }} {{ completedTasksCount() === 1 ? 'cerrado' : 'cerrados' }}
+    <span
+      class="text-[12px] sm:text-[13px] opacity-80 tabular-nums truncate"
+      [title]="focusFooterTooltip()">
+      @if (focusQualityPercent() !== null) {
+        {{ completedCycles() }}/{{ estimatedCycles() }} ciclos · {{ focusQualityPercent() }}% limpio@if (peakFocusPhaseLabel(); as peak) { · {{ peak }}}
+      } @else {
+        Total · {{ completedCycles() }}/{{ estimatedCycles() }} ciclos · {{ completedTasksCount() }} {{ completedTasksCount() === 1 ? 'hecha' : 'hechas' }}
+      }
     </span>
   </m3-card>
 

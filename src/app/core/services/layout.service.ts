@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { readJsonStorage, writeJsonStorage } from '../adapters/storage.helper';
 import { SoundProfile } from '../audio/session-sound.util';
 import { AdaptiveLayoutService } from '../layout/adaptive-layout.service';
+import { PracticantePreferencias } from '../models/practicante.model';
 import { TimeFormat } from '../utils/time-format.util';
+import { PracticanteProfileService } from './practicante-profile.service';
 import {
   ContrastLevel,
   MotionScheme,
@@ -44,7 +46,10 @@ export class LayoutService {
   private readonly document = inject(DOCUMENT);
   private readonly adaptiveLayout = inject(AdaptiveLayoutService);
   private readonly themeService = inject(ThemeService);
+  private readonly profileService = inject(PracticanteProfileService);
   private readonly storedPrefs = readJsonStorage<StoredLayoutPrefs>(this.document, LAYOUT_STORAGE_KEY);
+  private isApplyingRemote = false;
+  private lastAppliedRemotePrefs: PracticantePreferencias | undefined;
 
   readonly themePresets = this.themeService.presets;
   readonly navigationStyle = signal<NavigationStyle>(this.readInitialNavigationStyle());
@@ -104,17 +109,81 @@ export class LayoutService {
   readonly contrastLevel = this.themeService.contrastLevel;
   readonly motionScheme = this.themeService.motionScheme;
 
+  constructor() {
+    effect(() => {
+      const prefs = this.profileService.profile()?.preferencias;
+      if (prefs && prefs !== this.lastAppliedRemotePrefs) {
+        this.lastAppliedRemotePrefs = prefs;
+        untracked(() => this.applyRemotePreferences(prefs));
+      }
+    });
+  }
+
+  applyRemotePreferences(prefs: PracticantePreferencias): void {
+    this.isApplyingRemote = true;
+    try {
+      this.themeService.hydratePreferences({
+        preset: prefs.semillaTema,
+        isDark: prefs.temaOscuro,
+        contrast: prefs.nivelContraste,
+        motion: prefs.esquemaMovimiento,
+      });
+      if (prefs.estiloNavegacion && VALID_NAVIGATION_STYLES.has(prefs.estiloNavegacion as NavigationStyle)) {
+        this.navigationStyle.set(prefs.estiloNavegacion as NavigationStyle);
+      }
+      if (typeof prefs.duracionEnfoqueMin === 'number' && prefs.duracionEnfoqueMin > 0) {
+        this.focusMinutes.set(prefs.duracionEnfoqueMin);
+      }
+      if (typeof prefs.pausaCortaMin === 'number' && prefs.pausaCortaMin > 0) {
+        this.shortBreakMinutes.set(prefs.pausaCortaMin);
+      }
+      if (typeof prefs.pausaLargaMin === 'number' && prefs.pausaLargaMin > 0) {
+        this.longBreakMinutes.set(prefs.pausaLargaMin);
+      }
+      if (
+        typeof prefs.intervaloPausaLarga === 'number' &&
+        Number.isInteger(prefs.intervaloPausaLarga) &&
+        prefs.intervaloPausaLarga >= 2 &&
+        prefs.intervaloPausaLarga <= 8
+      ) {
+        this.longBreakInterval.set(prefs.intervaloPausaLarga);
+      }
+      if (typeof prefs.sonidoActivo === 'boolean') {
+        this.chimeEnabled.set(prefs.sonidoActivo);
+      }
+      if (prefs.perfilSonido && VALID_SOUND_PROFILES.has(prefs.perfilSonido as SoundProfile)) {
+        this.soundProfile.set(prefs.perfilSonido as SoundProfile);
+      }
+      if (typeof prefs.volumenSonido === 'number' && Number.isFinite(prefs.volumenSonido)) {
+        this.soundVolume.set(Math.min(100, Math.max(0, Math.round(prefs.volumenSonido))));
+      }
+      if (typeof prefs.mostrarRelojPestana === 'boolean') {
+        this.showTimerInTitle.set(prefs.mostrarRelojPestana);
+      }
+      if (prefs.formatoHora && VALID_TIME_FORMATS.has(prefs.formatoHora)) {
+        this.timeFormat.set(prefs.formatoHora);
+      }
+      this.persistPrefs();
+    } finally {
+      this.isApplyingRemote = false;
+    }
+  }
+
   toggleDarkMode(event?: MouseEvent): void {
-    this.themeService.toggleThemeMode(event);
+    const nextDark = !this.isDarkMode();
+    this.themeService.setDarkMode(nextDark, event);
+    this.syncRemotePref({ temaOscuro: nextDark });
   }
 
   setDarkMode(isDark: boolean, event?: MouseEvent): void {
     this.themeService.setDarkMode(isDark, event);
+    this.syncRemotePref({ temaOscuro: isDark });
   }
 
   setNavigationStyle(style: NavigationStyle): void {
     this.navigationStyle.set(style);
     this.persistPrefs();
+    this.syncRemotePref({ estiloNavegacion: style });
   }
 
   setSidebarCollapsed(collapsed: boolean): void {
@@ -129,20 +198,24 @@ export class LayoutService {
 
   setThemeColor(color: ThemeColor): void {
     this.themeService.applySeedPreset(color);
+    this.syncRemotePref({ semillaTema: color });
   }
 
   setContrastLevel(level: ContrastLevel): void {
     this.themeService.setContrastLevel(level);
+    this.syncRemotePref({ nivelContraste: level });
   }
 
   setMotionScheme(scheme: MotionScheme): void {
     this.themeService.setMotionScheme(scheme);
+    this.syncRemotePref({ esquemaMovimiento: scheme });
   }
 
   setFocusMinutes(minutes: number): void {
     if (minutes > 0) {
       this.focusMinutes.set(minutes);
       this.persistPrefs();
+      this.syncRemotePref({ duracionEnfoqueMin: minutes });
     }
   }
 
@@ -150,6 +223,7 @@ export class LayoutService {
     if (minutes > 0) {
       this.shortBreakMinutes.set(minutes);
       this.persistPrefs();
+      this.syncRemotePref({ pausaCortaMin: minutes });
     }
   }
 
@@ -157,6 +231,7 @@ export class LayoutService {
     if (minutes > 0) {
       this.longBreakMinutes.set(minutes);
       this.persistPrefs();
+      this.syncRemotePref({ pausaLargaMin: minutes });
     }
   }
 
@@ -164,25 +239,30 @@ export class LayoutService {
     if (Number.isInteger(blocks) && blocks >= 2 && blocks <= 8) {
       this.longBreakInterval.set(blocks);
       this.persistPrefs();
+      this.syncRemotePref({ intervaloPausaLarga: blocks });
     }
   }
 
   setChimeEnabled(enabled: boolean): void {
     this.chimeEnabled.set(enabled);
     this.persistPrefs();
+    this.syncRemotePref({ sonidoActivo: enabled });
   }
 
   setSoundProfile(profile: SoundProfile): void {
     if (VALID_SOUND_PROFILES.has(profile)) {
       this.soundProfile.set(profile);
       this.persistPrefs();
+      this.syncRemotePref({ perfilSonido: profile });
     }
   }
 
   setSoundVolume(volume: number): void {
     if (typeof volume === 'number' && Number.isFinite(volume)) {
-      this.soundVolume.set(Math.min(100, Math.max(0, Math.round(volume))));
+      const clamped = Math.min(100, Math.max(0, Math.round(volume)));
+      this.soundVolume.set(clamped);
       this.persistPrefs();
+      this.syncRemotePref({ volumenSonido: clamped });
     }
   }
 
@@ -194,13 +274,20 @@ export class LayoutService {
   setShowTimerInTitle(enabled: boolean): void {
     this.showTimerInTitle.set(enabled);
     this.persistPrefs();
+    this.syncRemotePref({ mostrarRelojPestana: enabled });
   }
 
   setTimeFormat(format: TimeFormat): void {
     if (VALID_TIME_FORMATS.has(format)) {
       this.timeFormat.set(format);
       this.persistPrefs();
+      this.syncRemotePref({ formatoHora: format });
     }
+  }
+
+  private syncRemotePref(patch: PracticantePreferencias): void {
+    if (this.isApplyingRemote) return;
+    this.profileService.syncPreferences(patch);
   }
 
   private readInitialTimeFormat(): TimeFormat {

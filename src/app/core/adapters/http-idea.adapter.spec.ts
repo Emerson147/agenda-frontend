@@ -60,4 +60,29 @@ describe('HttpIdeaAdapter', () => {
     expect(deleteReq.request.method).toBe('DELETE');
     deleteReq.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('normalizes backend IdeaDTO fechaCaptura and ResultadoConversion itemId', () => {
+    let listed: Idea[] = [];
+    adapter.listPending().subscribe((items) => (listed = items));
+    const listReq = httpMock.expectOne(`${baseUrl}/pendientes`);
+    listReq.flush([
+      {
+        id: 'idea-9',
+        contenido: 'Exportar reportes',
+        fechaCaptura: '2026-12-18T11:20:00',
+      },
+    ]);
+    expect(listed[0].fechaCreacion).toBe('2026-12-18T11:20:00');
+
+    let convertedId = '';
+    let convertedItemId: string | undefined;
+    adapter.convert('idea-9', { tipo: 'RECORDATORIO' }).subscribe((res) => {
+      convertedId = res.id;
+      convertedItemId = res.itemId;
+    });
+    const convertReq = httpMock.expectOne(`${baseUrl}/idea-9/convertir`);
+    convertReq.flush({ tipo: 'RECORDATORIO', itemId: 'rec-77' });
+    expect(convertedId).toBe('rec-77');
+    expect(convertedItemId).toBe('rec-77');
+  });
 });

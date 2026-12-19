@@ -60,7 +60,7 @@ let nextOverlaySeq = 0;
                 <span class="truncate">{{ option.label }}</span>
               }
             } @else {
-              @if (isSelected(option.id)) {
+              @if (isSelected(option.id) && showSelectedIcon()) {
                 <span class="material-symbols-rounded text-base shrink-0" aria-hidden="true">check</span>
               } @else if (option.icon) {
                 <span class="material-symbols-rounded text-base shrink-0" aria-hidden="true">{{ option.icon }}</span>
@@ -86,6 +86,7 @@ export class M3ButtonGroupComponent {
   readonly options = input<M3ButtonGroupOption[]>([]);
   readonly value = model<string[]>([]);
   readonly disabled = input<boolean>(false);
+  readonly showSelectedIcon = input<boolean>(true);
   readonly ariaLabel = input<string>('Button group');
   readonly customClass = input<string>('');
 

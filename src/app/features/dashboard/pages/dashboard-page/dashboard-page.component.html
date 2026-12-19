@@ -47,7 +47,9 @@
         [completedCycles]="state.focusSummary().completedCycles"
         [estimatedCycles]="state.focusSummary().estimatedCycles"
         [focusPercent]="state.focusSummary().percent"
-        [completedTasksCount]="state.focusSummary().completedTasksCount" />
+        [completedTasksCount]="state.focusSummary().completedTasksCount"
+        [focusQualityPercent]="state.focusSummary().focusQualityPercent"
+        [peakFocusPhaseLabel]="state.focusSummary().peakFocusPhaseLabel" />
 
       <!-- Bloque medio asimétrico: Progreso por hábito hoy (7) + Momento actual & Energía por franja (5) -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
@@ -55,7 +57,8 @@
           <app-dashboard-habits-progress
             [items]="state.habitProgressItems()"
             [completedCount]="state.habitsTodaySummary().completed"
-            [totalCount]="state.habitsTodaySummary().total" />
+            [totalCount]="state.habitsTodaySummary().total"
+            (toggleHabit)="onMarkHabit($event)" />
         </div>
 
         <div class="md:col-span-5">
@@ -86,7 +89,8 @@
         [isPomodoroRunning]="state.isPomodoroRunning()"
         [pendingIdeas]="state.pendingIdeas()"
         [pendingReminders]="state.pendingReminders()"
-        (launchTask)="onLaunchTask($event)" />
+        (launchTask)="onLaunchTask($event)"
+        (completeReminder)="onCompleteReminder($event)" />
 
       <app-dashboard-journal-card
         [entries]="state.journalEntries()"

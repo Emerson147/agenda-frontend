@@ -15,6 +15,7 @@ export interface ConvertirIdeaRequest {
 
 export interface ConvertirIdeaResponse {
   readonly id: string;
+  readonly itemId?: string;
   readonly tipo: TipoConversionIdea;
   readonly titulo?: string;
   readonly pomodorosEstimados?: number;

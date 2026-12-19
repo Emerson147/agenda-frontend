@@ -247,9 +247,105 @@ describe('DashboardStateService (Zen 2.0 Cross-Module Analytics)', () => {
     expect(snap12.subtitle.toLowerCase()).toContain('11:55 pm');
   });
 
+  it('marks all tied phases as peak when two time windows share the highest completion rate and count', () => {
+    agendaGatewaySpy.getHistorial.and.returnValue(
+      of([
+        {
+          fecha: yesterday,
+          diaCerrado: true,
+          itemsCompletados: 4,
+          itemsTotales: 6,
+          reflexiones: [],
+          items: [
+            { itemId: 't1', tipo: 'ENFOQUE', titulo: 'Tarde 1', faseDia: 'TARDE', completado: true },
+            { itemId: 't2', tipo: 'ENFOQUE', titulo: 'Tarde 2', faseDia: 'TARDE', completado: true },
+            { itemId: 't3', tipo: 'ENFOQUE', titulo: 'Tarde 3', faseDia: 'TARDE', completado: false },
+            { itemId: 'n1', tipo: 'ENFOQUE', titulo: 'Noche 1', faseDia: 'NOCHE', completado: true },
+            { itemId: 'n2', tipo: 'ENFOQUE', titulo: 'Noche 2', faseDia: 'NOCHE', completado: true },
+            { itemId: 'n3', tipo: 'ENFOQUE', titulo: 'Noche 3', faseDia: 'NOCHE', completado: false },
+          ],
+        },
+      ])
+    );
+
+    service.loadRange(7).subscribe();
+    const peaks = service.phasePerformance().filter((p) => p.isPeak).map((p) => p.phase);
+    expect(peaks).toEqual(['TARDE', 'NOCHE']);
+  });
+
+  it('surfaces a paused Sanctuary task in nowSnapshot when today has no scheduled blocks', () => {
+    agendaGatewaySpy.getAgendaDia.and.returnValue(
+      of({ fecha: today, diaCerrado: false, items: [], reflexiones: [] })
+    );
+    agendaService.loadAll(today).subscribe();
+    tareaService.cargarTareas().subscribe();
+
+    const snap = service.nowSnapshot();
+    expect(snap.mode).toBe('upcoming');
+    expect(snap.eyebrow).toBe('Foco listo en Santuario');
+    expect(snap.title).toBe('Construir Tracker real');
+    expect(snap.actionRoute).toBe('/sanctuary');
+  });
+
   it('queries GET /historial with exact desde/hasta window when switching 7 / 14 / 30 days', () => {
     service.loadRange(30).subscribe();
     expect(agendaGatewaySpy.getHistorial).toHaveBeenCalledWith(shiftIsoDate(today, -29), today);
     expect(service.trackerDays().length).toBe(30);
+  });
+
+  it('computes real focus minutes, clean-cycle ratio, and peak phase from backend ciclos[]', () => {
+    focusGatewaySpy.listTasks.and.returnValue(
+      of([
+        {
+          id: 't-ciclos',
+          titulo: 'Arquitectura',
+          pomodorosEstimados: 4,
+          pomodorosCompletados: 2,
+          completada: false,
+          ciclos: [
+            {
+              id: 'c1',
+              horaInicio: '2026-12-18T08:30:00',
+              horaFin: '2026-12-18T09:15:00',
+              estado: 'COMPLETADO',
+              duracionMinutos: 45,
+              tipo: 'ENFOQUE',
+            },
+            {
+              id: 'c2',
+              horaInicio: '2026-12-18T10:00:00',
+              horaFin: '2026-12-18T10:50:00',
+              estado: 'COMPLETADO',
+              duracionMinutos: 50,
+              tipo: 'ENFOQUE',
+            },
+            {
+              id: 'c3',
+              horaInicio: '2026-12-18T15:00:00',
+              horaFin: '2026-12-18T15:10:00',
+              estado: 'INTERRUMPIDO',
+              duracionMinutos: 25,
+              tipo: 'ENFOQUE',
+            },
+            {
+              id: 'c4',
+              horaInicio: '2026-12-18T10:50:00',
+              horaFin: '2026-12-18T11:00:00',
+              estado: 'COMPLETADO',
+              duracionMinutos: 10,
+              tipo: 'RECESO',
+            },
+          ],
+        },
+      ])
+    );
+
+    tareaService.cargarTareas().subscribe();
+    const summary = service.focusSummary();
+
+    expect(summary.totalFocusMinutes).toBe(95);
+    expect(summary.interruptedCycles).toBe(1);
+    expect(summary.focusQualityPercent).toBe(67);
+    expect(summary.peakFocusPhaseLabel).toBe('Mañana');
   });
 });

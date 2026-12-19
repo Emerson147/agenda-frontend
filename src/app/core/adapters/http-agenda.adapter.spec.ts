@@ -53,6 +53,11 @@ describe('HttpAgendaAdapter', () => {
     const compReq = httpMock.expectOne(`${recUrl}/rec-1/completar`);
     expect(compReq.request.method).toBe('POST');
     compReq.flush({ id: 'rec-1', titulo: 'Comprar café de especialidad', completado: true });
+
+    adapter.deleteRecordatorio('rec-1').subscribe();
+    const delRecReq = httpMock.expectOne(`${recUrl}/rec-1`);
+    expect(delRecReq.request.method).toBe('DELETE');
+    delRecReq.flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('calls Rutinas endpoints including marcar-serie?fecha=YYYY-MM-DD and DELETE', () => {
@@ -137,5 +142,63 @@ describe('HttpAgendaAdapter', () => {
     ]);
     expect(historialCount).toBe(1);
     expect(historialClosed).toBeTrue();
+  });
+
+  it('maps backend AgendaItemDTO pomodorosReales and cicloEnCurso fields', () => {
+    let agendaResult: AgendaDia | undefined;
+    adapter.getAgendaDia('2026-12-18').subscribe((res) => (agendaResult = res));
+    const req = httpMock.expectOne(`${planUrl}/agenda/2026-12-18`);
+    req.flush({
+      fecha: '2026-12-18',
+      diaCerrado: false,
+      items: [
+        {
+          id: 'task-42',
+          titulo: 'Diseño Hexagonal',
+          tipo: 'ENFOQUE',
+          completado: false,
+          faseDia: 'MANANA',
+          horaProgramada: '09:00',
+          pomodorosEstimados: 4,
+          pomodorosReales: 2,
+          cicloEnCurso: true,
+        },
+      ],
+      reflexiones: [],
+    });
+
+    expect(agendaResult?.items.length).toBe(1);
+    expect(agendaResult?.items[0].pomodorosCompletados).toBe(2);
+    expect(agendaResult?.items[0].pomodorosEstimados).toBe(4);
+    expect(agendaResult?.items[0].cicloEnCurso).toBeTrue();
+  });
+
+  it('calls PATCH /reprogramar, POST /recordatorios/{id}/reabrir, and POST /rutinas/{id}/desmarcar-serie', () => {
+    adapter
+      .reprogramarItem({
+        tipo: 'ENFOQUE',
+        itemId: 'task-1',
+        fechaOrigen: '2026-12-18',
+        fechaDestino: '2026-12-19',
+        faseDia: 'TARDE',
+        horaProgramada: '15:00',
+      })
+      .subscribe();
+    const moveReq = httpMock.expectOne(`${planUrl}/reprogramar`);
+    expect(moveReq.request.method).toBe('PATCH');
+    expect(moveReq.request.body.fechaDestino).toBe('2026-12-19');
+    moveReq.flush(null);
+
+    let reopenedDone = true;
+    adapter.reopenRecordatorio('rec-1').subscribe((r) => (reopenedDone = r.completado));
+    const reopenReq = httpMock.expectOne(`${recUrl}/rec-1/reabrir`);
+    expect(reopenReq.request.method).toBe('POST');
+    reopenReq.flush({ id: 'rec-1', titulo: 'Café', completado: false });
+    expect(reopenedDone).toBeFalse();
+
+    adapter.unmarkRutinaSeries('rut-1', '2026-12-18').subscribe();
+    const unmarkReq = httpMock.expectOne(`${rutUrl}/rut-1/desmarcar-serie?fecha=2026-12-18`);
+    expect(unmarkReq.request.method).toBe('POST');
+    unmarkReq.flush(null);
   });
 });

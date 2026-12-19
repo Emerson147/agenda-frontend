@@ -118,6 +118,17 @@ function getCurrentLocalHHmm(): string {
   return `${h}:${m}`;
 }
 
+function resolvePhaseFromIsoTimestamp(timestamp: string | null | undefined): FaseDia | null {
+  if (!timestamp) return null;
+  const match = timestamp.match(/T(\d{2}):/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return null;
+  if (hour < 12) return 'MANANA';
+  if (hour < 18) return 'TARDE';
+  return 'NOCHE';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -213,12 +224,58 @@ export class DashboardStateService {
 
   readonly focusSummary = computed(() => {
     const all = this.focusTasks();
+    const fallbackMinutes = this.focusMinutesPerCycle();
     const completedCycles = all.reduce((sum, t) => sum + (t.pomodorosCompletados ?? 0), 0);
     const estimatedCycles = all.reduce((sum, t) => sum + Math.max(1, t.pomodorosEstimados), 0);
     const completedTasksCount = all.filter((t) => Boolean(t.completada)).length;
     const percent =
       estimatedCycles > 0 ? Math.min(100, Math.round((completedCycles / estimatedCycles) * 100)) : 0;
-    const totalFocusMinutes = completedCycles * this.focusMinutesPerCycle();
+
+    let totalFocusMinutes = 0;
+    let completedRecordedCycles = 0;
+    let interruptedRecordedCycles = 0;
+    const phaseCounts: Record<FaseDia, number> = { MANANA: 0, TARDE: 0, NOCHE: 0 };
+
+    for (const task of all) {
+      const ciclos = task.ciclos;
+      if (Array.isArray(ciclos) && ciclos.length > 0) {
+        let taskCompletedMinutes = 0;
+        let taskCompletedCount = 0;
+        for (const c of ciclos) {
+          const isFocus = c.tipo === 'ENFOQUE' || c.tipo === 'POMODORO';
+          if (!isFocus) continue;
+          if (c.estado === 'COMPLETADO') {
+            taskCompletedCount++;
+            completedRecordedCycles++;
+            taskCompletedMinutes += Math.max(1, c.duracionMinutos || fallbackMinutes);
+            const phase = resolvePhaseFromIsoTimestamp(c.horaInicio);
+            if (phase) phaseCounts[phase]++;
+          } else if (c.estado === 'INTERRUMPIDO') {
+            interruptedRecordedCycles++;
+          }
+        }
+        const extraCycles = Math.max(0, (task.pomodorosCompletados ?? 0) - taskCompletedCount);
+        totalFocusMinutes += taskCompletedMinutes + extraCycles * fallbackMinutes;
+      } else {
+        totalFocusMinutes += (task.pomodorosCompletados ?? 0) * fallbackMinutes;
+      }
+    }
+
+    const totalFinishedAttempts = completedRecordedCycles + interruptedRecordedCycles;
+    const focusQualityPercent =
+      totalFinishedAttempts > 0
+        ? Math.round((completedRecordedCycles / totalFinishedAttempts) * 100)
+        : null;
+
+    let peakFocusPhaseLabel: string | null = null;
+    let maxPhaseCount = 0;
+    for (const phase of ['MANANA', 'TARDE', 'NOCHE'] as const) {
+      if (phaseCounts[phase] > maxPhaseCount) {
+        maxPhaseCount = phaseCounts[phase];
+        peakFocusPhaseLabel = PHASE_DISPLAY_LABEL[phase];
+      }
+    }
+
     return {
       completedCycles,
       estimatedCycles,
@@ -226,6 +283,9 @@ export class DashboardStateService {
       totalTasksCount: all.length,
       percent,
       totalFocusMinutes,
+      interruptedCycles: interruptedRecordedCycles,
+      focusQualityPercent,
+      peakFocusPhaseLabel,
     };
   });
 
@@ -301,6 +361,19 @@ export class DashboardStateService {
         actionLabel: 'Cerrar el día',
         actionRoute: '/agenda',
         icon: 'task_alt',
+      };
+    }
+
+    if (activeTask && !activeTask.completada) {
+      return {
+        mode: 'upcoming',
+        eyebrow: 'Foco listo en Santuario',
+        title: activeTask.titulo,
+        subtitle: `${activeTask.pomodorosCompletados ?? 0}/${activeTask.pomodorosEstimados} ciclos · Sin bloques horarios hoy`,
+        actionLabel: 'Retomar enfoque',
+        actionRoute: '/sanctuary',
+        icon: 'play_circle',
+        focusTaskId: activeTask.id,
       };
     }
 
@@ -571,16 +644,19 @@ export class DashboardStateService {
       };
     });
 
-    const maxCompleted = Math.max(...rawMetrics.map((m) => m.completed));
-    const peakPhase =
-      maxCompleted > 0
-        ? [...rawMetrics].sort((a, b) => b.percent - a.percent || b.completed - a.completed)[0]
-            ?.phase
+    const activeMetrics = rawMetrics.filter((m) => m.completed > 0);
+    const bestMetric =
+      activeMetrics.length > 0
+        ? [...activeMetrics].sort((a, b) => b.percent - a.percent || b.completed - a.completed)[0]
         : null;
 
     return rawMetrics.map((m) => ({
       ...m,
-      isPeak: peakPhase !== null && m.phase === peakPhase && m.completed > 0,
+      isPeak:
+        bestMetric !== null &&
+        m.completed > 0 &&
+        m.percent === bestMetric.percent &&
+        m.completed === bestMetric.completed,
     }));
   });
 

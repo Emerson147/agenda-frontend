@@ -81,4 +81,32 @@ describe('PracticanteProfileService', () => {
     expect(service.profile()).toBeNull();
     expect(service.firstName()).toBe('');
   });
+
+  it('hydrates profile via setProfile() and avoids redundant GET /me on ensureLoaded()', () => {
+    service.setProfile({
+      id: 'p-login',
+      nombre: 'Emerson Login',
+      email: 'emerson@test.com',
+      zonaHoraria: 'America/Lima',
+    });
+
+    let resolvedName = '';
+    service.ensureLoaded().subscribe((p) => (resolvedName = p.nombre));
+
+    expect(resolvedName).toBe('Emerson Login');
+    expect(gatewaySpy.getProfile).not.toHaveBeenCalled();
+
+    service.clearProfile();
+    gatewaySpy.getProfile.and.returnValue(
+      of({
+        id: 'p-login',
+        nombre: 'Emerson Refreshed',
+        email: 'emerson@test.com',
+        zonaHoraria: 'America/Lima',
+      })
+    );
+    service.ensureLoaded().subscribe((p) => (resolvedName = p.nombre));
+    expect(gatewaySpy.getProfile).toHaveBeenCalledTimes(1);
+    expect(resolvedName).toBe('Emerson Refreshed');
+  });
 });

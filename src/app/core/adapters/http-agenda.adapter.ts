@@ -12,6 +12,7 @@ import {
   PlanificarItemRequest,
   Recordatorio,
   ReflexionDiaria,
+  ReprogramarItemRequest,
   RutinaDiaria,
   TipoItemAgenda,
   normalizeDiasSemana,
@@ -50,7 +51,9 @@ interface RawAgendaItemDto {
   readonly seriesCompletadas?: number;
   readonly seriesTotales?: number;
   readonly pomodorosCompletados?: number;
+  readonly pomodorosReales?: number;
   readonly pomodorosEstimados?: number;
+  readonly cicloEnCurso?: boolean;
 }
 
 interface RawAgendaDiaDto {
@@ -119,8 +122,9 @@ function normalizeAgendaItem(
     completado: Boolean(raw.completado ?? raw.completada ?? false),
     seriesCompletadas: raw.seriesCompletadas,
     seriesTotales: raw.seriesTotales,
-    pomodorosCompletados: raw.pomodorosCompletados,
+    pomodorosCompletados: raw.pomodorosCompletados ?? raw.pomodorosReales,
     pomodorosEstimados: raw.pomodorosEstimados,
+    ...(typeof raw.cicloEnCurso === 'boolean' ? { cicloEnCurso: raw.cicloEnCurso } : {}),
   };
 }
 
@@ -255,6 +259,16 @@ export class HttpAgendaAdapter extends AgendaGatewayPort {
       .pipe(map((res) => (res && 'id' in res ? normalizeRecordatorio(res) : undefined)));
   }
 
+  override reopenRecordatorio(id: string): Observable<Recordatorio> {
+    return this.http
+      .post<RecordatorioDto>(`${this.recordatoriosUrl}/${id}/reabrir`, {})
+      .pipe(map(normalizeRecordatorio));
+  }
+
+  override deleteRecordatorio(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.recordatoriosUrl}/${id}`);
+  }
+
   override listRutinas(fecha?: string): Observable<RutinaDiaria[]> {
     const options = fecha ? { params: new HttpParams().set('fecha', fecha) } : {};
     return this.http
@@ -292,6 +306,11 @@ export class HttpAgendaAdapter extends AgendaGatewayPort {
       .pipe(map((res) => (res && 'id' in res ? normalizeRutina(res) : undefined)));
   }
 
+  override unmarkRutinaSeries(id: string, fecha: string): Observable<void> {
+    const params = new HttpParams().set('fecha', fecha);
+    return this.http.post<void>(`${this.rutinasUrl}/${id}/desmarcar-serie`, {}, { params });
+  }
+
   override deleteRutina(id: string): Observable<void> {
     return this.http.delete<void>(`${this.rutinasUrl}/${id}`);
   }
@@ -305,6 +324,10 @@ export class HttpAgendaAdapter extends AgendaGatewayPort {
   override planificarItem(tipo: TipoItemAgenda, request: PlanificarItemRequest): Observable<void> {
     const segment = PLANIFICACION_SEGMENT[tipo];
     return this.http.post<void>(`${this.planificacionUrl}/${segment}`, request);
+  }
+
+  override reprogramarItem(request: ReprogramarItemRequest): Observable<void> {
+    return this.http.patch<void>(`${this.planificacionUrl}/reprogramar`, request);
   }
 
   override desplanificarItem(fecha: string, tipo: TipoItemAgenda, itemId: string): Observable<void> {

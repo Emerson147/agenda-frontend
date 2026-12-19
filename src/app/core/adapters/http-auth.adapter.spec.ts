@@ -115,4 +115,16 @@ describe('HttpAuthAdapter', () => {
     adapter.clearSession();
     expect(window.sessionStorage.getItem('auth_token')).toBeNull();
   });
+
+  it('calls PATCH /auth/password and persists rotated session tokens', () => {
+    const newJwt = createJwtWithExp(Math.floor(Date.now() / 1000) + 900);
+    adapter.changePassword({ passwordActual: 'OldPass1!', passwordNueva: 'NewPass2@' }).subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/password`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ passwordActual: 'OldPass1!', passwordNueva: 'NewPass2@' });
+    req.flush({ token: newJwt, refreshToken: 'rotated-ref' });
+
+    expect(adapter.getAccessToken()).toBe(newJwt);
+    expect(adapter.getRefreshToken()).toBe('rotated-ref');
+  });
 });

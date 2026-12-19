@@ -105,6 +105,7 @@ describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
       })
     );
     agendaGatewaySpy.listRecordatorios.and.returnValue(of([sampleReminder]));
+    agendaGatewaySpy.completeRecordatorio.and.returnValue(of(void 0));
     agendaGatewaySpy.listRutinas.and.returnValue(of([sampleRoutine]));
     agendaGatewaySpy.markRutinaSeries.and.returnValue(of(void 0));
     agendaGatewaySpy.getHistorial.and.returnValue(of(sampleHistory));
@@ -196,11 +197,14 @@ describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
     expect(tooltip?.textContent).toContain('2/2 bloques');
   });
 
-  it('switches Bandeja rápida tabs cleanly between Enfoques, Ideas, and Avisos', () => {
+  it('switches Bandeja rápida tabs cleanly with native badges and without misleading checkmarks', () => {
     const trayDebug = fixture.debugElement.query(By.directive(DashboardFocusSummaryComponent));
     const tray = trayDebug.componentInstance as DashboardFocusSummaryComponent;
+    const trayEl = trayDebug.nativeElement as HTMLElement;
 
     expect(tray.activeTab()).toBe('focus');
+    expect(trayEl.querySelectorAll('.m3-btn-group-badge').length).toBe(3);
+    expect(trayEl.textContent).not.toContain('check');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Auditoría de arquitectura limpia'
     );
@@ -216,6 +220,42 @@ describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Pagar el recibo de agua'
     );
+  });
+
+  it('marks a pending habit directly from Hábitos de hoy via AgendaService', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const habitBtn = el.querySelector(
+      'button[aria-label*="Registrar avance en Despertar a las 6:00"]'
+    ) as HTMLButtonElement | null;
+
+    expect(habitBtn).not.toBeNull();
+    habitBtn?.click();
+    fixture.detectChanges();
+
+    expect(agendaGatewaySpy.markRutinaSeries).toHaveBeenCalledWith('rut-1', today);
+    expect(component.state.habitsTodaySummary().completed).toBe(1);
+    expect(el.textContent).toContain('Rutinas recurrentes de hoy completadas');
+    expect(component.snackbarOpen()).toBeTrue();
+  });
+
+  it('completes a pending reminder directly from Bandeja rápida via AgendaService', () => {
+    const trayDebug = fixture.debugElement.query(By.directive(DashboardFocusSummaryComponent));
+    const tray = trayDebug.componentInstance as DashboardFocusSummaryComponent;
+
+    tray.onTabChange(['reminders']);
+    fixture.detectChanges();
+
+    const reminderBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      'button[aria-label*="Completar recordatorio Pagar el recibo de agua"]'
+    ) as HTMLButtonElement | null;
+
+    expect(reminderBtn).not.toBeNull();
+    reminderBtn?.click();
+    fixture.detectChanges();
+
+    expect(agendaGatewaySpy.completeRecordatorio).toHaveBeenCalledWith('rec-1');
+    expect(component.state.pendingReminders().length).toBe(0);
+    expect(component.snackbarOpen()).toBeTrue();
   });
 
   it('switches history window (7 / 14 / 30 days) with a single historial request', () => {

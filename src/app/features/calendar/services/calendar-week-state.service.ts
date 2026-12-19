@@ -17,6 +17,7 @@ import {
   shiftIsoDate,
 } from '../../../core/services/agenda.service';
 import { LayoutService } from '../../../core/services/layout.service';
+import { extractApiErrorMessage } from '../../../core/utils/api-error.util';
 import {
   detectScheduleConflict,
   findNextAvailableTimeInPhase,
@@ -424,51 +425,63 @@ export class CalendarWeekStateService {
     this.isMutatingSignal.set(true);
     this.errorSignal.set(null);
 
-    const mutation$ = sameDay
-      ? this.gateway.desplanificarItem(sourceFecha, item.tipo, item.itemId).pipe(
-          switchMap(() =>
-            this.gateway!
-              .planificarItem(item.tipo, {
-                itemId: item.itemId,
-                fecha: targetFecha,
-                faseDia: targetFase,
-                horaProgramada: nextHour,
-              })
-              .pipe(
-                catchError(() =>
-                  this.gateway!
-                    .planificarItem(item.tipo, {
-                      itemId: item.itemId,
-                      fecha: sourceFecha,
-                      faseDia: item.faseDia,
-                      horaProgramada: originalHour,
-                    })
-                    .pipe(
-                      catchError(() => of(void 0)),
-                      map(() => false)
-                    )
-                ),
-                map((result) => result !== false)
-              )
-          )
-        )
-      : this.gateway
-          .planificarItem(item.tipo, {
+    const hasAtomicReschedule = typeof this.gateway.reprogramarItem === 'function';
+    const mutation$ = hasAtomicReschedule
+      ? this.gateway
+          .reprogramarItem({
+            tipo: item.tipo,
             itemId: item.itemId,
-            fecha: targetFecha,
+            fechaOrigen: sourceFecha,
+            fechaDestino: targetFecha,
             faseDia: targetFase,
             horaProgramada: nextHour,
           })
-          .pipe(
-            switchMap(() => this.gateway!.desplanificarItem(sourceFecha, item.tipo, item.itemId)),
-            map(() => true)
-          );
+          .pipe(map(() => null as string | null))
+      : sameDay
+        ? this.gateway.desplanificarItem(sourceFecha, item.tipo, item.itemId).pipe(
+            switchMap(() =>
+              this.gateway!
+                .planificarItem(item.tipo, {
+                  itemId: item.itemId,
+                  fecha: targetFecha,
+                  faseDia: targetFase,
+                  horaProgramada: nextHour,
+                })
+                .pipe(
+                  catchError((err) =>
+                    this.gateway!
+                      .planificarItem(item.tipo, {
+                        itemId: item.itemId,
+                        fecha: sourceFecha,
+                        faseDia: item.faseDia,
+                        horaProgramada: originalHour,
+                      })
+                      .pipe(
+                        catchError(() => of(void 0)),
+                        map(() => extractApiErrorMessage(err, 'No se pudo mover el bloque.'))
+                      )
+                  ),
+                  map((result) => (typeof result === 'string' ? result : null))
+                )
+            )
+          )
+        : this.gateway
+            .planificarItem(item.tipo, {
+              itemId: item.itemId,
+              fecha: targetFecha,
+              faseDia: targetFase,
+              horaProgramada: nextHour,
+            })
+            .pipe(
+              switchMap(() => this.gateway!.desplanificarItem(sourceFecha, item.tipo, item.itemId)),
+              map(() => null as string | null)
+            );
 
     return mutation$.pipe(
-      switchMap((ok) => {
-        if (!ok) {
+      switchMap((errorMsg) => {
+        if (errorMsg) {
           this.isMutatingSignal.set(false);
-          return of({ moved: false, message: 'No se pudo mover el bloque.' });
+          return of({ moved: false, message: errorMsg });
         }
         return this.loadWeek().pipe(
           tap(() => {
@@ -483,9 +496,12 @@ export class CalendarWeekStateService {
           }))
         );
       }),
-      catchError(() => {
+      catchError((err) => {
         this.isMutatingSignal.set(false);
-        return of({ moved: false, message: 'No se pudo mover el bloque.' });
+        return of({
+          moved: false,
+          message: extractApiErrorMessage(err, 'No se pudo mover el bloque.'),
+        });
       })
     );
   }
@@ -549,9 +565,12 @@ export class CalendarWeekStateService {
           moved: true,
           message: `Bloque duplicado en ${formatShortDateLabel(targetFecha)} (${displayHour}).`,
         })),
-        catchError(() => {
+        catchError((err) => {
           this.isMutatingSignal.set(false);
-          return of({ moved: false, message: 'No se pudo duplicar el bloque.' });
+          return of({
+            moved: false,
+            message: extractApiErrorMessage(err, 'No se pudo duplicar el bloque.'),
+          });
         })
       );
   }
@@ -672,12 +691,12 @@ export class CalendarWeekStateService {
           })
         );
       }),
-      catchError(() => {
+      catchError((err) => {
         this.isMutatingSignal.set(false);
         return of({
           replicatedDays: 0,
           blocksAdded: 0,
-          message: 'No se pudo replicar el horario en la semana.',
+          message: extractApiErrorMessage(err, 'No se pudo replicar el horario en la semana.'),
         });
       })
     );

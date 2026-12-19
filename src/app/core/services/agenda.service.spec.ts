@@ -34,10 +34,13 @@ describe('AgendaService', () => {
       'createRecordatorio',
       'updateRecordatorio',
       'completeRecordatorio',
+      'reopenRecordatorio',
+      'deleteRecordatorio',
       'listRutinas',
       'createRutina',
       'updateRutina',
       'markRutinaSeries',
+      'unmarkRutinaSeries',
       'deleteRutina',
       'getAgendaDia',
       'planificarItem',
@@ -249,5 +252,77 @@ describe('AgendaService', () => {
       horaProgramada: '15:15',
     });
     expect(copied).toBe(1);
+  });
+
+  it('surfaces Spring Boot GlobalExceptionHandler { error } domain messages verbatim', () => {
+    gatewaySpy.planificarItem.and.returnValue(
+      throwError(() => ({
+        status: 400,
+        error: {
+          error: 'Regla Anti-Burnout: Solo puedes tener 2 tareas de enfoque por día.',
+        },
+      }))
+    );
+
+    service.planificarItem('ENFOQUE', 'task-3', 'TARDE', '15:00', '2026-12-12').subscribe({
+      error: () => {},
+    });
+
+    expect(service.error()).toBe(
+      'Regla Anti-Burnout: Solo puedes tener 2 tareas de enfoque por día.'
+    );
+  });
+
+  it('updates and deletes reminders optimistically while syncing scheduled agenda items', () => {
+    gatewaySpy.getAgendaDia.and.returnValue(
+      of({
+        fecha: '2026-12-12',
+        diaCerrado: false,
+        items: [
+          {
+            itemId: 'rec-1',
+            tipo: 'RECORDATORIO',
+            titulo: 'Comprar café',
+            faseDia: 'MANANA',
+            horaProgramada: '09:00',
+            completado: false,
+          },
+        ],
+        reflexiones: [],
+      })
+    );
+    service.loadAll('2026-12-12').subscribe();
+
+    gatewaySpy.updateRecordatorio.and.returnValue(
+      of({ id: 'rec-1', titulo: 'Comprar café en grano', completado: false })
+    );
+    service.updateRecordatorio('rec-1', '  Comprar café en grano  ').subscribe();
+    expect(gatewaySpy.updateRecordatorio).toHaveBeenCalledWith('rec-1', 'Comprar café en grano');
+    expect(service.recordatorios()[0].titulo).toBe('Comprar café en grano');
+    expect(service.agenda().items[0].titulo).toBe('Comprar café en grano');
+
+    gatewaySpy.deleteRecordatorio.and.returnValue(of(void 0));
+    service.deleteRecordatorio('rec-1').subscribe();
+    expect(gatewaySpy.deleteRecordatorio).toHaveBeenCalledWith('rec-1');
+    expect(service.recordatorios().length).toBe(0);
+    expect(service.agenda().items.length).toBe(0);
+  });
+
+  it('reopens a completed reminder and unmarks a routine series optimistically', () => {
+    gatewaySpy.completeRecordatorio.and.returnValue(of({ ...seedReminder, completado: true }));
+    service.completeRecordatorio('rec-1').subscribe();
+    expect(service.pendingRecordatorios().length).toBe(0);
+
+    gatewaySpy.reopenRecordatorio.and.returnValue(of({ ...seedReminder, completado: false }));
+    service.reopenRecordatorio('rec-1').subscribe();
+    expect(service.pendingRecordatorios().length).toBe(1);
+
+    gatewaySpy.markRutinaSeries.and.returnValue(of(void 0));
+    service.markRutinaSeries('rut-1', '2026-12-12').subscribe();
+    expect(service.rutinas()[0].seriesCompletadasHoy).toBe(1);
+
+    gatewaySpy.unmarkRutinaSeries.and.returnValue(of(void 0));
+    service.unmarkRutinaSeries('rut-1', '2026-12-12').subscribe();
+    expect(service.rutinas()[0].seriesCompletadasHoy).toBe(0);
   });
 });

@@ -9,13 +9,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SettingsCenterService } from '../../../../core/services/settings-center.service';
-import { M3ButtonAnchorComponent, M3CardComponent, M3DividerComponent } from '../../../../shared/ui';
+import { M3ButtonAnchorComponent, M3CardComponent } from '../../../../shared/ui';
 import { DashboardWeekDayDot, DashboardWeekPulse } from '../../models/dashboard.model';
 
 @Component({
   selector: 'app-dashboard-profile-rail',
   standalone: true,
-  imports: [RouterLink, M3CardComponent, M3DividerComponent, M3ButtonAnchorComponent],
+  imports: [RouterLink, M3CardComponent, M3ButtonAnchorComponent],
   templateUrl: './dashboard-profile-rail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -58,7 +58,7 @@ export class DashboardProfileRailComponent {
     if (day.status === 'closed') {
       classes.push('bg-tertiary text-on-tertiary');
     } else if (day.status === 'active') {
-      classes.push('bg-primary-box text-on-primary-box');
+      classes.push('bg-tertiary-box text-on-tertiary-box');
     } else {
       classes.push('bg-surface-high text-muted hover:text-main');
     }

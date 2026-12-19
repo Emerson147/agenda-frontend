@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { EMPTY, Observable, throwError } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
-import { ConvertirIdeaResponse, Idea } from '../models/idea.model';
+import { ConvertirIdeaRequest, ConvertirIdeaResponse, Idea } from '../models/idea.model';
 import { IdeaGatewayPort } from '../ports/idea.gateway';
+import { extractApiErrorMessage } from '../utils/api-error.util';
 
 /**
  * Signal-based store for ephemeral thoughts / ideas inbox backed by IdeaGatewayPort (/api/ideas).
@@ -68,13 +69,13 @@ export class IdeaInboxService {
       }),
       catchError((err) => {
         this.ideasSignal.set(previous);
-        this.errorSignal.set(err?.error?.message || 'No se pudo guardar el pensamiento.');
+        this.errorSignal.set(extractApiErrorMessage(err, 'No se pudo guardar el pensamiento.'));
         return throwError(() => err);
       })
     );
   }
 
-  convertToFocusTask(ideaId: string, pomodorosEstimados = 2): Observable<ConvertirIdeaResponse> {
+  convertIdea(ideaId: string, request: ConvertirIdeaRequest): Observable<ConvertirIdeaResponse> {
     if (!this.gateway) {
       return throwError(() => new Error('IdeaGatewayPort is not configured'));
     }
@@ -83,17 +84,24 @@ export class IdeaInboxService {
     this.ideasSignal.update((list) => list.filter((item) => item.id !== ideaId));
     this.errorSignal.set(null);
 
-    return this.gateway
-      .convert(ideaId, { tipo: 'ENFOQUE', pomodorosEstimados })
-      .pipe(
-        catchError((err) => {
-          this.ideasSignal.set(previous);
-          this.errorSignal.set(
-            err?.error?.message || 'No se pudo convertir el pensamiento en tarea de enfoque.'
-          );
-          return throwError(() => err);
-        })
-      );
+    const fallbackByType =
+      request.tipo === 'RECORDATORIO'
+        ? 'No se pudo convertir el pensamiento en recordatorio.'
+        : request.tipo === 'RUTINA'
+          ? 'No se pudo convertir el pensamiento en hábito.'
+          : 'No se pudo convertir el pensamiento en tarea de enfoque.';
+
+    return this.gateway.convert(ideaId, request).pipe(
+      catchError((err) => {
+        this.ideasSignal.set(previous);
+        this.errorSignal.set(extractApiErrorMessage(err, fallbackByType));
+        return throwError(() => err);
+      })
+    );
+  }
+
+  convertToFocusTask(ideaId: string, pomodorosEstimados = 2): Observable<ConvertirIdeaResponse> {
+    return this.convertIdea(ideaId, { tipo: 'ENFOQUE', pomodorosEstimados });
   }
 
   dismissIdea(ideaId: string): Observable<void> {
@@ -108,7 +116,7 @@ export class IdeaInboxService {
     return this.gateway.markProcessed(ideaId).pipe(
       catchError((err) => {
         this.ideasSignal.set(previous);
-        this.errorSignal.set(err?.error?.message || 'No se pudo descartar el pensamiento.');
+        this.errorSignal.set(extractApiErrorMessage(err, 'No se pudo descartar el pensamiento.'));
         return throwError(() => err);
       })
     );
@@ -126,7 +134,7 @@ export class IdeaInboxService {
     return this.gateway.delete(ideaId).pipe(
       catchError((err) => {
         this.ideasSignal.set(previous);
-        this.errorSignal.set(err?.error?.message || 'No se pudo eliminar el pensamiento.');
+        this.errorSignal.set(extractApiErrorMessage(err, 'No se pudo eliminar el pensamiento.'));
         return throwError(() => err);
       })
     );

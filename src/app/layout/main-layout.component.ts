@@ -56,7 +56,7 @@ export class MainLayoutComponent {
   constructor() {
     if (this.authGateway?.isAuthenticated()) {
       this.profileService
-        .loadProfile()
+        .ensureLoaded()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe();
       this.agendaService

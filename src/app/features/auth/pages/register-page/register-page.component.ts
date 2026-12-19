@@ -12,6 +12,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthGatewayPort, RegisterPayload } from '../../../../core/ports/auth.gateway';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
+import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import {
   AUTH_HELP_CONTENT,
   AuthHelpContent,
@@ -160,7 +161,11 @@ export class RegisterPageComponent {
         this.isLoading.set(false);
         // Enter dashboard directly when registration returns a session token.
         if (response?.token || this.authGateway.isAuthenticated()) {
-          this.profileService.loadProfile().subscribe();
+          if (response?.practicante) {
+            this.profileService.setProfile(response.practicante);
+          } else {
+            this.profileService.loadProfile().subscribe();
+          }
           this.router.navigate(['/']);
           return;
         }
@@ -173,7 +178,7 @@ export class RegisterPageComponent {
           this.errorMessage.set('No se pudo conectar con el servidor. Verifica que la API esté activa.');
         } else {
           this.errorMessage.set(
-            err?.error?.message || 'No se pudo completar el registro. Inténtalo nuevamente.'
+            extractApiErrorMessage(err, 'No se pudo completar el registro. Inténtalo nuevamente.')
           );
         }
         this.isLoading.set(false);

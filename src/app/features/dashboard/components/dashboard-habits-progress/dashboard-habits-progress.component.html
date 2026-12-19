@@ -11,7 +11,11 @@
           Hábitos de hoy
         </h2>
         <p class="text-[13px] text-muted">
-          Avance individual de las rutinas programadas para hoy
+          {{
+            allCompleted()
+              ? 'Rutinas recurrentes de hoy completadas'
+              : 'Rutinas recurrentes de hoy · toca para sumar avance'
+          }}
         </p>
       </div>
 
@@ -22,51 +26,76 @@
 
     @if (items().length > 0) {
       <ul
-        class="flex flex-col gap-3.5 max-h-60 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
+        class="flex flex-col gap-1 max-h-80 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
         role="list">
         @for (habit of items(); track habit.id) {
-          <li class="flex items-center gap-3 min-w-0">
-            <span
-              class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors"
-              [class.bg-tertiary-box]="habit.isCompleted"
-              [class.text-on-tertiary-box]="habit.isCompleted"
-              [class.bg-surface-high]="!habit.isCompleted"
-              [class.text-muted]="!habit.isCompleted"
-              aria-hidden="true">
-              <span class="material-symbols-rounded text-[18px]">
-                {{ habit.isCompleted ? 'check' : 'spa' }}
+          <li>
+            <button
+              type="button"
+              [disabled]="habit.isCompleted"
+              (click)="onHabitClick(habit)"
+              [attr.aria-label]="
+                habit.isCompleted
+                  ? habit.titulo + ' completado'
+                  : 'Registrar avance en ' + habit.titulo + ' (' + habit.completedSeries + ' de ' + habit.totalSeries + ')'
+              "
+              class="group state-layer focus-ring-m3 w-full text-start flex items-center gap-3 min-w-0 rounded-m3-lg px-2 py-2 transition-[background-color,transform] duration-m3-short4 ease-m3-spring-fast-effects enabled:hover:bg-surface-box/85 enabled:active:scale-[0.99] enabled:cursor-pointer disabled:cursor-default">
+              <span
+                class="w-9 h-9 rounded-full border-outline-sub/70 flex items-center justify-center shrink-0 transition-[background-color,color,border-color,transform] duration-m3-short4 ease-m3-spring-fast-spatial"
+                [class.bg-tertiary-box]="habit.isCompleted"
+                [class.text-on-tertiary-box]="habit.isCompleted"
+                [class.bg-surface-high]="!habit.isCompleted"
+                [class.text-muted]="!habit.isCompleted"
+                [class.border]="!habit.isCompleted"
+                [class.group-hover:border-tertiary]="!habit.isCompleted"
+                [class.group-hover:text-tertiary]="!habit.isCompleted"
+                [class.group-hover:scale-105]="!habit.isCompleted"
+                aria-hidden="true">
+                <span class="material-symbols-rounded text-[18px]">
+                  {{ habit.isCompleted ? 'check' : 'add' }}
+                </span>
               </span>
-            </span>
 
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="text-[14px] font-medium text-main truncate">
-                  {{ habit.titulo }}
-                </span>
-                <span class="text-[13px] text-muted tabular-nums shrink-0">
-                  @if (habit.totalSeries > 1) {
-                    {{ habit.completedSeries }}/{{ habit.totalSeries }} · {{ habit.percent }}%
-                  } @else {
-                    {{ habit.isCompleted ? 'Hecho' : 'Pendiente' }}
-                  }
-                </span>
-              </div>
-
-              <div
-                class="w-full h-2 rounded-full bg-surface-high overflow-hidden"
-                role="progressbar"
-                [attr.aria-label]="habit.titulo + ': ' + habit.percent + ' por ciento'"
-                [attr.aria-valuenow]="habit.percent"
-                aria-valuemin="0"
-                aria-valuemax="100">
-                <div
-                  class="h-full rounded-full transition-[width,background-color] duration-m3-medium2 ease-m3-emphasized"
-                  [class.bg-tertiary]="habit.isCompleted"
-                  [class.bg-primary]="!habit.isCompleted"
-                  [style.width.%]="habit.percent">
+              <div class="flex-1 min-w-0 flex flex-col gap-1">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span
+                    class="text-[14px] font-medium truncate transition-colors"
+                    [class.text-main]="!habit.isCompleted"
+                    [class.text-muted]="habit.isCompleted"
+                    [class.line-through]="habit.isCompleted">
+                    {{ habit.titulo }}
+                  </span>
+                  <span
+                    class="text-[12.5px] tabular-nums shrink-0 font-medium"
+                    [class.text-tertiary]="habit.isCompleted"
+                    [class.text-muted]="!habit.isCompleted">
+                    @if (habit.isCompleted) {
+                      Hecho
+                    } @else if (habit.totalSeries > 1) {
+                      {{ habit.completedSeries }}/{{ habit.totalSeries }} · {{ habit.percent }}%
+                    } @else {
+                      Pendiente
+                    }
+                  </span>
                 </div>
+
+                <span class="text-[11.5px] text-muted leading-none truncate">
+                  {{ habit.scheduleLabel }}
+                </span>
+
+                @if (habit.totalSeries > 1) {
+                  <div class="pt-0.5 transition-opacity" [class.opacity-45]="habit.isCompleted">
+                    <m3-linear-progress
+                      [value]="habit.percent"
+                      [color]="habit.isCompleted ? 'tertiary' : 'primary'"
+                      size="sm"
+                      [wavy]="false"
+                      [showStop]="false"
+                      [ariaLabel]="habit.titulo + ': ' + habit.percent + ' por ciento'" />
+                  </div>
+                }
               </div>
-            </div>
+            </button>
           </li>
         }
       </ul>

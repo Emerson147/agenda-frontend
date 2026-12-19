@@ -27,12 +27,12 @@
       </div>
     </div>
 
-    <!-- Gráfico de barras limpio con popover flotante M3 (cero cajas grises detrás) -->
-    <div class="relative pt-14 pb-1" (mouseleave)="hoveredIndex.set(null)">
+    <!-- Gráfico de barras limpio con popover flotante M3 (sin hueco muerto en móvil) -->
+    <div class="relative pt-3 sm:pt-14 pb-1" (mouseleave)="hoveredIndex.set(null)">
 
       <!-- Líneas guía horizontales sutiles -->
       <div
-        class="pointer-events-none absolute inset-x-0 top-14 bottom-9 flex flex-col justify-between"
+        class="pointer-events-none absolute inset-x-0 top-3 sm:top-14 bottom-9 flex flex-col justify-between"
         aria-hidden="true">
         <div class="border-t border-dashed border-outline-sub/35 flex justify-end">
           <span class="text-[11px] text-muted/70 tabular-nums -mt-2 bg-surface-low ps-1.5">100%</span>

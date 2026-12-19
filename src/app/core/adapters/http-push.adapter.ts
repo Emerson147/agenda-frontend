@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  PushDeviceSubscription,
   PushGatewayPort,
   PushSubscriptionPayload,
   VapidKeyResponse,
@@ -17,12 +18,20 @@ export class HttpPushAdapter extends PushGatewayPort {
     return this.http.get<VapidKeyResponse>(`${this.baseUrl}/vapid-public-key`);
   }
 
+  override listSubscriptions(): Observable<PushDeviceSubscription[]> {
+    return this.http.get<PushDeviceSubscription[]>(`${this.baseUrl}/subscriptions`);
+  }
+
   override subscribe(payload: PushSubscriptionPayload): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/subscribe`, payload);
   }
 
   override unsubscribe(endpoint: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/unsubscribe`, { endpoint });
+  }
+
+  override revokeSubscription(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/subscriptions/${id}`);
   }
 
   override sendTest(): Observable<{ sent: number }> {

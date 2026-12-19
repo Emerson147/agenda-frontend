@@ -28,10 +28,10 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <span class="text-[13px] text-muted leading-snug tabular-nums flex-1 min-w-0">
+      <div class="flex flex-col items-start gap-2.5">
+        <p class="text-[13px] text-muted leading-relaxed tabular-nums">
           {{ now().subtitle }}
-        </span>
+        </p>
         <m3-button
           [variant]="now().mode === 'pomodoro' || now().mode === 'upcoming' ? 'filled' : 'tonal'"
           size="xs"

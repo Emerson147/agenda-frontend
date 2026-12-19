@@ -134,6 +134,7 @@
           (addRequested)="openPlanDialog({ tipo: 'RUTINA', mode: 'new', scheduleInTimeline: false })"
           (editRoutine)="onEditRoutine($event)"
           (markSeries)="onMarkRoutineSeries($event)"
+          (unmarkSeries)="onUnmarkRoutineSeries($event)"
           (deleteRoutine)="onDeleteRoutine($event)"
           (quickPlan)="onQuickPlanRoutine($event)" />
       </div>
@@ -146,6 +147,9 @@
           [diaCerrado]="agendaService.diaCerrado()"
           (addRequested)="openPlanDialog({ tipo: 'RECORDATORIO', mode: 'new', scheduleInTimeline: false })"
           (completeReminder)="onCompleteReminder($event)"
+          (reopenReminder)="onReopenReminder($event)"
+          (editReminder)="onEditReminder($event)"
+          (deleteReminder)="onDeleteReminder($event)"
           (quickPlan)="onQuickPlanReminder($event)" />
       </div>
     </div>
@@ -200,7 +204,7 @@
         Responde al menos una reflexión para archivar esta jornada. Una vez cerrada, su planificación quedará sellada.
       </p>
 
-      @for (pregunta of closeQuestions(); track pregunta) {
+      @for (pregunta of closeQuestions(); track $index) {
         <m3-text-field
           [multiline]="true"
           [rows]="2"

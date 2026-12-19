@@ -79,4 +79,21 @@ describe('IdeaInboxService', () => {
     expect(service.ideas()).toEqual([seedIdea]);
     expect(service.error()).toBe('No se pudo descartar el pensamiento.');
   });
+
+  it('supports converting ideas into RECORDATORIO or RUTINA and permanent deletion', () => {
+    service.loadPending().subscribe();
+    gatewaySpy.convert.and.returnValue(of({ id: 'rec-10', itemId: 'rec-10', tipo: 'RECORDATORIO' }));
+
+    service.convertIdea(seedIdea.id, { tipo: 'RECORDATORIO' }).subscribe();
+    expect(gatewaySpy.convert).toHaveBeenCalledWith('idea-1', { tipo: 'RECORDATORIO' });
+    expect(service.ideas()).toEqual([]);
+
+    gatewaySpy.listPending.and.returnValue(of([seedIdea]));
+    service.loadPending().subscribe();
+    gatewaySpy.delete.and.returnValue(of(void 0));
+
+    service.deleteIdea(seedIdea.id).subscribe();
+    expect(gatewaySpy.delete).toHaveBeenCalledWith('idea-1');
+    expect(service.ideas()).toEqual([]);
+  });
 });

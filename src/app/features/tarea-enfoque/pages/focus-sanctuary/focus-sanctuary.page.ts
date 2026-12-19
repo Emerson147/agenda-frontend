@@ -12,8 +12,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionSoundCue, playSessionSound } from '../../../../core/audio/session-sound.util';
 import { showSessionDesktopNotification } from '../../../../core/notifications/session-notification.util';
-import { Idea } from '../../../../core/models/idea.model';
+import { Idea, TipoConversionIdea } from '../../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
+import { AgendaService } from '../../../../core/services/agenda.service';
 import { IdeaInboxService } from '../../../../core/services/idea-inbox.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
@@ -24,7 +25,10 @@ import {
   M3CardComponent,
   M3SnackbarComponent,
 } from '../../../../shared/ui';
-import { FocusIdeasCardComponent } from '../../components/focus-ideas-card/focus-ideas-card.component';
+import {
+  FocusIdeasCardComponent,
+  IdeaConversionSelection,
+} from '../../components/focus-ideas-card/focus-ideas-card.component';
 import { FocusTaskCardComponent } from '../../components/focus-task-card/focus-task-card.component';
 import { FocusTimerRingComponent } from '../../components/focus-timer-ring/focus-timer-ring.component';
 import {
@@ -60,6 +64,7 @@ export class FocusSanctuaryPage implements OnDestroy {
   readonly profileService = inject(PracticanteProfileService);
   readonly tareaService = inject(TareaEnfoqueService);
   readonly ideaService = inject(IdeaInboxService);
+  private readonly agendaService = inject(AgendaService);
 
   readonly activeMode = signal<CycleMode>('FOCUS');
   readonly timeLeft = signal<number>(this.layoutService.focusMinutes() * 60);
@@ -360,23 +365,51 @@ export class FocusSanctuaryPage implements OnDestroy {
     });
   }
 
-  onConvertIdea(idea: Idea): void {
-    this.ideaService.convertToFocusTask(idea.id, 2).subscribe({
+  onConvertIdea(selection: Idea | IdeaConversionSelection): void {
+    const idea = 'idea' in selection ? selection.idea : selection;
+    const tipo: TipoConversionIdea = 'tipo' in selection ? selection.tipo : 'ENFOQUE';
+
+    const request$ =
+      tipo === 'ENFOQUE'
+        ? this.ideaService.convertToFocusTask(idea.id, 2)
+        : tipo === 'RUTINA'
+          ? this.ideaService.convertIdea(idea.id, { tipo: 'RUTINA', seriesTotales: 1 })
+          : this.ideaService.convertIdea(idea.id, { tipo: 'RECORDATORIO' });
+
+    const successNotice =
+      tipo === 'RECORDATORIO'
+        ? 'Pensamiento convertido en recordatorio.'
+        : tipo === 'RUTINA'
+          ? 'Pensamiento convertido en hábito diario.'
+          : 'Pensamiento convertido en tarea de enfoque.';
+
+    request$.subscribe({
       next: () => {
-        this.tareaService.cargarTareas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-        this.showNotice('Pensamiento convertido en tarea de enfoque.');
+        if (tipo === 'ENFOQUE') {
+          this.tareaService.cargarTareas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+        } else {
+          this.agendaService.loadAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+        }
+        this.showNotice(successNotice);
       },
       error: () =>
         this.showNotice(
-          this.ideaService.error() || 'No se pudo convertir el pensamiento en tarea de enfoque.'
+          this.ideaService.error() || 'No se pudo convertir el pensamiento.'
         ),
     });
   }
 
   onDismissIdea(idea: Idea): void {
     this.ideaService.dismissIdea(idea.id).subscribe({
-      next: () => this.showNotice('Pensamiento descartado.'),
+      next: () => this.showNotice('Pensamiento archivado.'),
       error: () => this.showNotice(this.ideaService.error() || 'No se pudo descartar el pensamiento.'),
+    });
+  }
+
+  onDeleteIdea(idea: Idea): void {
+    this.ideaService.deleteIdea(idea.id).subscribe({
+      next: () => this.showNotice('Pensamiento eliminado.'),
+      error: () => this.showNotice(this.ideaService.error() || 'No se pudo eliminar el pensamiento.'),
     });
   }
 

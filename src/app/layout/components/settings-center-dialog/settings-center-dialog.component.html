@@ -184,6 +184,88 @@
                 </m3-button>
               </div>
             </form>
+
+            <m3-divider />
+
+            <!-- Seguridad: cambio de contraseña colapsable (PATCH /api/auth/password) -->
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-main min-w-0">
+                  <span class="material-symbols-rounded text-[19px] text-secondary shrink-0" aria-hidden="true">lock</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="text-[14px] font-medium">Seguridad de la cuenta</span>
+                    <span class="text-[12px] text-muted">Actualiza tu contraseña y renueva tus sesiones</span>
+                  </div>
+                </div>
+                <m3-button
+                  variant="tonal"
+                  size="xs"
+                  [morph]="true"
+                  [icon]="showPasswordForm() ? 'expand_less' : 'key'"
+                  (action)="togglePasswordForm()">
+                  {{ showPasswordForm() ? 'Ocultar' : 'Cambiar' }}
+                </m3-button>
+              </div>
+
+              @if (showPasswordForm()) {
+                <form
+                  class="flex flex-col gap-2.5 pt-1"
+                  (submit)="$event.preventDefault(); savePassword()">
+                  <m3-text-field
+                    variant="outlined"
+                    type="password"
+                    label="Contraseña actual"
+                    icon="lock_open"
+                    autocomplete="current-password"
+                    [value]="currentPasswordDraft()"
+                    (valueChange)="currentPasswordDraft.set($event); passwordFeedback.set(null)" />
+
+                  <m3-text-field
+                    variant="outlined"
+                    type="password"
+                    label="Nueva contraseña"
+                    icon="lock"
+                    autocomplete="new-password"
+                    [value]="newPasswordDraft()"
+                    (valueChange)="newPasswordDraft.set($event); passwordFeedback.set(null)"
+                    supportingText="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo." />
+
+                  <m3-text-field
+                    variant="outlined"
+                    type="password"
+                    label="Confirmar nueva contraseña"
+                    icon="verified_user"
+                    autocomplete="new-password"
+                    [value]="confirmPasswordDraft()"
+                    (valueChange)="confirmPasswordDraft.set($event); passwordFeedback.set(null)" />
+
+                  @if (passwordFeedback(); as pfb) {
+                    <p
+                      role="status"
+                      class="text-[13px] font-medium px-3.5 py-2.5 rounded-m3-md"
+                      [class.bg-tertiary-box]="pfb.tone === 'success'"
+                      [class.text-on-tertiary-box]="pfb.tone === 'success'"
+                      [class.bg-error-box]="pfb.tone === 'error'"
+                      [class.text-on-error-box]="pfb.tone === 'error'">
+                      {{ pfb.message }}
+                    </p>
+                  }
+
+                  <div class="flex justify-end pt-0.5">
+                    <m3-button
+                      type="submit"
+                      variant="filled"
+                      size="sm"
+                      [morph]="true"
+                      icon="check"
+                      [loading]="isSavingPassword()"
+                      [disabled]="isSavingPassword() || !currentPasswordDraft() || !newPasswordDraft() || !confirmPasswordDraft()">
+                      Actualizar contraseña
+                    </m3-button>
+                  </div>
+                </form>
+              }
+            </div>
             </div>
           </div>
         }
@@ -377,6 +459,31 @@
                 @if (pushService.statusMessage(); as msg) {
                   <span class="text-[12px] text-muted ps-0 sm:ps-8 leading-snug">{{ msg }}</span>
                 }
+              }
+              @if (pushService.devices().length > 0) {
+                <div class="flex flex-col gap-1.5 ps-0 sm:ps-8 pt-1">
+                  <span class="text-[12px] font-medium text-muted">
+                    Dispositivos conectados ({{ pushService.devices().length }})
+                  </span>
+                  <ul class="flex flex-col gap-1.5" role="list">
+                    @for (device of pushService.devices(); track device.id) {
+                      <li class="ps-3 pe-1.5 py-1.5 rounded-m3-md bg-surface-high/60 flex items-center justify-between gap-2 min-w-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="material-symbols-rounded text-[16px] text-secondary shrink-0" aria-hidden="true">devices</span>
+                          <span class="text-[12.5px] text-main truncate">{{ describePushDevice(device) }}</span>
+                        </div>
+                        <m3-button
+                          [iconOnly]="true"
+                          variant="text"
+                          size="xs"
+                          icon="link_off"
+                          customClass="hover:text-error shrink-0"
+                          [ariaLabel]="'Desvincular dispositivo ' + describePushDevice(device)"
+                          (action)="onRevokePushDevice(device.id)" />
+                      </li>
+                    }
+                  </ul>
+                </div>
               }
             </div>
 

@@ -15,6 +15,7 @@
       size="xs"
       customClass="w-full [&>.m3-btn]:flex-auto"
       ariaLabel="Tipo de pendientes"
+      [showSelectedIcon]="false"
       [options]="tabOptions()"
       [value]="[activeTab()]"
       (selectionChange)="onTabChange($event)" />
@@ -23,8 +24,14 @@
       @switch (activeTab()) {
         @case ('focus') {
           @if (pendingTasks().length > 0) {
+            @if (isPomodoroRunning()) {
+              <p class="inline-flex items-center gap-1.5 text-[12.5px] text-tertiary font-medium">
+                <span class="material-symbols-rounded text-[16px]" aria-hidden="true">timer</span>
+                <span>Ciclo Pomodoro activo en Santuario</span>
+              </p>
+            }
             <ul
-              class="divide-y divide-outline-sub/35 max-h-60 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
+              class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1.5 m3-scrollbar"
               role="list">
               @for (task of pendingTasks(); track task.id) {
                 <li class="py-2.5 px-2 -mx-2 rounded-m3-md hover:bg-surface-box/75 transition-[background-color] duration-m3-short4 ease-m3-spring-fast-effects flex items-center justify-between gap-3 min-w-0">
@@ -32,6 +39,9 @@
                     <span class="text-[14px] font-medium text-main truncate">{{ task.titulo }}</span>
                     <span class="text-[13px] text-muted tabular-nums">
                       {{ task.pomodorosCompletados ?? 0 }}/{{ task.pomodorosEstimados }} ciclos
+                      @if (task.cicloEnCurso) {
+                        · <span class="text-tertiary font-medium">En curso</span>
+                      }
                     </span>
                   </div>
 
@@ -39,10 +49,10 @@
                     variant="tonal"
                     size="xs"
                     [morph]="true"
-                    icon="play_arrow"
+                    [icon]="isPomodoroRunning() ? 'timer' : 'play_arrow'"
                     [disabled]="isPomodoroRunning()"
                     (action)="launchTask.emit(task)">
-                    Enfocar
+                    {{ isPomodoroRunning() ? 'En curso' : 'Enfocar' }}
                   </m3-button>
                 </li>
               }
@@ -103,16 +113,24 @@
         @case ('reminders') {
           @if (pendingReminders().length > 0) {
             <ul
-              class="divide-y divide-outline-sub/35 max-h-56 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
+              class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1.5 m3-scrollbar"
               role="list">
               @for (item of pendingReminders(); track item.id) {
-                <li class="py-2.5 px-2 -mx-2 rounded-m3-md hover:bg-surface-box/75 transition-[background-color] duration-m3-short4 ease-m3-spring-fast-effects flex items-center gap-2.5 min-w-0">
-                  <span class="material-symbols-rounded text-[18px] text-primary shrink-0" aria-hidden="true">
-                    notifications
-                  </span>
-                  <span class="text-[14px] text-main truncate">
-                    {{ item.titulo }}
-                  </span>
+                <li>
+                  <button
+                    type="button"
+                    (click)="completeReminder.emit(item)"
+                    [attr.aria-label]="'Completar recordatorio ' + item.titulo"
+                    class="group state-layer focus-ring-m3 w-full text-start py-2.5 px-2 rounded-m3-md hover:bg-surface-box/75 active:scale-[0.99] transition-[background-color,transform] duration-m3-short4 ease-m3-spring-fast-effects flex items-center gap-2.5 min-w-0 cursor-pointer">
+                    <span
+                      class="w-7 h-7 rounded-full border border-outline-sub/70 bg-surface-high text-muted group-hover:border-tertiary group-hover:text-tertiary flex items-center justify-center shrink-0 transition-[border-color,color,transform] duration-m3-short4 ease-m3-spring-fast-spatial group-hover:scale-105"
+                      aria-hidden="true">
+                      <span class="material-symbols-rounded text-[16px]">check</span>
+                    </span>
+                    <span class="text-[14px] text-main truncate flex-1">
+                      {{ item.titulo }}
+                    </span>
+                  </button>
                 </li>
               }
             </ul>
@@ -129,9 +147,20 @@
               </a>
             </div>
           } @else {
-            <p class="text-[14px] text-muted leading-relaxed py-2">
-              Sin recordatorios pendientes.
-            </p>
+            <div class="flex flex-col items-start gap-2.5 py-2">
+              <p class="text-[14px] text-muted leading-relaxed">
+                Sin recordatorios pendientes.
+              </p>
+              <a
+                m3-button
+                routerLink="/agenda"
+                variant="tonal"
+                size="xs"
+                [morph]="true"
+                icon="add">
+                Agregar en Agenda
+              </a>
+            </div>
           }
         }
       }

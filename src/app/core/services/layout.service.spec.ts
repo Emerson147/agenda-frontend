@@ -102,4 +102,30 @@ describe('LayoutService', () => {
     expect(migrated.navigationStyle()).toBe('Clásica');
     expect(migrated.sidebarCollapsed()).toBeTrue();
   });
+
+  it('hydrates Pomodoro, timeFormat, and theme preferences from remote profile preferences', () => {
+    service.applyRemotePreferences({
+      formatoHora: '24h',
+      duracionEnfoqueMin: 45,
+      pausaCortaMin: 10,
+      pausaLargaMin: 20,
+      intervaloPausaLarga: 3,
+      semillaTema: 'ocean',
+      estiloNavegacion: 'Bonita',
+      sonidoActivo: false,
+      perfilSonido: 'crystal',
+      volumenSonido: 55,
+    });
+
+    expect(service.timeFormat()).toBe('24h');
+    expect(service.focusMinutes()).toBe(45);
+    expect(service.shortBreakMinutes()).toBe(10);
+    expect(service.longBreakMinutes()).toBe(20);
+    expect(service.longBreakInterval()).toBe(3);
+    expect(service.themeColor()).toBe('ocean');
+    expect(service.navigationStyle()).toBe('Bonita');
+    expect(service.chimeEnabled()).toBeFalse();
+    expect(service.soundProfile()).toBe('crystal');
+    expect(service.soundVolume()).toBe(55);
+  });
 });

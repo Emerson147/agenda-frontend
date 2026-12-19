@@ -458,6 +458,30 @@ export class AgendaPage {
     });
   }
 
+  onReopenReminder(id: string): void {
+    this.agendaService.reopenRecordatorio(id).subscribe({
+      next: () => this.showNotice('Recordatorio marcado como pendiente.'),
+      error: () =>
+        this.showNotice(this.agendaService.error() || 'No se pudo reabrir el recordatorio.'),
+    });
+  }
+
+  onEditReminder(payload: { id: string; titulo: string }): void {
+    this.agendaService.updateRecordatorio(payload.id, payload.titulo).subscribe({
+      next: () => this.showNotice('Recordatorio actualizado.'),
+      error: () =>
+        this.showNotice(this.agendaService.error() || 'No se pudo actualizar el recordatorio.'),
+    });
+  }
+
+  onDeleteReminder(id: string): void {
+    this.agendaService.deleteRecordatorio(id).subscribe({
+      next: () => this.showNotice('Recordatorio eliminado.'),
+      error: () =>
+        this.showNotice(this.agendaService.error() || 'No se pudo eliminar el recordatorio.'),
+    });
+  }
+
   onQuickPlanReminder(reminder: Recordatorio): void {
     this.openPlanDialog({
       tipo: 'RECORDATORIO',
@@ -487,6 +511,13 @@ export class AgendaPage {
     this.agendaService.markRutinaSeries(id).subscribe({
       next: () => this.showNotice('Serie registrada para hoy.'),
       error: () => this.showNotice(this.agendaService.error() || 'No se pudo registrar la serie.'),
+    });
+  }
+
+  onUnmarkRoutineSeries(id: string): void {
+    this.agendaService.unmarkRutinaSeries(id).subscribe({
+      next: () => this.showNotice('Última serie deshecha.'),
+      error: () => this.showNotice(this.agendaService.error() || 'No se pudo deshacer la serie.'),
     });
   }
 

@@ -11,6 +11,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthGatewayPort, LoginCredentials } from '../../../../core/ports/auth.gateway';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
+import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import {
   AUTH_HELP_CONTENT,
   AuthHelpContent,
@@ -121,9 +122,13 @@ export class LoginPageComponent {
       : this.authGateway.login(credentials, false);
 
     request$.subscribe({
-      next: () => {
+      next: (response) => {
         this.isLoading.set(false);
-        this.profileService.loadProfile().subscribe();
+        if (response?.practicante) {
+          this.profileService.setProfile(response.practicante);
+        } else {
+          this.profileService.loadProfile().subscribe();
+        }
         this.router.navigate(['/']);
       },
       error: (err) => {
@@ -134,7 +139,7 @@ export class LoginPageComponent {
           this.errorMessage.set('No se pudo conectar con el servidor. Verifica que la API esté activa.');
         } else {
           this.errorMessage.set(
-            err?.error?.message || 'Credenciales inválidas o error de conexión. Inténtalo nuevamente.'
+            extractApiErrorMessage(err, 'Credenciales inválidas o error de conexión. Inténtalo nuevamente.')
           );
         }
       }

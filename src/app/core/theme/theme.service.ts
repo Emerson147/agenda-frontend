@@ -230,6 +230,48 @@ export class ThemeService {
     this.persistPrefs();
   }
 
+  hydratePreferences(prefs: {
+    preset?: string;
+    isDark?: boolean;
+    contrast?: string;
+    motion?: string;
+  }): void {
+    let changed = false;
+    if (
+      prefs.preset &&
+      this.presets.some((p) => p.id === prefs.preset) &&
+      this.activePreset() !== prefs.preset
+    ) {
+      this.applySeedPreset(prefs.preset as ThemeColor, false);
+      changed = true;
+    }
+    if (typeof prefs.isDark === 'boolean' && this.isDarkMode() !== prefs.isDark) {
+      this.applyThemeState(prefs.isDark, false);
+      changed = true;
+    }
+    if (
+      prefs.contrast &&
+      VALID_CONTRAST_LEVELS.has(prefs.contrast as ContrastLevel) &&
+      this.contrastLevel() !== prefs.contrast
+    ) {
+      this.contrastLevel.set(prefs.contrast as ContrastLevel);
+      this.syncContrastDomState(prefs.contrast as ContrastLevel);
+      changed = true;
+    }
+    if (
+      prefs.motion &&
+      VALID_MOTION_SCHEMES.has(prefs.motion as MotionScheme) &&
+      this.motionScheme() !== prefs.motion
+    ) {
+      this.motionScheme.set(prefs.motion as MotionScheme);
+      this.syncMotionDomState(prefs.motion as MotionScheme);
+      changed = true;
+    }
+    if (changed) {
+      this.persistPrefs();
+    }
+  }
+
   toggleThemeMode(event?: MouseEvent): void {
     this.setDarkMode(!this.isDarkMode(), event);
   }

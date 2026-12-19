@@ -14,13 +14,28 @@ import { CachedFocusGatewayBase } from './cached-focus-gateway.base';
 type TareaEnfoqueDto = Omit<TareaEnfoque, 'completada'> & {
   readonly completada?: boolean;
   readonly completado?: boolean;
+  readonly pomodorosReales?: number;
 };
 
 function normalizeTask(dto: TareaEnfoqueDto): TareaEnfoque {
-  const { completado, ...rest } = dto;
+  const { completado, pomodorosReales, ...rest } = dto;
   return {
     ...rest,
     completada: Boolean(dto.completada ?? completado ?? false),
+    pomodorosCompletados: dto.pomodorosCompletados ?? pomodorosReales ?? 0,
+  };
+}
+
+function normalizeActiveCycle(
+  dto: CicloActivoResponse | null | undefined
+): CicloActivoResponse | null {
+  if (!dto) return null;
+  const tipo = dto.tipo ?? dto.ciclo?.tipo;
+  const duracionMinutos = dto.duracionMinutos ?? dto.ciclo?.duracionMinutos;
+  return {
+    ...dto,
+    ...(tipo !== undefined ? { tipo } : {}),
+    ...(duracionMinutos !== undefined ? { duracionMinutos } : {}),
   };
 }
 
@@ -57,7 +72,7 @@ export class HttpFocusAdapter extends CachedFocusGatewayBase {
   override getActiveCycle(): Observable<CicloActivoResponse | null> {
     return this.http
       .get<CicloActivoResponse | null>(`${this.apiUrl}/ciclo-activo`, { observe: 'response' })
-      .pipe(map((response) => (response.status === 204 ? null : (response.body ?? null))));
+      .pipe(map((response) => (response.status === 204 ? null : normalizeActiveCycle(response.body))));
   }
 
   override startCycle(tareaId: string, request: IniciarCicloRequest): Observable<void> {
@@ -76,5 +91,11 @@ export class HttpFocusAdapter extends CachedFocusGatewayBase {
     return this.http
       .post<TareaEnfoqueDto | null>(`${this.apiUrl}/${tareaId}/completar`, {})
       .pipe(map((res) => (res && 'id' in res ? normalizeTask(res) : undefined)));
+  }
+
+  override reopenTask(tareaId: string): Observable<TareaEnfoque> {
+    return this.http
+      .post<TareaEnfoqueDto>(`${this.apiUrl}/${tareaId}/reabrir`, {})
+      .pipe(map(normalizeTask));
   }
 }

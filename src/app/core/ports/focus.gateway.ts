@@ -22,4 +22,5 @@ export abstract class FocusGatewayPort {
   abstract completeCycle(tareaId: string): Observable<void>;
   abstract interruptCycle(tareaId: string): Observable<void>;
   abstract completeTask(tareaId: string): Observable<TareaEnfoque | void>;
+  abstract reopenTask(tareaId: string): Observable<TareaEnfoque>;
 }

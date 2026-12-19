@@ -31,27 +31,76 @@
         class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
         role="list">
         @for (item of pendingReminders(); track item.id) {
-          <li class="ps-3 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center justify-between gap-2 min-w-0">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <m3-checkbox
-                [checked]="false"
-                [ariaLabel]="'Completar recordatorio: ' + item.titulo"
-                (changed)="completeReminder.emit(item.id)" />
-              <span class="text-[14px] text-main leading-snug min-w-0 break-words">
-                {{ item.titulo }}
-              </span>
-            </div>
+          @if (editingId() === item.id) {
+            <li class="p-3 rounded-m3-lg bg-surface-low">
+              <form class="flex flex-col gap-2.5" (submit)="saveEdit(item.id, $event)" (keydown.escape)="cancelEdit()">
+                <m3-text-field
+                  [ngModel]="editTitle()"
+                  (ngModelChange)="editTitle.set($event)"
+                  [name]="'editReminder-' + item.id"
+                  label="Ajustar recordatorio"
+                  variant="filled"
+                  [maxlength]="255"
+                  class="w-full block" />
 
-            @if (!diaCerrado()) {
-              <m3-button
-                [iconOnly]="true"
-                variant="text"
-                size="sm"
-                icon="schedule"
-                [ariaLabel]="'Planificar recordatorio: ' + item.titulo"
-                (action)="quickPlan.emit(item)" />
-            }
-          </li>
+                <div class="flex items-center justify-end gap-1">
+                  <m3-button variant="text" size="xs" (action)="cancelEdit()">
+                    Cancelar
+                  </m3-button>
+                  <m3-button
+                    type="submit"
+                    variant="tonal"
+                    size="xs"
+                    [morph]="true"
+                    icon="check"
+                    [disabled]="!canSaveEdit()">
+                    Guardar
+                  </m3-button>
+                </div>
+              </form>
+            </li>
+          } @else {
+            <li class="ps-3 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <m3-checkbox
+                  [checked]="false"
+                  [ariaLabel]="'Completar recordatorio: ' + item.titulo"
+                  (changed)="completeReminder.emit(item.id)" />
+                <span class="text-[14px] text-main leading-snug min-w-0 break-words">
+                  {{ item.titulo }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-0.5 shrink-0">
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="edit"
+                  [ariaLabel]="'Editar recordatorio: ' + item.titulo"
+                  (action)="startEdit(item)" />
+
+                @if (!diaCerrado()) {
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="sm"
+                    icon="schedule"
+                    [ariaLabel]="'Planificar recordatorio: ' + item.titulo"
+                    (action)="quickPlan.emit(item)" />
+                }
+
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="delete_outline"
+                  customClass="hover:text-error"
+                  [ariaLabel]="'Eliminar recordatorio: ' + item.titulo"
+                  (action)="deleteReminder.emit(item.id)" />
+              </div>
+            </li>
+          }
         }
       </ul>
     } @else {
@@ -86,11 +135,24 @@
         @if (showCompleted()) {
           <ul class="flex flex-col gap-1.5 max-h-40 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar" role="list">
             @for (item of completedReminders(); track item.id) {
-              <li class="px-3 py-2 rounded-m3-lg bg-surface-low/65 flex items-center gap-2.5 min-w-0">
-                <m3-checkbox [checked]="true" [disabled]="true" [ariaLabel]="item.titulo" />
-                <span class="text-[14px] text-muted line-through leading-snug min-w-0 break-words">
-                  {{ item.titulo }}
-                </span>
+              <li class="ps-3 pe-1.5 py-2 rounded-m3-lg bg-surface-low/65 flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <m3-checkbox
+                    [checked]="true"
+                    [ariaLabel]="'Reabrir recordatorio: ' + item.titulo"
+                    (changed)="reopenReminder.emit(item.id)" />
+                  <span class="text-[14px] text-muted line-through leading-snug min-w-0 break-words">
+                    {{ item.titulo }}
+                  </span>
+                </div>
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="sm"
+                  icon="delete_outline"
+                  customClass="hover:text-error shrink-0"
+                  [ariaLabel]="'Eliminar recordatorio completado: ' + item.titulo"
+                  (action)="deleteReminder.emit(item.id)" />
               </li>
             }
           </ul>

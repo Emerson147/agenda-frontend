@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { Recordatorio } from '../../../../core/models/agenda.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
 import { AgendaService } from '../../../../core/services/agenda.service';
 import { IdeaInboxService } from '../../../../core/services/idea-inbox.service';
@@ -28,6 +29,7 @@ import { DashboardTonalSummaryComponent } from '../../components/dashboard-tonal
 import {
   CircadianGreeting,
   DashboardNowSnapshot,
+  HabitProgressItem,
   HistoryRangeDays,
 } from '../../models/dashboard.model';
 import { DashboardStateService } from '../../services/dashboard-state.service';
@@ -163,5 +165,42 @@ export class DashboardPageComponent {
     }
     this.tareaService.seleccionarTarea(task);
     void this.router.navigate(['/sanctuary']);
+  }
+
+  onMarkHabit(habit: HabitProgressItem): void {
+    if (habit.isCompleted) return;
+    const willComplete = habit.completedSeries + 1 >= habit.totalSeries;
+    this.agendaService
+      .markRutinaSeries(habit.id, this.state.todayIso())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (willComplete) {
+            this.snackbarMessage.set(`Hábito completado: ${habit.titulo}`);
+            this.snackbarOpen.set(true);
+          }
+        },
+        error: () => {
+          this.snackbarMessage.set('No se pudo registrar el avance del hábito.');
+          this.snackbarOpen.set(true);
+        },
+      });
+  }
+
+  onCompleteReminder(reminder: Recordatorio): void {
+    if (reminder.completado) return;
+    this.agendaService
+      .completeRecordatorio(reminder.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.snackbarMessage.set(`Aviso completado: ${reminder.titulo}`);
+          this.snackbarOpen.set(true);
+        },
+        error: () => {
+          this.snackbarMessage.set('No se pudo completar el recordatorio.');
+          this.snackbarOpen.set(true);
+        },
+      });
   }
 }

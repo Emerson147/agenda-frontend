@@ -131,6 +131,16 @@
               </div>
 
               <div class="flex items-center gap-0.5 shrink-0">
+                @if ((rutina.seriesCompletadasHoy ?? 0) > 0 && !diaCerrado()) {
+                  <m3-button
+                    [iconOnly]="true"
+                    variant="text"
+                    size="sm"
+                    icon="undo"
+                    [ariaLabel]="'Deshacer última serie de: ' + rutina.titulo"
+                    (action)="unmarkSeries.emit(rutina.id)" />
+                }
+
                 <m3-button
                   [variant]="isCompleted(rutina) ? 'text' : 'tonal'"
                   size="xs"

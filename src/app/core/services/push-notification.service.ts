@@ -8,7 +8,8 @@ import {
   requestDesktopNotificationPermission,
   showSessionDesktopNotification,
 } from '../notifications/session-notification.util';
-import { PushGatewayPort } from '../ports/push.gateway';
+import { PushDeviceSubscription, PushGatewayPort } from '../ports/push.gateway';
+import { extractApiErrorMessage } from '../utils/api-error.util';
 import { LayoutService } from './layout.service';
 
 @Injectable({
@@ -26,6 +27,8 @@ export class PushNotificationService {
   readonly isPushSubscribed = signal<boolean>(false);
   readonly isBusy = signal<boolean>(false);
   readonly statusMessage = signal<string | null>(null);
+  readonly devices = signal<readonly PushDeviceSubscription[]>([]);
+  readonly isLoadingDevices = signal<boolean>(false);
 
   readonly isSwPushEnabled = computed(() => Boolean(this.swPush?.isEnabled));
 
@@ -105,6 +108,7 @@ export class PushNotificationService {
 
       this.isPushSubscribed.set(true);
       this.statusMessage.set('Web Push activo: recibirás avisos incluso con el celular bloqueado.');
+      void this.loadDevices();
       return true;
     } catch {
       this.isPushSubscribed.set(false);
@@ -135,8 +139,43 @@ export class PushNotificationService {
       }
       this.isPushSubscribed.set(false);
       this.statusMessage.set('Notificaciones desactivadas en este dispositivo.');
+      void this.loadDevices();
     } finally {
       this.isBusy.set(false);
+    }
+  }
+
+  async loadDevices(): Promise<void> {
+    if (!this.pushGateway || typeof this.pushGateway.listSubscriptions !== 'function') {
+      return;
+    }
+    this.isLoadingDevices.set(true);
+    try {
+      const list = await firstValueFrom(this.pushGateway.listSubscriptions());
+      this.devices.set(Array.isArray(list) ? list : []);
+    } catch {
+      // Keep previous list if offline
+    } finally {
+      this.isLoadingDevices.set(false);
+    }
+  }
+
+  async revokeDevice(id: string): Promise<boolean> {
+    if (!this.pushGateway || typeof this.pushGateway.revokeSubscription !== 'function') {
+      return false;
+    }
+    const previous = this.devices();
+    this.devices.update((list) => list.filter((d) => d.id !== id));
+    this.statusMessage.set(null);
+
+    try {
+      await firstValueFrom(this.pushGateway.revokeSubscription(id));
+      this.statusMessage.set('Dispositivo desvinculado de las notificaciones.');
+      return true;
+    } catch (err) {
+      this.devices.set(previous);
+      this.statusMessage.set(extractApiErrorMessage(err, 'No se pudo desvincular el dispositivo.'));
+      return false;
     }
   }
 

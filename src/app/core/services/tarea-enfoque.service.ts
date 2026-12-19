@@ -3,6 +3,7 @@ import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { CicloActivoResponse, TareaEnfoque, TipoCiclo } from '../models/tarea-enfoque.model';
 import { FocusGatewayPort } from '../ports/focus.gateway';
+import { extractApiErrorMessage } from '../utils/api-error.util';
 
 /**
  * Signal-based focus store delegating persistence/HTTP transport to FocusGatewayPort
@@ -328,6 +329,29 @@ export class TareaEnfoqueService {
     );
   }
 
+  reabrirTarea(tareaId: string): Observable<TareaEnfoque> {
+    const previousList = this.tareasSignal();
+    this.isLoadingSignal.set(true);
+    this.errorSignal.set(null);
+
+    return this.gateway.reopenTask(tareaId).pipe(
+      tap((reopened) => {
+        this.tareasSignal.update((list) => list.map((t) => (t.id === tareaId ? reopened : t)));
+        if (!this.tareaActivaSignal()) {
+          this.tareaActivaSignal.set(reopened);
+          this.gateway.saveCachedTask(reopened);
+        }
+        this.isLoadingSignal.set(false);
+      }),
+      catchError((err) => {
+        this.tareasSignal.set(previousList);
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo reabrir la tarea.'));
+        this.isLoadingSignal.set(false);
+        return throwError(() => err);
+      })
+    );
+  }
+
   eliminarTarea(tareaId: string): Observable<void> {
     const previousList = this.tareasSignal();
     const previousActive = this.tareaActivaSignal();
@@ -377,7 +401,6 @@ export class TareaEnfoqueService {
   }
 
   private resolveErrorMessage(err: unknown, fallback: string): string {
-    const candidate = err as { error?: { message?: string }; message?: string } | null | undefined;
-    return candidate?.error?.message || candidate?.message || fallback;
+    return extractApiErrorMessage(err, fallback, { includeErrorMessage: true });
   }
 }

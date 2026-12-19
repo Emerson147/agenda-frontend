@@ -40,6 +40,7 @@ export class AgendaRoutinesCardComponent {
     diasSemana: DiaSemana[];
   }>();
   readonly markSeries = output<string>();
+  readonly unmarkSeries = output<string>();
   readonly deleteRoutine = output<string>();
   readonly quickPlan = output<RutinaDiaria>();
 

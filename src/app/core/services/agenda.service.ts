@@ -14,6 +14,7 @@ import {
   routineAppliesOnDate,
 } from '../models/agenda.model';
 import { AgendaGatewayPort } from '../ports/agenda.gateway';
+import { extractApiErrorMessage } from '../utils/api-error.util';
 
 export function formatLocalIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -255,6 +256,104 @@ export class AgendaService {
     );
   }
 
+  updateRecordatorio(id: string, rawTitle: string): Observable<Recordatorio> {
+    const titulo = rawTitle.trim();
+    if (!titulo || !this.gateway) return EMPTY;
+
+    const previous = this.recordatoriosSignal();
+    const previousAgenda = this.agendaSignal();
+    const previousToday = this.todayAgendaSignal();
+
+    this.recordatoriosSignal.update((list) =>
+      list.map((item) => (item.id === id ? { ...item, titulo } : item))
+    );
+    this.updateAgendaItems((items) =>
+      items.map((item) =>
+        item.tipo === 'RECORDATORIO' && item.itemId === id ? { ...item, titulo } : item
+      )
+    );
+    this.errorSignal.set(null);
+
+    return this.gateway.updateRecordatorio(id, titulo).pipe(
+      tap((updated) => {
+        this.recordatoriosSignal.update((list) =>
+          list.map((item) => (item.id === id ? { ...item, ...updated } : item))
+        );
+        this.updateAgendaItems((items) =>
+          items.map((item) =>
+            item.tipo === 'RECORDATORIO' && item.itemId === id
+              ? { ...item, titulo: updated.titulo }
+              : item
+          )
+        );
+      }),
+      catchError((err) => {
+        this.recordatoriosSignal.set(previous);
+        this.agendaSignal.set(previousAgenda);
+        this.todayAgendaSignal.set(previousToday);
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo actualizar el recordatorio.'));
+        return throwError(() => err);
+      })
+    );
+  }
+
+  reopenRecordatorio(id: string): Observable<Recordatorio> {
+    if (!this.gateway) return EMPTY;
+
+    const previous = this.recordatoriosSignal();
+    const previousAgenda = this.agendaSignal();
+    const previousToday = this.todayAgendaSignal();
+
+    this.recordatoriosSignal.update((list) =>
+      list.map((item) => (item.id === id ? { ...item, completado: false } : item))
+    );
+    this.updateAgendaItems((items) =>
+      items.map((item) =>
+        item.tipo === 'RECORDATORIO' && item.itemId === id ? { ...item, completado: false } : item
+      )
+    );
+    this.errorSignal.set(null);
+
+    return this.gateway.reopenRecordatorio(id).pipe(
+      tap((server) => {
+        this.recordatoriosSignal.update((list) =>
+          list.map((item) => (item.id === id ? server : item))
+        );
+      }),
+      catchError((err) => {
+        this.recordatoriosSignal.set(previous);
+        this.agendaSignal.set(previousAgenda);
+        this.todayAgendaSignal.set(previousToday);
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo reabrir el recordatorio.'));
+        return throwError(() => err);
+      })
+    );
+  }
+
+  deleteRecordatorio(id: string): Observable<void> {
+    if (!this.gateway) return EMPTY;
+
+    const previous = this.recordatoriosSignal();
+    const previousAgenda = this.agendaSignal();
+    const previousToday = this.todayAgendaSignal();
+
+    this.recordatoriosSignal.update((list) => list.filter((item) => item.id !== id));
+    this.updateAgendaItems((items) =>
+      items.filter((item) => !(item.tipo === 'RECORDATORIO' && item.itemId === id))
+    );
+    this.errorSignal.set(null);
+
+    return this.gateway.deleteRecordatorio(id).pipe(
+      catchError((err) => {
+        this.recordatoriosSignal.set(previous);
+        this.agendaSignal.set(previousAgenda);
+        this.todayAgendaSignal.set(previousToday);
+        this.errorSignal.set(this.resolveErrorMessage(err, 'No se pudo eliminar el recordatorio.'));
+        return throwError(() => err);
+      })
+    );
+  }
+
   createRutina(
     rawTitle: string,
     seriesTotales: number,
@@ -383,6 +482,51 @@ export class AgendaService {
             ? 'Ya completaste todas las series de esta rutina para hoy.'
             : 'No se pudo registrar la serie de la rutina.';
         this.errorSignal.set(this.resolveErrorMessage(err, fallback));
+        return throwError(() => err);
+      })
+    );
+  }
+
+  unmarkRutinaSeries(id: string, fecha = this.selectedDateSignal()): Observable<void> {
+    if (!this.gateway) return EMPTY;
+
+    const currentRoutine = this.rutinas().find((r) => r.id === id);
+    const prevCount = currentRoutine?.seriesCompletadasHoy ?? 0;
+    if (prevCount <= 0) return EMPTY;
+
+    const previousMap = this.dailyRutinaProgressSignal();
+    const previousAgenda = this.agendaSignal();
+    const previousToday = this.todayAgendaSignal();
+    const nextCount = Math.max(0, prevCount - 1);
+
+    this.dailyRutinaProgressSignal.update((byDate) => ({
+      ...byDate,
+      [fecha]: {
+        ...(byDate[fecha] ?? {}),
+        [id]: nextCount,
+      },
+    }));
+    this.updateAgendaItems((items) =>
+      items.map((item) =>
+        item.tipo === 'RUTINA' && item.itemId === id
+          ? {
+              ...item,
+              seriesCompletadas: nextCount,
+              completado: nextCount >= (item.seriesTotales ?? currentRoutine?.seriesTotales ?? 1),
+            }
+          : item
+      )
+    );
+    this.errorSignal.set(null);
+
+    return this.gateway.unmarkRutinaSeries(id, fecha).pipe(
+      catchError((err) => {
+        this.dailyRutinaProgressSignal.set(previousMap);
+        this.agendaSignal.set(previousAgenda);
+        this.todayAgendaSignal.set(previousToday);
+        this.errorSignal.set(
+          this.resolveErrorMessage(err, 'No se pudo deshacer la serie de la rutina.')
+        );
         return throwError(() => err);
       })
     );
@@ -582,7 +726,6 @@ export class AgendaService {
   }
 
   private resolveErrorMessage(err: unknown, fallback: string): string {
-    const candidate = err as { error?: { message?: string }; message?: string } | null | undefined;
-    return candidate?.error?.message || candidate?.message || fallback;
+    return extractApiErrorMessage(err, fallback, { includeErrorMessage: true });
   }
 }

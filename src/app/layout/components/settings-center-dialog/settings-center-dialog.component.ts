@@ -14,11 +14,13 @@ import { playSessionSound } from '../../../core/audio/session-sound.util';
 import { AuthGatewayPort } from '../../../core/ports/auth.gateway';
 import { LayoutService, SoundProfile, TimeFormat } from '../../../core/services/layout.service';
 import { PracticanteProfileService } from '../../../core/services/practicante-profile.service';
+import { PushDeviceSubscription } from '../../../core/ports/push.gateway';
 import { PushNotificationService } from '../../../core/services/push-notification.service';
 import {
   SettingsCenterService,
   SettingsSection,
 } from '../../../core/services/settings-center.service';
+import { extractApiErrorMessage } from '../../../core/utils/api-error.util';
 import {
   M3ButtonComponent,
   M3ButtonGroupComponent,
@@ -138,6 +140,12 @@ export class SettingsCenterDialogComponent {
   readonly zonaHorariaDraft = signal<string>('');
   readonly isSavingProfile = signal<boolean>(false);
   readonly profileFeedback = signal<{ tone: 'success' | 'error'; message: string } | null>(null);
+  readonly showPasswordForm = signal<boolean>(false);
+  readonly currentPasswordDraft = signal<string>('');
+  readonly newPasswordDraft = signal<string>('');
+  readonly confirmPasswordDraft = signal<string>('');
+  readonly isSavingPassword = signal<boolean>(false);
+  readonly passwordFeedback = signal<{ tone: 'success' | 'error'; message: string } | null>(null);
   readonly sectionChanged = signal<boolean>(false);
 
   readonly dialogVtName = computed(() =>
@@ -218,6 +226,7 @@ export class SettingsCenterDialogComponent {
         untracked(() => {
           this.sectionChanged.set(false);
           this.pushService.refreshPermission();
+          void this.pushService.loadDevices();
           this.syncProfileDraft();
         });
       }
@@ -228,6 +237,95 @@ export class SettingsCenterDialogComponent {
     this.nombreDraft.set(this.profileService.displayName());
     this.zonaHorariaDraft.set(this.profileService.zonaHoraria());
     this.profileFeedback.set(null);
+    this.showPasswordForm.set(false);
+    this.currentPasswordDraft.set('');
+    this.newPasswordDraft.set('');
+    this.confirmPasswordDraft.set('');
+    this.passwordFeedback.set(null);
+  }
+
+  togglePasswordForm(): void {
+    this.showPasswordForm.update((v) => !v);
+    this.passwordFeedback.set(null);
+  }
+
+  savePassword(): void {
+    const passwordActual = this.currentPasswordDraft();
+    const passwordNueva = this.newPasswordDraft();
+    const confirm = this.confirmPasswordDraft();
+
+    if (!passwordActual.trim() || !passwordNueva.trim()) {
+      this.passwordFeedback.set({
+        tone: 'error',
+        message: 'Completa la contraseña actual y la nueva contraseña.',
+      });
+      return;
+    }
+    if (passwordNueva !== confirm) {
+      this.passwordFeedback.set({
+        tone: 'error',
+        message: 'La confirmación no coincide con la nueva contraseña.',
+      });
+      return;
+    }
+    if (!this.authGateway || typeof this.authGateway.changePassword !== 'function') {
+      return;
+    }
+
+    this.isSavingPassword.set(true);
+    this.passwordFeedback.set(null);
+
+    this.authGateway.changePassword({ passwordActual, passwordNueva }).subscribe({
+      next: (res) => {
+        if (res?.practicante) {
+          this.profileService.setProfile(res.practicante);
+        }
+        this.isSavingPassword.set(false);
+        this.currentPasswordDraft.set('');
+        this.newPasswordDraft.set('');
+        this.confirmPasswordDraft.set('');
+        this.passwordFeedback.set({
+          tone: 'success',
+          message: 'Contraseña actualizada correctamente.',
+        });
+      },
+      error: (err) => {
+        this.isSavingPassword.set(false);
+        this.passwordFeedback.set({
+          tone: 'error',
+          message: extractApiErrorMessage(err, 'No se pudo actualizar la contraseña.'),
+        });
+      },
+    });
+  }
+
+  describePushDevice(device: PushDeviceSubscription): string {
+    const ua = device.userAgent ?? '';
+    const browser = /Edg\//.test(ua)
+      ? 'Edge'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\//.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : 'Navegador';
+    const os = /Android/i.test(ua)
+      ? 'Android'
+      : /iPhone|iPad/i.test(ua)
+        ? 'iOS'
+        : /Windows/i.test(ua)
+          ? 'Windows'
+          : /Mac OS X/i.test(ua)
+            ? 'macOS'
+            : /Linux/i.test(ua)
+              ? 'Linux'
+              : device.endpointHost || 'Dispositivo';
+    return `${browser} · ${os}`;
+  }
+
+  async onRevokePushDevice(id: string): Promise<void> {
+    await this.pushService.revokeDevice(id);
   }
 
   selectSection(section: SettingsSection): void {
@@ -297,10 +395,11 @@ export class SettingsCenterDialogComponent {
         this.isSavingProfile.set(false);
         this.profileFeedback.set({
           tone: 'error',
-          message:
-            err?.error?.message ||
+          message: extractApiErrorMessage(
+            err,
             this.profileService.error() ||
-            'No se pudo actualizar el perfil. Verifica la zona horaria.',
+              'No se pudo actualizar el perfil. Verifica la zona horaria.'
+          ),
         });
       },
     });
