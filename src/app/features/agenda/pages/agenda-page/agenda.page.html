@@ -1,106 +1,153 @@
 <div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-8 pb-24 lg:pb-8 max-w-[1600px] mx-auto flex flex-col gap-6">
 
-  <!-- Cabecera Editorial Stitch + M3: Saludo personal, progreso wavy del día y controles táctiles -->
-  <header class="flex flex-col gap-5">
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-      <div class="flex flex-col gap-1">
-        <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.08]">
-          {{ greetingHeadline() }}<span class="text-tertiary">.</span>
-        </h1>
-        <p class="text-[14px] text-muted font-medium">
-          Haz una sola cosa a la vez y dale tu atención serena mientras dure.
-        </p>
+  <!-- Cabecera Hoja Diaria Hobonichi: fecha editorial monumental, progreso honesto y tira semanal L–D -->
+  <header class="flex flex-col gap-5 pb-5 border-b border-outline-sub/45">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <!-- Bloque de fecha Hobonichi (día protagonista en Fraunces) -->
+      <div class="flex items-end gap-3.5 sm:gap-4 min-w-0">
+        <span
+          class="font-serif text-[48px] sm:text-[58px] font-normal leading-[0.88] tracking-[-0.04em] text-main tabular-nums shrink-0">
+          {{ selectedDateMeta().dayNumber }}
+        </span>
+        <div class="flex flex-col gap-0.5 min-w-0 pb-0.5">
+          <div class="flex items-baseline gap-2">
+            <h1 class="font-serif text-[22px] sm:text-[26px] font-normal tracking-tight text-main leading-tight">
+              {{ selectedDateMeta().weekday }}<span class="text-tertiary">.</span>
+            </h1>
+            @if (selectedDateMeta().relativeLabel; as rel) {
+              <span class="text-[13px] font-medium text-tertiary">{{ rel }}</span>
+            }
+          </div>
+          <p class="text-[14px] text-muted font-medium leading-snug">
+            {{ selectedDateMeta().monthYear }}
+          </p>
+        </div>
       </div>
 
-      <!-- Progreso real del día (M3 Expressive Wavy) -->
-      @if (dayProgress().total > 0) {
-        <div class="flex flex-col gap-1.5 min-w-52 lg:items-end">
-          <div class="flex items-baseline justify-between lg:justify-end gap-2 text-[14px] text-main tabular-nums">
-            <span class="font-serif text-[20px] leading-none">{{ dayProgress().completed }}</span>
-            <span class="text-muted text-[13px]">/ {{ dayProgress().total }} bloques en calma</span>
+      <!-- Progreso del día + acción de cierre (alineación limpia en móvil y desktop) -->
+      <div class="flex flex-wrap sm:flex-nowrap items-center sm:items-end justify-between sm:justify-end gap-4">
+        @if (dayProgress().total > 0) {
+          <div class="flex flex-col gap-1.5 w-44 sm:w-48">
+            <div class="flex items-baseline justify-between gap-2 text-[13px] tabular-nums">
+              <span class="text-main font-medium">
+                <span class="font-serif text-[18px] leading-none">{{ dayProgress().completed }}</span>
+                <span class="text-muted"> / {{ dayProgress().total }} {{ dayProgress().unitLabel }}</span>
+              </span>
+              <span class="text-muted font-medium">{{ dayProgress().percent }}%</span>
+            </div>
+            <m3-linear-progress
+              class="w-full"
+              [value]="dayProgress().percent"
+              color="tertiary"
+              size="sm"
+              [wavy]="true"
+              [wavelength]="28"
+              ariaLabel="Progreso del día" />
           </div>
-          <m3-linear-progress
-            class="w-full max-w-56"
-            [value]="dayProgress().percent"
-            color="tertiary"
+        }
+
+        @if (!agendaService.diaCerrado()) {
+          <m3-button
+            variant="filled"
             size="sm"
-            [wavy]="true"
-            ariaLabel="Progreso del día" />
-          <span class="text-[13px] text-muted tabular-nums">
-            {{ dayProgress().percent }}% del día completado
-          </span>
-        </div>
-      }
+            [morph]="true"
+            icon="nights_stay"
+            (action)="openCloseDayDialog($event)">
+            Cerrar día
+          </m3-button>
+        } @else {
+          <m3-button
+            variant="tonal"
+            size="sm"
+            [morph]="true"
+            icon="arrow_forward"
+            [iconTrailing]="true"
+            (action)="shiftDate(1)">
+            Ir a mañana
+          </m3-button>
+        }
+      </div>
     </div>
 
-    <!-- Barra operativa Mobile-First: Fecha + Cerrar día (Container Transform) -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex items-center gap-1 rounded-full bg-surface-low px-1.5 py-1 border border-outline-sub/45">
-        <m3-button
-          [iconOnly]="true"
-          variant="text"
-          size="sm"
-          icon="chevron_left"
-          ariaLabel="Día anterior"
-          (action)="shiftDate(-1)" />
+    <!-- Tira semanal interactiva L–D estilo cuaderno Hobonichi (1 toque por página) -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <m3-button
+        [iconOnly]="true"
+        variant="text"
+        size="sm"
+        icon="chevron_left"
+        ariaLabel="Día anterior"
+        (action)="shiftDate(-1)" />
 
-        <button
-          type="button"
-          (click)="goToToday()"
-          [title]="isTodaySelected() ? 'Fecha actual' : 'Volver a hoy'"
-          class="state-layer focus-ring-m3 px-3 h-9 rounded-full text-[14px] font-medium text-main tabular-nums cursor-pointer">
-          {{ formattedSelectedDate() }}
-        </button>
-
-        <m3-button
-          [iconOnly]="true"
-          variant="text"
-          size="sm"
-          icon="chevron_right"
-          ariaLabel="Día siguiente"
-          (action)="shiftDate(1)" />
+      <div
+        class="grid grid-cols-7 gap-1 sm:gap-1.5 flex-1 max-w-xl"
+        role="group"
+        aria-label="Días de la semana">
+        @for (day of weekStripDays(); track day.iso) {
+          <button
+            type="button"
+            (click)="selectDate(day.iso)"
+            [attr.aria-current]="day.isSelected ? 'date' : null"
+            [attr.aria-label]="day.shortLabel + ' ' + day.dayNumber + (day.isToday ? ', hoy' : '')"
+            class="focus-ring-m3 relative flex flex-col items-center justify-center py-1.5 sm:py-2 rounded-m3-lg transition-[background-color,color,transform] duration-m3-short4 ease-m3-spring-fast-spatial active:scale-95 cursor-pointer tabular-nums"
+            [class.bg-primary]="day.isSelected"
+            [class.text-on-primary]="day.isSelected"
+            [class.bg-surface-low]="!day.isSelected && day.isToday"
+            [class.text-main]="!day.isSelected && day.isToday"
+            [class.text-muted]="!day.isSelected && !day.isToday"
+            [class.hover:bg-surface-low]="!day.isSelected">
+            <span class="text-[11px] opacity-75 leading-none">{{ day.shortLabel }}</span>
+            <span class="text-[13.5px] font-semibold mt-1 leading-none">{{ day.dayNumber }}</span>
+            @if (day.isToday) {
+              <span
+                class="w-1 h-1 rounded-full mt-1"
+                [class.bg-on-primary]="day.isSelected"
+                [class.bg-tertiary]="!day.isSelected"
+                aria-hidden="true">
+              </span>
+            } @else {
+              <span class="w-1 h-1 mt-1" aria-hidden="true"></span>
+            }
+          </button>
+        }
       </div>
 
-      @if (!agendaService.diaCerrado()) {
-        <m3-button
-          variant="filled"
-          size="md"
-          [morph]="true"
-          icon="nights_stay"
-          [invisible]="closeDayTriggerInvisible()"
-          [viewTransitionName]="closeDayTriggerVtName()"
-          (action)="openCloseDayDialog()">
-          Cerrar día
-        </m3-button>
-      } @else {
+      <m3-button
+        [iconOnly]="true"
+        variant="text"
+        size="sm"
+        icon="chevron_right"
+        ariaLabel="Día siguiente"
+        (action)="shiftDate(1)" />
+
+      @if (!isTodaySelected()) {
         <m3-button
           variant="tonal"
-          size="md"
+          size="xs"
           [morph]="true"
-          icon="arrow_forward"
-          [iconTrailing]="true"
-          [invisible]="closeDayTriggerInvisible()"
-          [viewTransitionName]="closeDayTriggerVtName()"
-          (action)="shiftDate(1)">
-          Ir a mañana
+          (action)="goToToday()">
+          Hoy
         </m3-button>
       }
     </div>
   </header>
 
-  <!-- Selector táctil para celular (< lg): cambia entre Flujo, Hábitos y Pendientes en un toque -->
-  <div class="lg:hidden max-w-full overflow-x-auto scrollbar-none">
+  <!-- Selector táctil para celular (< lg): cambia entre Flujo, Hábitos y Recordatorios con deslizamiento lateral -->
+  <div class="lg:hidden w-full">
     <m3-button-group
+      class="block w-full"
       variant="connected"
-      size="sm"
+      size="xs"
+      customClass="w-full [&>.m3-btn]:flex-auto [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
       ariaLabel="Secciones de la agenda"
+      [showSelectedIcon]="false"
       [options]="mobileTabOptions()"
       [value]="[activeMobileTab()]"
       (selectionChange)="onMobileTabChange($event)" />
   </div>
 
   <!-- Layout responsivo: 1 sección activa en celular / 2 columnas equilibradas en desktop -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start flex-1">
+  <div #agendaPanelsStage class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start flex-1">
     <div
       class="lg:col-span-7 flex flex-col"
       [class.hidden]="activeMobileTab() !== 'FLOW'"
@@ -108,15 +155,15 @@
       <app-agenda-timeline-card
         [itemsByPhase]="agendaService.itemsByPhase()"
         [diaCerrado]="agendaService.diaCerrado()"
+        [isToday]="isTodaySelected()"
         [reflexiones]="agendaService.agenda().reflexiones ?? []"
         [zonaHoraria]="profileService.zonaHoraria()"
         [timeFormat]="layoutService.timeFormat()"
-        [addButtonVtName]="desktopAddVtName()"
-        [addButtonInvisible]="desktopAddInvisible()"
         [isCopyingSchedule]="isCopyingSchedule()"
         (planRequested)="openDesktopAddDialog()"
         (planForPhase)="openPlanDialog({ tipo: 'ENFOQUE', mode: 'new', faseDia: $event, scheduleInTimeline: true })"
         (copyPreviousRequested)="onCopyPreviousSchedule()"
+        (closeDayRequested)="openCloseDayDialog()"
         (focusItem)="onFocusScheduledItem($event)"
         (completeReminder)="onCompleteReminder($event)"
         (markRoutineSeries)="onMarkRoutineSeries($event)"
@@ -155,22 +202,7 @@
     </div>
   </div>
 
-  <!-- FAB Extendido M3 Expressive solo en móvil (< lg) con Container Transform -->
-  @if (!agendaService.diaCerrado()) {
-    <div [class]="fabPositionClass()">
-      <m3-fab
-        variant="tertiary"
-        icon="add"
-        label="Agregar"
-        ariaLabel="Agregar enfoque, hábito o recordatorio"
-        [invisible]="fabInvisible()"
-        [viewTransitionName]="fabVtName()"
-        customClass="hover:!rounded-full active:!scale-[0.97]"
-        (action)="openFabDialog()" />
-    </div>
-  }
-
-  <!-- Diálogo M3 Expressive Unificado: Crear y agendar en un solo paso -->
+  <!-- Diálogo M3 Expressive Unificado: Crear y agendar en un solo paso (Container Transform desde cualquier disparador) -->
   <app-agenda-plan-dialog
     [(open)]="isPlanDialogOpen"
     [diaCerrado]="agendaService.diaCerrado()"
@@ -183,11 +215,11 @@
     [focusMinutes]="layoutService.focusMinutes()"
     [timeFormat]="layoutService.timeFormat()"
     [viewTransitionName]="planDialogVtName()"
-    [managedClose]="planDialogManagedClose()"
+    [managedClose]="true"
     (closeRequested)="closePlanDialog()"
     (submitted)="onPlanSubmitted($event)" />
 
-  <!-- Diálogo M3: Ritual de Cierre del Día (Container Transform desde Cerrar día) -->
+  <!-- Diálogo M3: Ritual de Cierre del Día (Container Transform desde cualquier botón de cierre) -->
   <m3-dialog
     [(open)]="isCloseDayOpen"
     variant="expressive"
@@ -197,7 +229,7 @@
     icon="nights_stay"
     [showCloseButton]="true"
     [viewTransitionName]="closeDayDialogVtName()"
-    [managedClose]="closeDayManagedClose()"
+    [managedClose]="true"
     (closeRequested)="closeCloseDayDialog()">
     <div class="flex flex-col gap-4 py-1">
       <p class="text-[14px] text-muted leading-snug">

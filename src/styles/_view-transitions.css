@@ -267,6 +267,13 @@ html.theme-transitioning::view-transition-new(root) {
   animation: m3ThemeFadeIn 140ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
 }
 
+/* Ensure hover-revealed icon buttons (e.g. schedule actions) stay opaque during Container Transform snapshots */
+.vt-dialog-trigger-active,
+:has(> .vt-dialog-trigger-active),
+:has(> m3-button > .vt-dialog-trigger-active) {
+  opacity: 1 !important;
+}
+
 /* --- 3b. M3 Expressive OpenContainer Transform (FAB / Action Trigger <-> Modal Dialog) --- */
 /* Geometry + dynamic WAAPI color/radius/shadow morph (StageOverlayService) paired with pure
    compositor-only asymmetric content crossfade so triggers expand and return like liquid. */
@@ -496,8 +503,18 @@ html.vt-dialog-close::view-transition-new(root) {
 
 html[data-view-transition] #route-stage,
 html.vt-running #route-stage,
+html.vt-peer-slide #route-stage,
 html[data-view-transition] .vt-nav-shell,
-html.vt-running .vt-nav-shell {
+html.vt-running .vt-nav-shell,
+html.vt-peer-slide .vt-nav-shell,
+html.vt-running .vt-brand,
+html.vt-running .vt-media,
+html.vt-running .vt-form,
+html.vt-running .vt-footer,
+html.vt-peer-slide .vt-brand,
+html.vt-peer-slide .vt-media,
+html.vt-peer-slide .vt-form,
+html.vt-peer-slide .vt-footer {
   view-transition-name: none !important;
 }
 
@@ -546,19 +563,19 @@ html.vt-route-nav::view-transition-new(root) {
   height: 100%;
   mix-blend-mode: normal;
   backface-visibility: hidden;
-  transform-origin: center center;
+  transform-origin: 50% 25%;
 }
 
-/* M3 Pattern 4 — Top Level (Fade-Through): immediate 0ms overlapping handoff on compositor.
-   Outgoing exits briskly (95ms) while incoming rises smoothly from frame 0 (190ms, +8px -> 0). */
+/* M3 Pattern 4 — Top Level (Fade-Through): immediate 0ms overlapping Z-depth handoff on GPU.
+   Outgoing dissolves briskly (90ms) while incoming settles from scale(0.97 -> 1) in 240ms. */
 html.vt-route-nav::view-transition-old(route-stage) {
   z-index: 1;
-  animation: m3RouteFadeOut 95ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: m3RouteFadeOut 90ms cubic-bezier(0.3, 0, 1, 1) both;
 }
 
 html.vt-route-nav::view-transition-new(route-stage) {
   z-index: 2;
-  animation: m3RouteFadeIn 190ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+  animation: m3RouteFadeThroughIn 240ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
 }
 
 @keyframes m3RouteFadeOut {
@@ -571,25 +588,116 @@ html.vt-route-nav::view-transition-new(route-stage) {
   }
 }
 
-@keyframes m3RouteFadeIn {
+@keyframes m3RouteFadeThroughIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: scale3d(0.97, 0.97, 1);
   }
 
   to {
     opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+/* Zen motion scheme: calm pure opacity cross-dissolve without Z-axis scale */
+:root[data-motion-scheme="standard"].vt-route-nav::view-transition-old(route-stage) {
+  animation: m3RouteFadeOut 85ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-route-nav::view-transition-new(route-stage) {
+  animation: m3ThemeFadeIn 160ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+/* --- 5b. Pattern 3 — Lateral Bidirectional Peer Tabs (Scoped Panel Unison Slide, No Fade) --- */
+html.vt-peer-slide {
+  view-transition-name: none;
+}
+
+html.vt-peer-slide::view-transition {
+  pointer-events: none;
+}
+
+html.vt-peer-slide::view-transition-group(root),
+html.vt-peer-slide::view-transition-old(root),
+html.vt-peer-slide::view-transition-new(root) {
+  display: none;
+  animation: none;
+}
+
+::view-transition-group(peer-panel) {
+  animation: none;
+  overflow: clip;
+}
+
+::view-transition-image-pair(peer-panel) {
+  isolation: isolate;
+}
+
+::view-transition-old(peer-panel),
+::view-transition-new(peer-panel) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
+}
+
+html.vt-peer-slide.vt-peer-forward::view-transition-old(peer-panel) {
+  animation: m3LateralOutLeft var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+html.vt-peer-slide.vt-peer-forward::view-transition-new(peer-panel) {
+  animation: m3LateralInRight var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+html.vt-peer-slide.vt-peer-backward::view-transition-old(peer-panel) {
+  animation: m3LateralOutRight var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+html.vt-peer-slide.vt-peer-backward::view-transition-new(peer-panel) {
+  animation: m3LateralInLeft var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+@keyframes m3LateralOutLeft {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes m3LateralInRight {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  to {
     transform: translate3d(0, 0, 0);
   }
 }
 
-/* Zen motion scheme: immediate calm opacity cross-dissolve without vertical glide */
-:root[data-motion-scheme="standard"].vt-route-nav::view-transition-old(route-stage) {
-  animation: m3ThemeFadeOut 85ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+@keyframes m3LateralOutRight {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
 }
 
-:root[data-motion-scheme="standard"].vt-route-nav::view-transition-new(route-stage) {
-  animation: m3ThemeFadeIn 140ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+@keyframes m3LateralInLeft {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 /* --- 6. Reduced Motion Accessibility --- */
@@ -615,6 +723,9 @@ html.vt-route-nav::view-transition-new(route-stage) {
   ::view-transition-group(route-stage),
   ::view-transition-old(route-stage),
   ::view-transition-new(route-stage),
+  ::view-transition-group(peer-panel),
+  ::view-transition-old(peer-panel),
+  ::view-transition-new(peer-panel),
   ::view-transition-group(auth-media),
   ::view-transition-group(auth-form),
   ::view-transition-group(auth-brand),

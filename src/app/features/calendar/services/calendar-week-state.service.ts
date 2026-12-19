@@ -79,6 +79,7 @@ export interface CalendarWeekDay {
   readonly items: readonly AgendaItem[];
   readonly itemsByPhase: Readonly<Record<FaseDia, readonly AgendaItem[]>>;
   readonly activeHabitsCount: number;
+  readonly focusMinutes: number;
   readonly completedCount: number;
   readonly totalCount: number;
 }
@@ -91,6 +92,17 @@ export interface CalendarWeekSummary {
   readonly focusCount: number;
   readonly routineCount: number;
   readonly reminderCount: number;
+  readonly totalFocusMinutes: number;
+}
+
+export function formatFocusMinutes(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  if (safe === 0) return '';
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
 }
 
 export interface MoveBlockResult {
@@ -230,6 +242,7 @@ export class CalendarWeekStateService {
     const historyMap = this.historyByDateSignal();
     const selected = this.selectedDaySignal();
     const allRoutines = this.agendaService.rutinas();
+    const cycleMinutes = this.layoutService.focusMinutes();
 
     return dates.map((iso) => {
       const entry = historyMap[iso];
@@ -237,6 +250,13 @@ export class CalendarWeekStateService {
       const items = sortItemsChronologically(entry?.items ?? []);
       const completedCount = items.filter((item) => Boolean(item.completado)).length;
       const activeHabitsCount = allRoutines.filter((r) => routineAppliesOnDate(r, iso)).length;
+      const focusMinutes = items.reduce(
+        (sum, item) =>
+          item.tipo === 'ENFOQUE'
+            ? sum + Math.max(1, item.pomodorosEstimados ?? 1) * cycleMinutes
+            : sum,
+        0
+      );
 
       return {
         iso,
@@ -249,6 +269,7 @@ export class CalendarWeekStateService {
         items,
         itemsByPhase: groupItemsByPhase(items),
         activeHabitsCount,
+        focusMinutes,
         completedCount,
         totalCount: items.length,
       };
@@ -279,11 +300,13 @@ export class CalendarWeekStateService {
     let focusCount = 0;
     let routineCount = 0;
     let reminderCount = 0;
+    let totalFocusMinutes = 0;
 
     for (const day of days) {
       if (day.diaCerrado) closedDaysCount++;
       totalBlocks += day.totalCount;
       completedBlocks += day.completedCount;
+      totalFocusMinutes += day.focusMinutes;
       for (const item of day.items) {
         if (item.tipo === 'ENFOQUE') focusCount++;
         else if (item.tipo === 'RUTINA') routineCount++;
@@ -302,6 +325,7 @@ export class CalendarWeekStateService {
       focusCount,
       routineCount,
       reminderCount,
+      totalFocusMinutes,
     };
   });
 

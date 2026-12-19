@@ -152,15 +152,15 @@ export function formatTime24h(hour12: number, minute: number, period: M3TimePeri
         }
       </div>
 
-      <!-- Quick tactile hour chips (1 tap on mobile & desktop) -->
+      <!-- Quick tactile hour chips (single crisp 4-column row on mobile & desktop) -->
       @if (presets().length > 0) {
-        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Horarios rápidos">
+        <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Horarios rápidos">
           @for (slot of presets(); track slot) {
             <button
               type="button"
               [attr.aria-pressed]="value() === slot"
               (click)="selectPreset(slot)"
-              class="state-layer focus-ring-m3 h-8 px-3 text-[13px] tabular-nums transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer"
+              class="state-layer focus-ring-m3 h-8 px-1.5 sm:px-2.5 text-[12px] sm:text-[13px] whitespace-nowrap tabular-nums text-center transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer"
               [class.rounded-full]="value() === slot"
               [class.bg-sec-box]="value() === slot"
               [class.text-on-sec-box]="value() === slot"

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import { HistorialDia, Recordatorio, RutinaDiaria } from '../../../../core/models/agenda.model';
 import { Idea } from '../../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
@@ -153,6 +154,11 @@ describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
 
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
+
+    const stageOverlay = TestBed.inject(StageOverlayService);
+    spyOn(stageOverlay, 'runPeerSlide').and.callFake((_dir, update) => {
+      update();
+    });
 
     fixture = TestBed.createComponent(DashboardPageComponent);
     component = fixture.componentInstance;

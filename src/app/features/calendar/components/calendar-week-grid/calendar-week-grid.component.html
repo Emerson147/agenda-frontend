@@ -5,7 +5,7 @@
   shape="xl"
   customClass="flex-1 flex flex-col gap-5">
   <section aria-label="Calendario semanal" class="flex-1 flex flex-col gap-5">
-    <!-- MÓVIL (< lg): Selector táctil de 7 días + flujo por franjas del día elegido -->
+    <!-- MÓVIL (< lg): Tira semanal L–D + hoja diaria por 3 franjas con deslizamiento Patrón 3 -->
     <div class="lg:hidden flex flex-col gap-4">
       <div class="grid grid-cols-7 gap-1" role="tablist" aria-label="Días de la semana">
         @for (day of days(); track day.iso; let i = $index) {
@@ -14,7 +14,7 @@
             role="tab"
             [attr.aria-selected]="day.isSelected"
             [attr.tabindex]="day.isSelected ? 0 : -1"
-            (click)="daySelected.emit(day.iso)"
+            (click)="selectMobileDay(day.iso)"
             (keydown)="onMobileTabKeydown($event, i)"
             [class]="getMobileDayTabClass(day)">
             <span class="text-[11px] font-semibold tracking-wide opacity-80">{{ day.weekdayShort }}</span>
@@ -30,16 +30,21 @@
         }
       </div>
 
-      <!-- Detalle por franja del día activo en móvil -->
+      <!-- Detalle Hobonichi por 3 franjas del día activo en móvil -->
       @if (selectedDay(); as activeDay) {
-        <div class="flex flex-col gap-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[15px] font-medium text-main">
+        <div #mobileDayStage class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-outline-sub/40">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-serif text-[18px] text-main leading-none shrink-0">
                 {{ activeDay.weekdayShort }} {{ activeDay.dayNumber }}
               </span>
+              @if (activeDay.focusMinutes > 0) {
+                <span class="text-[12px] font-medium text-tertiary tabular-nums shrink-0">
+                  · {{ formatFocusLoad(activeDay.focusMinutes) }} foco
+                </span>
+              }
               @if (activeDay.diaCerrado) {
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-box text-[12px] text-muted">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-box text-[12px] text-muted shrink-0">
                   <span class="material-symbols-rounded text-[14px] text-tertiary" aria-hidden="true">nights_stay</span>
                   Sellado
                 </span>
@@ -49,22 +54,36 @@
             <m3-button
               variant="text"
               size="xs"
-              icon="open_in_new"
+              icon="arrow_forward"
+              [iconTrailing]="true"
               (action)="openInAgenda.emit(activeDay.iso)">
-              Abrir día
+              Abrir en Agenda
             </m3-button>
           </div>
 
-          @if (activeDay.items.length > 0) {
-            <div class="flex flex-col gap-4">
-              @for (phase of phases; track phase.id) {
-                @if (activeDay.itemsByPhase[phase.id].length > 0) {
-                  <div class="flex flex-col gap-2">
-                    <div class="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-muted">
-                      <span class="material-symbols-rounded text-[15px] text-tertiary" aria-hidden="true">{{ phase.icon }}</span>
-                      <span>{{ phase.label }}</span>
-                    </div>
+          <div class="flex flex-col gap-4">
+            @for (phase of phases; track phase.id) {
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-[12.5px] font-medium text-main">
+                    <span class="material-symbols-rounded text-[15px] text-tertiary" aria-hidden="true">{{ phase.icon }}</span>
+                    <span>{{ phase.label }}</span>
+                    <span class="text-[11.5px] font-normal text-muted tabular-nums">{{ formatPhaseHint(phase.id) }}</span>
+                  </div>
 
+                  @if (!activeDay.diaCerrado && activeDay.itemsByPhase[phase.id].length > 0) {
+                    <button
+                      type="button"
+                      (click)="addForDay.emit({ fecha: activeDay.iso, faseDia: phase.id })"
+                      [attr.aria-label]="'Agregar bloque en ' + phase.label"
+                      class="state-layer focus-ring-m3 w-7 h-7 rounded-full text-muted hover:text-main hover:bg-surface-box grid place-items-center cursor-pointer">
+                      <span class="material-symbols-rounded text-[16px]" aria-hidden="true">add</span>
+                    </button>
+                  }
+                </div>
+
+                <div class="ms-2 ps-3 border-s border-outline-sub/55">
+                  @if (activeDay.itemsByPhase[phase.id].length > 0) {
                     <ul class="flex flex-col gap-2" role="list">
                       @for (item of activeDay.itemsByPhase[phase.id]; track item.tipo + '-' + item.itemId) {
                         <li [class]="getBlockCardClass(item, activeDay.iso, activeDay.diaCerrado)">
@@ -133,42 +152,39 @@
                         </li>
                       }
                     </ul>
-                  </div>
-                }
-              }
-            </div>
-          } @else {
-            <div class="py-8 px-4 rounded-m3-xl bg-surface-box/70 text-center flex flex-col items-center gap-3">
-              <p class="text-[14px] text-muted">
-                Sin bloques con horario en esta fecha.
-              </p>
-              @if (!activeDay.diaCerrado) {
-                <m3-button
-                  variant="tonal"
-                  size="sm"
-                  [morph]="true"
-                  icon="add"
-                  (action)="addForDay.emit({ fecha: activeDay.iso })">
-                  Agregar bloque
-                </m3-button>
-              }
-            </div>
-          }
+                  } @else if (!activeDay.diaCerrado) {
+                    <button
+                      type="button"
+                      (click)="addForDay.emit({ fecha: activeDay.iso, faseDia: phase.id })"
+                      [attr.aria-label]="'Agregar bloque el ' + activeDay.weekdayShort + ' ' + activeDay.dayNumber + ' en ' + phase.label"
+                      class="focus-ring-m3 w-full py-2.5 px-2 text-start border-b border-dashed border-outline-sub/55 hover:border-tertiary/70 hover:bg-surface-box/55 rounded-t-m3-md flex items-center justify-between gap-2 text-[13px] text-muted hover:text-main transition-colors cursor-pointer">
+                      <span>Franja libre</span>
+                      <span class="inline-flex items-center gap-0.5 text-[12px] text-tertiary font-medium">
+                        <span class="material-symbols-rounded text-[15px]" aria-hidden="true">add</span>
+                        Agendar
+                      </span>
+                    </button>
+                  } @else {
+                    <p class="py-1.5 text-[12.5px] text-muted/75">Sin bloques en esta franja.</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </div>
       }
     </div>
 
-    <!-- DESKTOP (lg+): Matriz Semanal por Franjas Sincronizadas (Mañana · Tarde · Noche × LUN → DOM) -->
+    <!-- DESKTOP (lg+): Matriz Semanal Hobonichi Weeks (Mañana · Tarde · Noche × LUN → DOM) -->
     <div class="hidden lg:flex flex-col flex-1 gap-3">
-      <!-- Cabecera alineada con columna de franja + 7 días -->
-      <div class="grid grid-cols-[5.5rem_repeat(7,minmax(0,1fr))] xl:grid-cols-[6.25rem_repeat(7,minmax(0,1fr))] gap-1 pb-2 border-b border-outline-sub/50 items-end">
-        <div class="px-1 pb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-          <span class="material-symbols-rounded text-[15px]" aria-hidden="true">schedule</span>
-          <span>Franja</span>
+      <!-- Cabecera alineada con columna de franja + 7 días (sin repetir "Agenda" 7 veces) -->
+      <div class="grid grid-cols-[4.75rem_repeat(7,minmax(0,1fr))] xl:grid-cols-[5.5rem_repeat(7,minmax(0,1fr))] gap-1 pb-2 border-b border-outline-sub/50 items-end">
+        <div class="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+          Franja
         </div>
 
         @for (day of days(); track day.iso) {
-          <div class="flex flex-col items-center gap-1.5">
+          <div class="group/col flex flex-col items-center gap-1">
             <button
               type="button"
               (click)="daySelected.emit(day.iso)"
@@ -182,21 +198,33 @@
               </span>
             </button>
 
-            <div class="flex items-center gap-1 h-5">
-              @if (day.diaCerrado) {
-                <span
-                  class="material-symbols-rounded text-[15px] text-tertiary"
-                  title="Jornada sellada"
-                  aria-label="Jornada sellada">
-                  nights_stay
-                </span>
-              }
+            <div class="relative flex items-center justify-center h-5 w-full">
+              <div
+                class="flex items-center justify-center gap-1 group-hover/col:opacity-0 group-focus-within/col:opacity-0 transition-opacity"
+                aria-hidden="false">
+                @if (day.diaCerrado) {
+                  <span
+                    class="material-symbols-rounded text-[14px] text-tertiary/85"
+                    title="Jornada sellada"
+                    aria-label="Jornada sellada">
+                    nights_stay
+                  </span>
+                }
+                @if (day.focusMinutes > 0) {
+                  <span
+                    class="text-[11px] font-medium text-tertiary tabular-nums whitespace-nowrap"
+                    [title]="'Carga estimada de enfoque: ' + formatFocusLoad(day.focusMinutes)">
+                    {{ formatFocusLoad(day.focusMinutes) }}
+                  </span>
+                }
+              </div>
+
               <button
                 type="button"
                 (click)="openInAgenda.emit(day.iso)"
-                class="focus-ring-m3 rounded-m3-xs px-1 text-[11px] font-medium text-muted hover:text-main transition-colors cursor-pointer"
+                class="focus-ring-m3 absolute inset-0 mx-auto w-fit rounded-m3-xs px-1.5 flex items-center justify-center text-[11px] font-medium text-muted hover:text-main opacity-0 group-hover/col:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer whitespace-nowrap"
                 [title]="'Abrir ' + day.weekdayShort + ' ' + day.dayNumber + ' en Agenda'">
-                Agenda
+                Abrir →
               </button>
             </div>
           </div>
@@ -206,14 +234,14 @@
       <!-- 3 Carriles horizontales sincronizados (Mañana / Tarde / Noche) -->
       <div class="flex flex-col divide-y divide-outline-sub/40 flex-1">
         @for (phase of phases; track phase.id) {
-          <div class="grid grid-cols-[5.5rem_repeat(7,minmax(0,1fr))] xl:grid-cols-[6.25rem_repeat(7,minmax(0,1fr))] divide-x divide-outline-sub/30 flex-1">
-            <!-- Riel izquierdo de franja -->
-            <div class="pe-2 py-3 flex flex-col justify-start gap-1">
-              <div class="flex items-center gap-1.5 text-main">
-                <span class="material-symbols-rounded text-[16px] text-tertiary" aria-hidden="true">{{ phase.icon }}</span>
-                <span class="text-[13px] font-medium leading-none">{{ phase.label }}</span>
+          <div class="grid grid-cols-[4.75rem_repeat(7,minmax(0,1fr))] xl:grid-cols-[5.5rem_repeat(7,minmax(0,1fr))] divide-x divide-outline-sub/30 flex-1">
+            <!-- Riel izquierdo compacto de franja (sin romper am/pm) -->
+            <div class="pe-1.5 py-2.5 flex flex-col justify-start gap-1">
+              <div class="flex items-center gap-1 text-main">
+                <span class="material-symbols-rounded text-[15px] text-tertiary shrink-0" aria-hidden="true">{{ phase.icon }}</span>
+                <span class="text-[12.5px] font-medium leading-none truncate">{{ phase.label }}</span>
               </div>
-              <span class="text-[11px] text-muted tabular-nums ps-0.5 leading-snug">
+              <span class="text-[10.5px] text-muted tabular-nums whitespace-nowrap leading-none">
                 {{ formatPhaseHint(phase.id) }}
               </span>
             </div>
@@ -337,43 +365,30 @@
         }
       </div>
 
-      <!-- Leyenda semántica M3 + guía visible de gestos para cualquier usuario -->
-      <div class="flex flex-col gap-2 pt-2.5 border-t border-outline-sub/45 text-[12px] text-muted">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-4">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-tertiary" aria-hidden="true"></span>
-              Enfoque profundo
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-secondary" aria-hidden="true"></span>
-              Hábito / Rutina
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-outline" aria-hidden="true"></span>
-              Recordatorio
-            </span>
-          </div>
-
+      <!-- Pie editorial Hobonichi Weeks en 1 sola línea serena -->
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-outline-sub/45 text-[11.5px] text-muted">
+        <div class="flex flex-wrap items-center gap-3.5">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-tertiary" aria-hidden="true"></span>
+            Enfoque
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+            Hábito
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-outline" aria-hidden="true"></span>
+            Recordatorio
+          </span>
+          <span class="text-outline-sub" aria-hidden="true">·</span>
           <span class="tabular-nums">
-            {{ selectedDay().weekdayShort }} {{ selectedDay().dayNumber }} · {{ selectedDay().activeHabitsCount }} hábitos activos
+            {{ selectedDay().weekdayShort }} {{ selectedDay().dayNumber }} · {{ selectedDay().activeHabitsCount }} hábitos
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted/90">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="material-symbols-rounded leading-none" style="font-size: 14px" aria-hidden="true">drag_indicator</span>
-            Arrastra un bloque para moverlo
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <kbd class="px-1.5 py-0.5 rounded-m3-xs bg-surface-box border border-outline-sub/60 font-sans text-[10px] font-semibold text-main leading-none">Ctrl</kbd>
-            + arrastrar para duplicar
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="material-symbols-rounded leading-none" style="font-size: 14px" aria-hidden="true">schedule</span>
-            Clic en cualquier bloque para cambiar su hora
-          </span>
-        </div>
+        <span class="text-[11px] text-muted/85">
+          Arrastra para mover · <kbd class="px-1 py-0.5 rounded-m3-xs bg-surface-box border border-outline-sub/55 font-sans text-[10px] font-semibold text-main leading-none">Ctrl</kbd> duplica · Clic reprograma
+        </span>
       </div>
     </div>
   </section>

@@ -1,15 +1,22 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import { AgendaItem, FaseDia } from '../../../../core/models/agenda.model';
 import {
-  TimeFormat,
-  formatPhaseRange,
-  formatTimeDisplay,
-} from '../../../../core/utils/time-format.util';
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
+import { AgendaItem, FaseDia } from '../../../../core/models/agenda.model';
+import { TimeFormat, formatTimeDisplay } from '../../../../core/utils/time-format.util';
 import { M3ButtonComponent, M3CardComponent } from '../../../../shared/ui';
 import {
   CALENDAR_PHASES,
   CalendarWeekDay,
+  formatFocusMinutes,
 } from '../../services/calendar-week-state.service';
 
 export interface CalendarAddBlockEvent {
@@ -50,6 +57,8 @@ interface ActiveDragPayload {
 })
 export class CalendarWeekGridComponent {
   private readonly document = inject(DOCUMENT);
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly mobileDayStage = viewChild<ElementRef<HTMLElement>>('mobileDayStage');
   readonly phases = CALENDAR_PHASES;
 
   readonly days = input.required<readonly CalendarWeekDay[]>();
@@ -129,13 +138,16 @@ export class CalendarWeekGridComponent {
   getLaneCellClass(day: CalendarWeekDay, fase: FaseDia): string {
     const isDropOver = this.isCellDropTarget(day, fase);
     const base =
-      'group/cell p-2 flex flex-col gap-2 min-w-0 min-h-[124px] transition-colors m3-transition-fast';
+      'group/cell p-1.5 flex flex-col gap-1.5 min-w-0 min-h-[120px] transition-colors m3-transition-fast';
 
     if (isDropOver) {
       return `${base} bg-tertiary-box/45 ring-2 ring-inset ring-tertiary/60 rounded-m3-md`;
     }
+    if (day.diaCerrado) {
+      return `${base} bg-surface-box/35 opacity-80`;
+    }
     if (day.isSelected) {
-      return `${base} bg-surface-box/45`;
+      return `${base} bg-surface-box/55`;
     }
     return base;
   }
@@ -182,12 +194,39 @@ export class CalendarWeekGridComponent {
     return classes.join(' ');
   }
 
+  formatFocusLoad(minutes: number): string {
+    return formatFocusMinutes(minutes);
+  }
+
   formatTime(hhmm: string | null | undefined): string {
     return formatTimeDisplay(hhmm, this.timeFormat());
   }
 
   formatPhaseHint(fase: FaseDia): string {
-    return formatPhaseRange(fase, this.timeFormat());
+    if (this.timeFormat() === '24h') {
+      if (fase === 'MANANA') return '06 – 12h';
+      if (fase === 'TARDE') return '12 – 19h';
+      return '19 – 24h';
+    }
+    if (fase === 'MANANA') return '6am – 12pm';
+    if (fase === 'TARDE') return '12 – 7pm';
+    return '7pm – 12am';
+  }
+
+  selectMobileDay(iso: string): void {
+    const list = this.days();
+    const currentIdx = list.findIndex((d) => d.isSelected);
+    const nextIdx = list.findIndex((d) => d.iso === iso);
+    if (nextIdx < 0 || nextIdx === currentIdx) return;
+
+    const direction = nextIdx < currentIdx ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.daySelected.emit(iso);
+      },
+      this.mobileDayStage()?.nativeElement
+    );
   }
 
   getBlockMeta(item: AgendaItem): string {
@@ -268,7 +307,7 @@ export class CalendarWeekGridComponent {
 
     if (nextIndex !== null) {
       event.preventDefault();
-      this.daySelected.emit(list[nextIndex].iso);
+      this.selectMobileDay(list[nextIndex].iso);
     }
   }
 

@@ -99,7 +99,7 @@ export class RouteTransitionCoordinator {
       return;
     }
 
-    // M3 Pattern 4 — Top Level (Fade-Through): peer shell destinations have no lateral X order.
+    // M3 Pattern 4 — Top Level (Fade-Through): independent root modules use Z-axis depth, no X slide.
     this.preTaggedRouteNav = false;
     this.activeTransitions++;
     const seq = ++this.transitionSeq;

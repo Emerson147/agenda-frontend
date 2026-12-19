@@ -1,9 +1,24 @@
 import { DOCUMENT } from '@angular/common';
-import { ApplicationRef, Injector, NgZone, TemplateRef, inject, Injectable, signal } from '@angular/core';
+import {
+  ApplicationRef,
+  DestroyRef,
+  Injector,
+  Injectable,
+  NgZone,
+  TemplateRef,
+  inject,
+  signal,
+} from '@angular/core';
 
 export interface ViewTransitionOptions {
   readonly isExiting?: boolean;
   readonly rootClass?: string;
+}
+
+export type PeerSlideDirection = 'forward' | 'backward';
+
+export interface DialogTransformHandle {
+  readonly triggerEl: HTMLElement | null;
 }
 
 interface DialogSurfaceSnapshot {
@@ -13,6 +28,10 @@ interface DialogSurfaceSnapshot {
 }
 
 const DIALOG_VT_NAME = 'dialog-transform';
+const PEER_VT_NAME = 'peer-panel';
+const TRIGGER_ACTIVE_CLASS = 'vt-dialog-trigger-active';
+const TRIGGER_MAX_AGE_MS = 700;
+const INTERACTIVE_TRIGGER_SELECTOR = 'button, a, [role="button"]';
 const DEFAULT_DIALOG_RADIUS = '28px';
 const DEFAULT_TRIGGER_RADIUS = '16px';
 
@@ -23,13 +42,251 @@ export class StageOverlayService {
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
   private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
   private transitionSeq = 0;
+  private peerSlideSeq = 0;
   private activeGroupAnim: Animation | null = null;
+  private lastTriggerEl: HTMLElement | null = null;
+  private lastTriggerAt = 0;
+  private activeHiddenTrigger: HTMLElement | null = null;
+  private activePeerEl: HTMLElement | null = null;
 
   readonly isOverlayOpen = signal<boolean>(false);
   readonly hasExternalHost = signal<boolean>(false);
   readonly overlayTemplate = signal<TemplateRef<unknown> | null>(null);
   readonly overlayInjector = signal<Injector | null>(null);
+
+  constructor() {
+    this.installTriggerCaptureListeners();
+  }
+
+  private installTriggerCaptureListeners(): void {
+    const doc = this.document;
+    if (!doc || typeof doc.addEventListener !== 'function') return;
+
+    const record = (event: Event) => {
+      const el = this.extractInteractiveElement(event.target);
+      if (el) {
+        this.lastTriggerEl = el;
+        this.lastTriggerAt = Date.now();
+      }
+    };
+
+    this.ngZone.runOutsideAngular(() => {
+      doc.addEventListener('pointerdown', record, { capture: true, passive: true });
+      doc.addEventListener('click', record, { capture: true, passive: true });
+      this.destroyRef.onDestroy(() => {
+        doc.removeEventListener('pointerdown', record, true);
+        doc.removeEventListener('click', record, true);
+      });
+    });
+  }
+
+  private extractInteractiveElement(node: EventTarget | null): HTMLElement | null {
+    if (!(node instanceof Element)) return null;
+    const match = node.closest(INTERACTIVE_TRIGGER_SELECTOR);
+    if (!(match instanceof HTMLElement)) return null;
+    // Ignore triggers inside an already-open dialog so closing buttons never overwrite openers
+    if (match.closest('dialog[open]')) return null;
+    return match;
+  }
+
+  resolveTriggerElement(explicit?: Event | HTMLElement | null): HTMLElement | null {
+    if (explicit instanceof HTMLElement) {
+      return explicit.isConnected ? explicit : null;
+    }
+    if (explicit && typeof explicit === 'object' && 'target' in explicit) {
+      const current = (explicit as Event).currentTarget;
+      if (current instanceof HTMLElement && current.isConnected) {
+        return current;
+      }
+      const fromTarget = this.extractInteractiveElement((explicit as Event).target);
+      if (fromTarget && fromTarget.isConnected) {
+        return fromTarget;
+      }
+    }
+
+    if (
+      this.lastTriggerEl &&
+      this.lastTriggerEl.isConnected &&
+      Date.now() - this.lastTriggerAt <= TRIGGER_MAX_AGE_MS
+    ) {
+      return this.lastTriggerEl;
+    }
+
+    const active = this.document?.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active.matches?.(INTERACTIVE_TRIGGER_SELECTOR) &&
+      !active.closest('dialog[open]')
+    ) {
+      return active;
+    }
+
+    return null;
+  }
+
+  private isElementLayoutVisible(el: HTMLElement | null): el is HTMLElement {
+    if (!el || !el.isConnected) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  private restoreHiddenTrigger(el: HTMLElement | null): void {
+    if (!el) return;
+    el.style.visibility = '';
+    el.style.viewTransitionName = '';
+    el.classList.remove(TRIGGER_ACTIVE_CLASS);
+    if (this.activeHiddenTrigger === el) {
+      this.activeHiddenTrigger = null;
+    }
+  }
+
+  /**
+   * Opens a modal dialog with M3 Expressive OpenContainer Transform directly from
+   * any clicked trigger button, without requiring per-button viewTransitionName signals.
+   * When opened programmatically without a visible trigger element, updates directly.
+   */
+  openDialogFromTrigger(
+    update: () => void,
+    explicitTrigger?: Event | HTMLElement | null
+  ): DialogTransformHandle {
+    if (this.activeHiddenTrigger) {
+      this.restoreHiddenTrigger(this.activeHiddenTrigger);
+    }
+
+    const useVt = this.hasViewTransitions() && !this.prefersReducedMotion();
+    const candidate = useVt ? this.resolveTriggerElement(explicitTrigger) : null;
+    const triggerEl = this.isElementLayoutVisible(candidate) ? candidate : null;
+
+    if (!triggerEl) {
+      update();
+      return { triggerEl: null };
+    }
+
+    this.activeHiddenTrigger = triggerEl;
+    triggerEl.classList.add(TRIGGER_ACTIVE_CLASS);
+    triggerEl.style.viewTransitionName = DIALOG_VT_NAME;
+
+    this.runViewTransition(
+      () => {
+        triggerEl.style.viewTransitionName = '';
+        triggerEl.style.visibility = 'hidden';
+        update();
+      },
+      undefined,
+      { rootClass: 'vt-dialog-open' }
+    );
+
+    return { triggerEl };
+  }
+
+  /**
+   * Closes a modal dialog and morphs it smoothly back into its originating trigger button.
+   */
+  closeDialogToTrigger(
+    handle: DialogTransformHandle | null,
+    update: () => void,
+    cleanup?: () => void
+  ): void {
+    const triggerEl = handle?.triggerEl ?? null;
+    const useVt = this.hasViewTransitions() && !this.prefersReducedMotion();
+
+    if (!triggerEl || !useVt) {
+      this.restoreHiddenTrigger(triggerEl);
+      update();
+      cleanup?.();
+      return;
+    }
+
+    const canMorphBack = this.isElementLayoutVisible(triggerEl);
+
+    this.runViewTransition(
+      () => {
+        update();
+        if (canMorphBack) {
+          triggerEl.classList.add(TRIGGER_ACTIVE_CLASS);
+          triggerEl.style.visibility = '';
+          triggerEl.style.viewTransitionName = DIALOG_VT_NAME;
+        } else {
+          this.restoreHiddenTrigger(triggerEl);
+        }
+      },
+      () => {
+        this.restoreHiddenTrigger(triggerEl);
+        cleanup?.();
+      },
+      { isExiting: true, rootClass: 'vt-dialog-close' }
+    );
+  }
+
+  /**
+   * M3 Pattern 3 — Lateral Bidirectional Peer Slide (No Fade, 250ms medium1 + standard).
+   * Slides outgoing and incoming peer tab panels in unison inside `targetEl`'s clipped box.
+   */
+  runPeerSlide(
+    direction: PeerSlideDirection,
+    update: () => void,
+    targetEl?: HTMLElement | null
+  ): void {
+    const doc = this.document as unknown as {
+      startViewTransition?: (cb: () => void) => {
+        ready?: Promise<unknown>;
+        updateCallbackDone?: Promise<unknown>;
+        finished?: Promise<unknown>;
+      };
+      documentElement?: HTMLElement;
+    };
+
+    if (
+      !targetEl ||
+      !targetEl.isConnected ||
+      typeof doc?.startViewTransition !== 'function' ||
+      this.prefersReducedMotion()
+    ) {
+      update();
+      this.safeTick();
+      return;
+    }
+
+    const rootEl = doc.documentElement;
+    const seq = ++this.peerSlideSeq;
+
+    if (this.activePeerEl && this.activePeerEl !== targetEl) {
+      this.activePeerEl.style.viewTransitionName = '';
+    }
+    this.activePeerEl = targetEl;
+    targetEl.style.viewTransitionName = PEER_VT_NAME;
+
+    rootEl?.classList.remove('vt-peer-forward', 'vt-peer-backward');
+    rootEl?.classList.add(
+      'vt-peer-slide',
+      direction === 'backward' ? 'vt-peer-backward' : 'vt-peer-forward'
+    );
+
+    const transition = doc.startViewTransition(() => {
+      update();
+      this.safeTick();
+    });
+
+    transition?.ready?.catch(() => undefined);
+    transition?.updateCallbackDone?.catch(() => undefined);
+
+    const finalize = () => {
+      if (this.peerSlideSeq !== seq) return;
+      rootEl?.classList.remove('vt-peer-slide', 'vt-peer-forward', 'vt-peer-backward');
+      if (this.activePeerEl) {
+        this.activePeerEl.style.viewTransitionName = '';
+        this.activePeerEl = null;
+      }
+    };
+
+    if (transition?.finished) {
+      transition.finished.catch(() => undefined).finally(finalize);
+    } else {
+      finalize();
+    }
+  }
 
   registerHost(): void {
     this.hasExternalHost.set(true);

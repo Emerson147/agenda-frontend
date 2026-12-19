@@ -72,6 +72,8 @@ describe('RouteTransitionCoordinator', () => {
 
     coordinator.onViewTransitionCreated(second.info);
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
+    expect(doc.documentElement.classList.contains('vt-nav-backward')).toBeFalse();
+    expect(doc.documentElement.classList.contains('vt-nav-forward')).toBeFalse();
 
     first.rejectFinished(new DOMException('Aborted', 'AbortError'));
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -118,6 +120,7 @@ describe('RouteTransitionCoordinator', () => {
 
     events$.next(new NavigationStart(1, '/calendar'));
     expect(testDoc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
+    expect(testDoc.documentElement.classList.contains('vt-nav-forward')).toBeFalse();
 
     events$.next(new NavigationCancel(1, '/calendar', 'guard'));
     expect(testDoc.documentElement.classList.contains('vt-route-nav')).toBeFalse();

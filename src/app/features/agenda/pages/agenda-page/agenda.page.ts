@@ -1,17 +1,21 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, finalize, switchMap } from 'rxjs';
-import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
+import {
+  DialogTransformHandle,
+  StageOverlayService,
+} from '../../../../core/dialog/stage-overlay.service';
 import {
   AgendaItem,
   DiaSemana,
@@ -32,7 +36,6 @@ import {
   M3ButtonGroupComponent,
   M3ButtonGroupOption,
   M3DialogComponent,
-  M3FabComponent,
   M3LinearProgressComponent,
   M3SnackbarComponent,
   M3TextFieldComponent,
@@ -47,7 +50,12 @@ import { AgendaRoutinesCardComponent } from '../../components/agenda-routines-ca
 import { AgendaTimelineCardComponent } from '../../components/agenda-timeline-card/agenda-timeline-card.component';
 
 export type AgendaMobileTab = 'FLOW' | 'ROUTINES' | 'REMINDERS';
-type AgendaVtSource = 'fab' | 'desktop-add' | 'close-day' | null;
+
+const MOBILE_TAB_ORDER: Readonly<Record<AgendaMobileTab, number>> = {
+  FLOW: 0,
+  ROUTINES: 1,
+  REMINDERS: 2,
+};
 
 const DEFAULT_CLOSE_QUESTIONS: readonly string[] = [
   '¿Qué logré avanzar hoy con presencia?',
@@ -63,7 +71,6 @@ const DEFAULT_CLOSE_QUESTIONS: readonly string[] = [
     M3ButtonComponent,
     M3ButtonGroupComponent,
     M3DialogComponent,
-    M3FabComponent,
     M3LinearProgressComponent,
     M3SnackbarComponent,
     M3TextFieldComponent,
@@ -80,7 +87,6 @@ const DEFAULT_CLOSE_QUESTIONS: readonly string[] = [
 })
 export class AgendaPage {
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly stageOverlay = inject(StageOverlayService);
   readonly agendaService = inject(AgendaService);
@@ -88,7 +94,10 @@ export class AgendaPage {
   readonly profileService = inject(PracticanteProfileService);
   readonly layoutService = inject(LayoutService);
 
+  private readonly agendaPanelsStage = viewChild<ElementRef<HTMLElement>>('agendaPanelsStage');
   private readonly todayIso = formatLocalIsoDate(new Date());
+  private planDialogHandle: DialogTransformHandle | null = null;
+  private closeDayDialogHandle: DialogTransformHandle | null = null;
 
   readonly activeMobileTab = signal<AgendaMobileTab>('FLOW');
   readonly snackbarOpen = signal(false);
@@ -105,85 +114,77 @@ export class AgendaPage {
   readonly isClosingDay = signal(false);
   readonly isCopyingSchedule = signal(false);
 
-  // Container Transform ownership (strictly one element holds view-transition-name per snapshot)
-  readonly activeVtSource = signal<AgendaVtSource>(null);
-
-  readonly fabVtName = computed(() =>
-    this.activeVtSource() === 'fab' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
-  );
-  readonly fabInvisible = computed(
-    () => this.activeVtSource() === 'fab' && this.isPlanDialogOpen()
-  );
-  readonly desktopAddVtName = computed(() =>
-    this.activeVtSource() === 'desktop-add' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
-  );
-  readonly desktopAddInvisible = computed(
-    () => this.activeVtSource() === 'desktop-add' && this.isPlanDialogOpen()
-  );
+  // Container Transform ownership (strictly one open dialog holds dialog-transform at a time)
   readonly planDialogVtName = computed(() =>
-    (this.activeVtSource() === 'fab' || this.activeVtSource() === 'desktop-add') &&
-    this.isPlanDialogOpen()
-      ? 'dialog-transform'
-      : null
-  );
-  readonly planDialogManagedClose = computed(
-    () => this.activeVtSource() === 'fab' || this.activeVtSource() === 'desktop-add'
-  );
-
-  readonly closeDayTriggerVtName = computed(() =>
-    this.activeVtSource() === 'close-day' && !this.isCloseDayOpen() ? 'dialog-transform' : null
-  );
-  readonly closeDayTriggerInvisible = computed(
-    () => this.activeVtSource() === 'close-day' && this.isCloseDayOpen()
+    this.isPlanDialogOpen() ? 'dialog-transform' : null
   );
   readonly closeDayDialogVtName = computed(() =>
-    this.activeVtSource() === 'close-day' && this.isCloseDayOpen() ? 'dialog-transform' : null
-  );
-  readonly closeDayManagedClose = computed(() => this.activeVtSource() === 'close-day');
-
-  readonly isDockMode = computed(
-    () => this.layoutService.effectiveNavigationStyle() === 'Dock'
-  );
-
-  readonly fabPositionClass = computed(() =>
-    this.isDockMode()
-      ? 'lg:hidden fixed z-30 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] end-4 sm:end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
-      : 'lg:hidden fixed z-30 bottom-6 end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
+    this.isCloseDayOpen() ? 'dialog-transform' : null
   );
 
   readonly mobileTabOptions = computed<M3ButtonGroupOption[]>(() => [
     {
       id: 'FLOW',
       label: 'Flujo',
-      icon: 'view_agenda',
       badge: this.agendaService.agenda().items.length || null,
     },
     {
       id: 'ROUTINES',
       label: 'Hábitos',
-      icon: 'repeat',
       badge: this.agendaService.rutinasForSelectedDate().length || null,
     },
     {
       id: 'REMINDERS',
-      label: 'Pendientes',
-      icon: 'checklist',
+      label: 'Recordatorios',
       badge: this.agendaService.pendingRecordatorios().length || null,
     },
   ]);
 
   readonly isTodaySelected = computed(() => this.agendaService.selectedDate() === this.todayIso);
 
-  readonly greetingHeadline = computed(() => {
-    const hour = new Date().getHours();
-    const base =
-      hour >= 5 && hour < 12
-        ? 'Buenos días'
-        : hour >= 12 && hour < 19
-          ? 'Buenas tardes'
-          : 'Buenas noches';
-    const firstName = this.profileService.firstName();
-    return firstName ? `${base}, ${firstName}` : base;
+  readonly selectedDateMeta = computed(() => {
+    const iso = this.agendaService.selectedDate();
+    const [y, m, d] = iso.split('-').map(Number);
+    const date = new Date(y, (m || 1) - 1, d || 1);
+    const weekdayRaw = date.toLocaleDateString('es-ES', { weekday: 'long' });
+    const monthRaw = date.toLocaleDateString('es-ES', { month: 'long' });
+    const weekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+    const month = monthRaw.charAt(0).toUpperCase() + monthRaw.slice(1);
+
+    let relativeLabel: string | null = null;
+    if (iso === this.todayIso) relativeLabel = 'Hoy';
+    else if (iso === shiftIsoDate(this.todayIso, 1)) relativeLabel = 'Mañana';
+    else if (iso === shiftIsoDate(this.todayIso, -1)) relativeLabel = 'Ayer';
+
+    return {
+      iso,
+      dayNumber: d || date.getDate(),
+      weekday,
+      monthYear: `${month} ${y || date.getFullYear()}`,
+      relativeLabel,
+    };
+  });
+
+  readonly weekStripDays = computed(() => {
+    const selected = this.agendaService.selectedDate();
+    const [y, m, d] = selected.split('-').map(Number);
+    const base = new Date(y, (m || 1) - 1, d || 1);
+    const jsDay = base.getDay();
+    const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+    const mondayIso = shiftIsoDate(selected, diffToMonday);
+    const initials = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+
+    return initials.map((shortLabel, idx) => {
+      const iso = shiftIsoDate(mondayIso, idx);
+      const dayNumber = Number(iso.split('-')[2]);
+      return {
+        iso,
+        shortLabel,
+        dayNumber,
+        isToday: iso === this.todayIso,
+        isSelected: iso === selected,
+      };
+    });
   });
 
   readonly dayProgress = computed(() => {
@@ -191,7 +192,12 @@ export class AgendaPage {
     if (scheduled.length > 0) {
       const completed = scheduled.filter((item) => Boolean(item.completado)).length;
       const percent = Math.round((completed / scheduled.length) * 100);
-      return { completed, total: scheduled.length, percent };
+      return {
+        completed,
+        total: scheduled.length,
+        percent,
+        unitLabel: scheduled.length === 1 ? 'bloque' : 'bloques',
+      };
     }
     const routines = this.agendaService.rutinasForSelectedDate();
     const total = routines.length;
@@ -199,23 +205,12 @@ export class AgendaPage {
       (r) => (r.seriesCompletadasHoy ?? 0) >= r.seriesTotales
     ).length;
     const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { completed, total, percent };
-  });
-
-  readonly formattedSelectedDate = computed(() => {
-    const iso = this.agendaService.selectedDate();
-    const [y, m, d] = iso.split('-').map(Number);
-    const date = new Date(y, (m || 1) - 1, d || 1);
-    const shortText = date.toLocaleDateString('es-ES', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
-    const capitalized = shortText.charAt(0).toUpperCase() + shortText.slice(1);
-    if (iso === this.todayIso) return `Hoy · ${capitalized}`;
-    if (iso === shiftIsoDate(this.todayIso, 1)) return `Mañana · ${capitalized}`;
-    if (iso === shiftIsoDate(this.todayIso, -1)) return `Ayer · ${capitalized}`;
-    return capitalized;
+    return {
+      completed,
+      total,
+      percent,
+      unitLabel: total === 1 ? 'hábito' : 'hábitos',
+    };
   });
 
   readonly closeQuestions = computed<readonly string[]>(() => {
@@ -236,14 +231,27 @@ export class AgendaPage {
 
   onMobileTabChange(ids: string[]): void {
     const tab = ids[0] as AgendaMobileTab | undefined;
-    if (tab) {
-      this.activeMobileTab.set(tab);
-    }
+    const current = this.activeMobileTab();
+    if (!tab || tab === current) return;
+
+    const direction = MOBILE_TAB_ORDER[tab] < MOBILE_TAB_ORDER[current] ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.activeMobileTab.set(tab);
+      },
+      this.agendaPanelsStage()?.nativeElement
+    );
   }
 
   shiftDate(deltaDays: number): void {
     const nextDate = shiftIsoDate(this.agendaService.selectedDate(), deltaDays);
     this.agendaService.changeDate(nextDate).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  selectDate(isoDate: string): void {
+    if (isoDate === this.agendaService.selectedDate()) return;
+    this.agendaService.changeDate(isoDate).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   goToToday(): void {
@@ -254,80 +262,38 @@ export class AgendaPage {
       .subscribe();
   }
 
-  openPlanDialog(preset?: AgendaPlanPreset): void {
+  openPlanDialog(preset?: AgendaPlanPreset, trigger?: Event | HTMLElement | null): void {
     const wantsOnlyCreation = preset?.scheduleInTimeline === false;
     if (this.agendaService.diaCerrado() && !wantsOnlyCreation) {
       this.showNotice('Esta jornada ya está cerrada.');
       return;
     }
 
-    this.activeVtSource.set(null);
     this.planPreset.set({ ...(preset ?? {}) });
-    this.isPlanDialogOpen.set(true);
+    this.planDialogHandle = this.stageOverlay.openDialogFromTrigger(() => {
+      this.isPlanDialogOpen.set(true);
+    }, trigger);
   }
 
-  openDesktopAddDialog(): void {
-    this.openPlanWithContainerTransform('desktop-add', {
-      tipo: 'ENFOQUE',
-      mode: 'new',
-      scheduleInTimeline: true,
-    });
-  }
-
-  openFabDialog(): void {
-    const tab = this.activeMobileTab();
-    const preset: AgendaPlanPreset =
-      tab === 'ROUTINES'
-        ? { tipo: 'RUTINA', mode: 'new', scheduleInTimeline: false }
-        : tab === 'REMINDERS'
-          ? { tipo: 'RECORDATORIO', mode: 'new', scheduleInTimeline: false }
-          : { tipo: 'ENFOQUE', mode: 'new', scheduleInTimeline: true };
-
-    this.openPlanWithContainerTransform('fab', preset);
-  }
-
-  private openPlanWithContainerTransform(
-    source: 'fab' | 'desktop-add',
-    preset: AgendaPlanPreset
-  ): void {
-    if (this.agendaService.diaCerrado()) {
-      this.showNotice('Esta jornada ya está cerrada.');
-      return;
-    }
-
-    this.planPreset.set(preset);
-    this.activeVtSource.set(source);
-    this.cdr.detectChanges();
-
-    this.stageOverlay.runViewTransition(
-      () => {
-        this.isPlanDialogOpen.set(true);
+  openDesktopAddDialog(trigger?: Event | HTMLElement | null): void {
+    this.openPlanDialog(
+      {
+        tipo: 'ENFOQUE',
+        mode: 'new',
+        scheduleInTimeline: true,
       },
-      undefined,
-      { rootClass: 'vt-dialog-open' }
+      trigger
     );
   }
 
   closePlanDialog(): void {
     if (!this.isPlanDialogOpen()) return;
 
-    const currentSource = this.activeVtSource();
-    if (currentSource !== 'fab' && currentSource !== 'desktop-add') {
+    const handle = this.planDialogHandle;
+    this.planDialogHandle = null;
+    this.stageOverlay.closeDialogToTrigger(handle, () => {
       this.isPlanDialogOpen.set(false);
-      return;
-    }
-
-    this.stageOverlay.runViewTransition(
-      () => {
-        this.isPlanDialogOpen.set(false);
-      },
-      () => {
-        if (!this.isPlanDialogOpen() && this.activeVtSource() === currentSource) {
-          this.activeVtSource.set(null);
-        }
-      },
-      { isExiting: true, rootClass: 'vt-dialog-close' }
-    );
+    });
   }
 
   onPlanSubmitted(payload: AgendaPlanSubmit): void {
@@ -538,7 +504,7 @@ export class AgendaPage {
     });
   }
 
-  openCloseDayDialog(): void {
+  openCloseDayDialog(trigger?: Event | HTMLElement | null): void {
     if (this.agendaService.diaCerrado()) return;
     this.reflectionDrafts.set({});
     this.agendaService
@@ -546,37 +512,19 @@ export class AgendaPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
 
-    this.activeVtSource.set('close-day');
-    this.cdr.detectChanges();
-
-    this.stageOverlay.runViewTransition(
-      () => {
-        this.isCloseDayOpen.set(true);
-      },
-      undefined,
-      { rootClass: 'vt-dialog-open' }
-    );
+    this.closeDayDialogHandle = this.stageOverlay.openDialogFromTrigger(() => {
+      this.isCloseDayOpen.set(true);
+    }, trigger);
   }
 
   closeCloseDayDialog(): void {
     if (!this.isCloseDayOpen()) return;
 
-    if (this.activeVtSource() !== 'close-day') {
+    const handle = this.closeDayDialogHandle;
+    this.closeDayDialogHandle = null;
+    this.stageOverlay.closeDialogToTrigger(handle, () => {
       this.isCloseDayOpen.set(false);
-      return;
-    }
-
-    this.stageOverlay.runViewTransition(
-      () => {
-        this.isCloseDayOpen.set(false);
-      },
-      () => {
-        if (!this.isCloseDayOpen() && this.activeVtSource() === 'close-day') {
-          this.activeVtSource.set(null);
-        }
-      },
-      { isExiting: true, rootClass: 'vt-dialog-close' }
-    );
+    });
   }
 
   getReflectionDraft(pregunta: string): string {

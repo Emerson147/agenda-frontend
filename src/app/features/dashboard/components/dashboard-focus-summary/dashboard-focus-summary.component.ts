@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import { Recordatorio } from '../../../../core/models/agenda.model';
 import { Idea } from '../../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
@@ -12,6 +23,12 @@ import {
 } from '../../../../shared/ui';
 
 export type DashboardTrayTab = 'focus' | 'ideas' | 'reminders';
+
+const DASHBOARD_TRAY_ORDER: Readonly<Record<DashboardTrayTab, number>> = {
+  focus: 0,
+  ideas: 1,
+  reminders: 2,
+};
 
 @Component({
   selector: 'app-dashboard-focus-summary',
@@ -30,6 +47,9 @@ export type DashboardTrayTab = 'focus' | 'ideas' | 'reminders';
   },
 })
 export class DashboardFocusSummaryComponent {
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly trayPanelStage = viewChild<ElementRef<HTMLElement>>('trayPanelStage');
+
   readonly pendingTasks = input.required<readonly TareaEnfoque[]>();
   readonly isPomodoroRunning = input<boolean>(false);
   readonly pendingIdeas = input<readonly Idea[]>([]);
@@ -48,8 +68,19 @@ export class DashboardFocusSummaryComponent {
 
   onTabChange(ids: string[]): void {
     const picked = ids[0] as DashboardTrayTab | undefined;
+    const current = this.activeTab();
+    if (!picked || picked === current) return;
+
     if (picked === 'focus' || picked === 'ideas' || picked === 'reminders') {
-      this.activeTab.set(picked);
+      const direction =
+        DASHBOARD_TRAY_ORDER[picked] < DASHBOARD_TRAY_ORDER[current] ? 'backward' : 'forward';
+      this.stageOverlay.runPeerSlide(
+        direction,
+        () => {
+          this.activeTab.set(picked);
+        },
+        this.trayPanelStage()?.nativeElement
+      );
     }
   }
 }

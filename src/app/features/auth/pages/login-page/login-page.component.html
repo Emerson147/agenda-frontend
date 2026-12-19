@@ -188,7 +188,7 @@
 
   </div>
 
-  <!-- Info / Recovery Dialog in Top Layer (Outside #app-stage) -->
+  <!-- Info / Recovery Dialog in Top Layer (Outside #app-stage, with Container Transform) -->
   <m3-dialog
     variant="expressive"
     tone="tertiary"
@@ -196,6 +196,9 @@
     [headline]="activeTopicContent().title"
     [icon]="activeTopicContent().icon"
     [open]="infoDialogOpen()"
+    [viewTransitionName]="infoDialogOpen() ? 'dialog-transform' : null"
+    [managedClose]="true"
+    (closeRequested)="closeTopic()"
     (openChange)="!$event && closeTopic()"
     [showCloseButton]="true">
     <p class="text-body-md text-main leading-relaxed">

@@ -28,17 +28,19 @@
       class="block w-full"
       variant="connected"
       size="xs"
-      customClass="w-full [&>.m3-btn]:flex-auto"
+      customClass="w-full [&>.m3-btn]:flex-auto [&>.m3-btn]:!px-2 [&>.m3-btn]:min-w-0"
       ariaLabel="Tipo de intención"
+      [showSelectedIcon]="false"
       [options]="tabOptions"
       [value]="[activeTab()]"
       (selectionChange)="onTabChange($event)" />
 
+    <div #trayPanelStage class="flex flex-col">
     @if (activeTab() === 'ENFOQUE') {
       @if (focusTasks().length > 0) {
-        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+        <ul class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar" role="list">
           @for (task of focusTasks(); track task.id) {
-            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+            <li class="py-2.5 px-1.5 rounded-m3-md hover:bg-surface-box/75 flex items-center justify-between gap-2 min-w-0 transition-colors duration-m3-short4">
               <div class="flex flex-col gap-0.5 min-w-0 flex-1">
                 <span class="text-[14px] font-medium text-main truncate">{{ task.titulo }}</span>
                 <span class="text-[12px] text-muted tabular-nums">
@@ -65,9 +67,9 @@
       }
     } @else if (activeTab() === 'RUTINA') {
       @if (routines().length > 0) {
-        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+        <ul class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar" role="list">
           @for (rutina of routines(); track rutina.id) {
-            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+            <li class="py-2.5 px-1.5 rounded-m3-md hover:bg-surface-box/75 flex items-center justify-between gap-2 min-w-0 transition-colors duration-m3-short4">
               <div class="flex flex-col gap-0.5 min-w-0 flex-1">
                 <span class="text-[14px] font-medium text-main truncate">{{ rutina.titulo }}</span>
                 <span class="text-[12px] text-muted">{{ getRoutineMeta(rutina) }}</span>
@@ -92,9 +94,9 @@
       }
     } @else {
       @if (reminders().length > 0) {
-        <ul class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-1 -mx-2 m3-scrollbar" role="list">
+        <ul class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar" role="list">
           @for (rec of reminders(); track rec.id) {
-            <li class="ps-3 pe-1.5 py-2.5 rounded-m3-lg bg-surface-box flex items-center justify-between gap-2 min-w-0">
+            <li class="py-2.5 px-1.5 rounded-m3-md hover:bg-surface-box/75 flex items-center justify-between gap-2 min-w-0 transition-colors duration-m3-short4">
               <span class="text-[14px] text-main truncate flex-1">{{ rec.titulo }}</span>
 
               @if (!targetDayClosed()) {
@@ -115,5 +117,6 @@
         </p>
       }
     }
+    </div>
   </section>
 </m3-card>

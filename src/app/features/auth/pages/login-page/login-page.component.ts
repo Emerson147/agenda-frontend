@@ -8,6 +8,10 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import {
+  DialogTransformHandle,
+  StageOverlayService,
+} from '../../../../core/dialog/stage-overlay.service';
 import { AuthGatewayPort, LoginCredentials } from '../../../../core/ports/auth.gateway';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
@@ -52,7 +56,9 @@ export class LoginPageComponent {
   private readonly authGateway = inject(AuthGatewayPort);
   private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
+  private readonly stageOverlay = inject(StageOverlayService);
   public readonly themeService = inject(ThemeService);
+  private infoDialogHandle: DialogTransformHandle | null = null;
 
   private readonly emailField = viewChild<M3TextFieldComponent>('emailField');
   private readonly passwordField = viewChild<M3TextFieldComponent>('passwordField');
@@ -90,12 +96,19 @@ export class LoginPageComponent {
     );
   }
 
-  openTopic(topic: AuthHelpTopic): void {
-    this.activeTopic.set(topic);
+  openTopic(topic: AuthHelpTopic, trigger?: Event | HTMLElement | null): void {
+    this.infoDialogHandle = this.stageOverlay.openDialogFromTrigger(() => {
+      this.activeTopic.set(topic);
+    }, trigger);
   }
 
   closeTopic(): void {
-    this.activeTopic.set(null);
+    if (!this.infoDialogOpen()) return;
+    const handle = this.infoDialogHandle;
+    this.infoDialogHandle = null;
+    this.stageOverlay.closeDialogToTrigger(handle, () => {
+      this.activeTopic.set(null);
+    });
   }
 
   onSubmit(): void {

@@ -10,14 +10,16 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Observable, finalize, switchMap } from 'rxjs';
-import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
+import {
+  DialogTransformHandle,
+  StageOverlayService,
+} from '../../../../core/dialog/stage-overlay.service';
 import { AgendaItem, TipoItemAgenda } from '../../../../core/models/agenda.model';
 import { AgendaService } from '../../../../core/services/agenda.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
 import {
   M3ButtonComponent,
-  M3FabComponent,
   M3LinearProgressComponent,
   M3SnackbarComponent,
 } from '../../../../shared/ui';
@@ -42,14 +44,13 @@ import {
   formatShortDateLabel,
 } from '../../services/calendar-week-state.service';
 
-type CalendarVtSource = 'desktop-add' | 'fab' | 'cell-add' | null;
+type CalendarVtSource = 'desktop-add' | 'cell-add' | 'trigger' | null;
 
 @Component({
   selector: 'app-calendar-page',
   standalone: true,
   imports: [
     M3ButtonComponent,
-    M3FabComponent,
     M3LinearProgressComponent,
     M3SnackbarComponent,
     AgendaPlanDialogComponent,
@@ -84,6 +85,7 @@ export class CalendarPage {
 
   readonly activeVtSource = signal<CalendarVtSource>(null);
   readonly activeAddCellVtKey = signal<string | null>(null);
+  private triggerDialogHandle: DialogTransformHandle | null = null;
 
   readonly desktopAddVtName = computed(() =>
     this.activeVtSource() === 'desktop-add' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
@@ -91,26 +93,10 @@ export class CalendarPage {
   readonly desktopAddInvisible = computed(
     () => this.activeVtSource() === 'desktop-add' && this.isPlanDialogOpen()
   );
-  readonly fabVtName = computed(() =>
-    this.activeVtSource() === 'fab' && !this.isPlanDialogOpen() ? 'dialog-transform' : null
-  );
-  readonly fabInvisible = computed(
-    () => this.activeVtSource() === 'fab' && this.isPlanDialogOpen()
-  );
   readonly planDialogVtName = computed(() =>
     this.activeVtSource() !== null && this.isPlanDialogOpen() ? 'dialog-transform' : null
   );
   readonly planDialogManagedClose = computed(() => this.activeVtSource() !== null);
-
-  readonly isDockMode = computed(
-    () => this.layoutService.effectiveNavigationStyle() === 'Dock'
-  );
-
-  readonly fabPositionClass = computed(() =>
-    this.isDockMode()
-      ? 'lg:hidden fixed z-30 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] end-4 sm:end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
-      : 'lg:hidden fixed z-30 bottom-6 end-6 transition-[bottom,right] duration-m3-short4 ease-m3-spring-fast-spatial'
-  );
 
   readonly selectedDayLabel = computed(() =>
     formatShortDateLabel(this.calendarState.selectedDayIso())
@@ -162,16 +148,6 @@ export class CalendarPage {
     });
   }
 
-  openFabDialog(): void {
-    this.editingBlock.set(null);
-    this.activeAddCellVtKey.set(null);
-    this.openDialogWithContainerTransform('fab', this.calendarState.selectedDayIso(), {
-      tipo: 'ENFOQUE',
-      mode: 'new',
-      scheduleInTimeline: true,
-    });
-  }
-
   openAddForDay(event: CalendarAddBlockEvent, tipo: TipoItemAgenda = 'ENFOQUE'): void {
     const day = this.calendarState.weekDays().find((d) => d.iso === event.fecha);
     if (day?.diaCerrado) {
@@ -194,7 +170,6 @@ export class CalendarPage {
     }
 
     this.targetDateIso.set(event.fecha);
-    this.activeVtSource.set(null);
     this.activeAddCellVtKey.set(null);
     this.planPreset.set({
       tipo,
@@ -202,7 +177,7 @@ export class CalendarPage {
       faseDia: event.faseDia,
       scheduleInTimeline: true,
     });
-    this.isPlanDialogOpen.set(true);
+    this.openDialogFromClickedTrigger();
   }
 
   onEditBlock(event: CalendarEditBlockEvent): void {
@@ -215,7 +190,6 @@ export class CalendarPage {
     this.editingBlock.set(event);
     this.calendarState.selectDay(event.fecha);
     this.targetDateIso.set(event.fecha);
-    this.activeVtSource.set(null);
     this.activeAddCellVtKey.set(null);
     this.planPreset.set({
       tipo: event.item.tipo,
@@ -226,7 +200,7 @@ export class CalendarPage {
       scheduleInTimeline: true,
       headline: 'Reprogramar bloque',
     });
-    this.isPlanDialogOpen.set(true);
+    this.openDialogFromClickedTrigger();
   }
 
   onMoveBlock(event: CalendarMoveBlockEvent): void {
@@ -270,7 +244,6 @@ export class CalendarPage {
 
     this.editingBlock.set(null);
     this.targetDateIso.set(day.iso);
-    this.activeVtSource.set(null);
     this.activeAddCellVtKey.set(null);
     this.planPreset.set({
       tipo: event.tipo,
@@ -278,7 +251,7 @@ export class CalendarPage {
       itemId: event.itemId,
       scheduleInTimeline: true,
     });
-    this.isPlanDialogOpen.set(true);
+    this.openDialogFromClickedTrigger();
   }
 
   closePlanDialog(): void {
@@ -288,6 +261,24 @@ export class CalendarPage {
     const source = this.activeVtSource();
     if (!source) {
       this.isPlanDialogOpen.set(false);
+      return;
+    }
+
+    if (source === 'trigger') {
+      const handle = this.triggerDialogHandle;
+      this.triggerDialogHandle = null;
+      this.stageOverlay.closeDialogToTrigger(
+        handle,
+        () => {
+          this.isPlanDialogOpen.set(false);
+        },
+        () => {
+          if (!this.isPlanDialogOpen() && this.activeVtSource() === 'trigger') {
+            this.activeVtSource.set(null);
+            this.activeAddCellVtKey.set(null);
+          }
+        }
+      );
       return;
     }
 
@@ -436,8 +427,15 @@ export class CalendarPage {
     void this.router.navigate(['/sanctuary']);
   }
 
+  private openDialogFromClickedTrigger(): void {
+    this.activeVtSource.set('trigger');
+    this.triggerDialogHandle = this.stageOverlay.openDialogFromTrigger(() => {
+      this.isPlanDialogOpen.set(true);
+    });
+  }
+
   private openDialogWithContainerTransform(
-    source: 'desktop-add' | 'fab' | 'cell-add',
+    source: 'desktop-add' | 'cell-add',
     isoDate: string,
     preset: AgendaPlanPreset
   ): void {

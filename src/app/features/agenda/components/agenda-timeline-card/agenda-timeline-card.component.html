@@ -1,7 +1,7 @@
 <section
   aria-labelledby="agenda-timeline-heading"
   class="flex-1 flex flex-col gap-6">
-  <!-- Cabecera editorial directa sobre el lienzo: + Agregar bloque en desktop (FAB en móvil) -->
+  <!-- Cabecera editorial directa sobre la hoja diaria -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h2 id="agenda-timeline-heading" class="text-headline-sm font-medium tracking-tight text-main">
@@ -13,14 +13,24 @@
     </div>
 
     @if (!diaCerrado()) {
-      <div class="hidden lg:inline-flex">
+      <div class="flex items-center gap-2">
+        @if (totalScheduled() === 0) {
+          <m3-button
+            variant="tonal"
+            size="sm"
+            [morph]="true"
+            icon="content_copy"
+            [loading]="isCopyingSchedule()"
+            (action)="copyPreviousRequested.emit()">
+            Copiar ayer
+          </m3-button>
+        }
+
         <m3-button
           variant="tonal"
-          size="sm"
+          size="xs"
           [morph]="true"
           icon="add"
-          [invisible]="addButtonInvisible()"
-          [viewTransitionName]="addButtonVtName()"
           (action)="planRequested.emit()">
           Agregar bloque
         </m3-button>
@@ -37,203 +47,204 @@
     </div>
   }
 
-  <!-- Línea de tiempo continua con riel vertical sutil (Stitch + M3 Expressive) -->
-  @if (chronologicalItems().length > 0) {
-    <ol class="flex flex-col flex-1" role="list">
-      @for (item of chronologicalItems(); track item.tipo + '-' + item.itemId; let last = $last) {
-        <li class="flex items-stretch gap-3 sm:gap-4">
-          <!-- Columna horaria + riel vertical -->
-          <div class="flex items-stretch gap-3 shrink-0">
-            <div class="flex flex-col w-16 sm:w-20 text-end pt-3.5 shrink-0">
-              <span
-                class="text-[14px] font-medium tabular-nums leading-tight whitespace-nowrap"
-                [class.text-main]="item.tipo === 'ENFOQUE'"
-                [class.text-muted]="item.tipo !== 'ENFOQUE'">
-                {{ formatTime(item.horaProgramada) }}
-              </span>
-              <span class="text-[12px] text-muted/80 mt-0.5">
-                {{ getFaseLabel(item.faseDia) }}
-              </span>
-            </div>
+  <!-- Hoja diaria viva por 3 franjas (Hobonichi Techo × Structured) -->
+  <div class="flex flex-col gap-6 flex-1">
+    @for (phase of phaseGroups(); track phase.id) {
+      <div class="flex flex-col gap-2.5">
+        <!-- Encabezado de franja con hora actual cuando corresponde -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span
+              class="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+              [class.bg-tertiary-box]="phase.isCurrent"
+              [class.text-on-tertiary-box]="phase.isCurrent"
+              [class.bg-surface-low]="!phase.isCurrent"
+              [class.text-muted]="!phase.isCurrent"
+              aria-hidden="true">
+              <span class="material-symbols-rounded text-[16px]">{{ phase.icon }}</span>
+            </span>
 
-            <div class="flex flex-col items-center pt-4 shrink-0" aria-hidden="true">
-              <span
-                class="rounded-full shrink-0 transition-transform duration-m3-short4 ease-m3-spring-fast-spatial"
-                [class.w-3]="item.tipo === 'ENFOQUE'"
-                [class.h-3]="item.tipo === 'ENFOQUE'"
-                [class.bg-tertiary]="item.tipo === 'ENFOQUE' || item.completado"
-                [class.w-2.5]="item.tipo !== 'ENFOQUE'"
-                [class.h-2.5]="item.tipo !== 'ENFOQUE'"
-                [class.border-2]="item.tipo !== 'ENFOQUE' && !item.completado"
-                [class.border-tertiary]="item.tipo !== 'ENFOQUE' && !item.completado"
-                [class.bg-surface]="item.tipo !== 'ENFOQUE' && !item.completado">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+              <h3 class="text-[15px] font-medium text-main leading-none">
+                {{ phase.label }}
+              </h3>
+              <span class="text-[12.5px] text-muted tabular-nums">
+                {{ phase.rangeLabel }}
               </span>
-              @if (!last) {
-                <span class="w-[1.5px] flex-1 bg-outline/30 mt-2 rounded-full"></span>
+              @if (phase.isCurrent && !diaCerrado()) {
+                <span class="text-[12.5px] font-medium text-tertiary tabular-nums">
+                  · Ahora {{ currentTimeLabel() }}
+                </span>
               }
             </div>
           </div>
 
-          <!-- Contenido del bloque -->
-          <div class="flex-1 min-w-0 pb-4">
-            @if (item.tipo === 'ENFOQUE') {
-              <!-- Bloque protagonista de Enfoque elevado en m3-card con barra recta interior -->
-              <m3-card
-                variant="filled"
-                surface="low"
-                padding="md"
-                shape="xl"
-                customClass="flex items-stretch gap-3.5">
-                <span class="w-1 rounded-full bg-tertiary shrink-0 my-0.5" aria-hidden="true"></span>
-
-                <div class="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3 flex-1 min-w-0">
-                  <div class="flex flex-col gap-1 min-w-0 flex-1">
-                    <span class="text-[13px] font-medium text-tertiary">
-                      {{ getTipoLabel(item.tipo) }}
-                      @if (item.pomodorosEstimados) {
-                        · {{ item.pomodorosCompletados ?? 0 }}/{{ item.pomodorosEstimados }} ciclos
-                      }
-                    </span>
-                    <span
-                      class="font-serif text-[20px] font-normal text-main leading-snug break-words"
-                      [class.line-through]="item.completado"
-                      [class.opacity-55]="item.completado">
-                      {{ item.titulo }}
-                    </span>
-                  </div>
-
-                  @if (!diaCerrado()) {
-                    <div class="flex items-center gap-1 shrink-0 ms-auto">
-                      @if (!item.completado) {
-                        <m3-button
-                          variant="filled"
-                          size="sm"
-                          [morph]="true"
-                          icon="play_arrow"
-                          (action)="focusItem.emit(item)">
-                          Enfocar
-                        </m3-button>
-                      }
-                      <m3-button
-                        [iconOnly]="true"
-                        variant="text"
-                        size="sm"
-                        icon="close"
-                        customClass="hover:text-error"
-                        [ariaLabel]="'Quitar de la agenda: ' + item.titulo"
-                        (action)="unscheduleItem.emit(item)" />
-                    </div>
-                  }
-                </div>
-              </m3-card>
-            } @else {
-              <!-- Bloques ligeros (Hábito / Recordatorio) respirando directo sobre el lienzo -->
-              <div class="px-3.5 py-2.5 rounded-m3-lg hover:bg-surface-low/85 transition-colors m3-transition-fast flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-                <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-                  <span
-                    class="text-[15px] font-medium text-main leading-snug break-words"
-                    [class.line-through]="item.completado"
-                    [class.opacity-55]="item.completado">
-                    {{ item.titulo }}
-                  </span>
-                  <span class="text-[13px] text-muted">
-                    {{ getTipoLabel(item.tipo) }}
-                    @if (item.tipo === 'RUTINA' && item.seriesTotales && item.seriesTotales > 1) {
-                      · {{ item.seriesCompletadas ?? 0 }}/{{ item.seriesTotales }} series
-                    }
-                  </span>
-                </div>
-
-                @if (!diaCerrado()) {
-                  <div class="flex items-center gap-1 shrink-0 ms-auto">
-                    @if (item.tipo === 'RECORDATORIO' && !item.completado) {
-                      <m3-button
-                        [iconOnly]="true"
-                        variant="text"
-                        size="sm"
-                        icon="check_circle"
-                        ariaLabel="Completar recordatorio"
-                        (action)="completeReminder.emit(item.itemId)" />
-                    } @else if (item.tipo === 'RUTINA' && !item.completado) {
-                      <m3-button
-                        variant="tonal"
-                        size="xs"
-                        [morph]="true"
-                        [icon]="item.seriesTotales === 1 ? 'check' : 'add'"
-                        (action)="markRoutineSeries.emit(item.itemId)">
-                        {{ item.seriesTotales === 1 ? 'Hecho' : '+1 serie' }}
-                      </m3-button>
-                    }
-
-                    <m3-button
-                      [iconOnly]="true"
-                      variant="text"
-                      size="sm"
-                      icon="close"
-                      customClass="hover:text-error"
-                      [ariaLabel]="'Quitar de la agenda: ' + item.titulo"
-                      (action)="unscheduleItem.emit(item)" />
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </li>
-      }
-    </ol>
-  } @else {
-    <!-- Estado vacío sereno con atajos directos por fase -->
-    <div class="flex-1 flex flex-col justify-center py-8 px-2 gap-4">
-      <div class="flex flex-col gap-1 max-w-md">
-        <p class="font-serif text-headline-sm font-normal text-main">
-          Lienzo libre para esta fecha.
-        </p>
-        <p class="text-[14px] text-muted leading-snug">
-          Crea y agenda en un solo paso tus bloques clave con hora fija (por ejemplo, calistenia a las 07:00 o enfoque profundo en la tarde).
-        </p>
-      </div>
-
-      @if (!diaCerrado()) {
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <m3-button
-            variant="filled"
-            size="sm"
-            [morph]="true"
-            icon="content_copy"
-            [loading]="isCopyingSchedule()"
-            (action)="copyPreviousRequested.emit()">
-            Copiar horario anterior
-          </m3-button>
-          <m3-button
-            variant="tonal"
-            size="sm"
-            [morph]="true"
-            icon="wb_twilight"
-            (action)="planForPhase.emit('MANANA')">
-            Mañana · 08:00
-          </m3-button>
-          <m3-button
-            variant="tonal"
-            size="sm"
-            [morph]="true"
-            icon="wb_sunny"
-            (action)="planForPhase.emit('TARDE')">
-            Tarde · 14:00
-          </m3-button>
-          <m3-button
-            variant="tonal"
-            size="sm"
-            [morph]="true"
-            icon="bedtime"
-            (action)="planForPhase.emit('NOCHE')">
-            Noche · 20:00
-          </m3-button>
+          @if (!diaCerrado()) {
+            <button
+              type="button"
+              (click)="planForPhase.emit(phase.id)"
+              [attr.aria-label]="'Agendar bloque en ' + phase.label"
+              class="state-layer focus-ring-m3 inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-[12.5px] font-medium text-muted hover:text-main hover:bg-surface-low transition-colors cursor-pointer shrink-0">
+              <span class="material-symbols-rounded text-[16px]" aria-hidden="true">add</span>
+              <span class="hidden sm:inline">Agendar</span>
+            </button>
+          }
         </div>
-      }
-    </div>
-  }
 
-  <!-- Diario editorial del cierre (font-serif con línea lateral serena) -->
+        <!-- Riel vertical Hobonichi de la franja -->
+        <div
+          class="ms-3 sm:ms-3.5 ps-3 sm:ps-5 border-s"
+          [class.border-tertiary]="phase.isCurrent"
+          [class.border-outline-sub]="!phase.isCurrent">
+          @if (phase.items.length > 0) {
+            <ol class="flex flex-col gap-3 py-1" role="list">
+              @for (item of phase.items; track item.tipo + '-' + item.itemId) {
+                <li class="group flex items-start gap-2.5 sm:gap-4">
+                  <span
+                    class="w-[54px] sm:w-[70px] pt-2.5 text-end text-[12px] sm:text-[13px] font-medium tabular-nums leading-tight whitespace-nowrap shrink-0"
+                    [class.text-main]="item.tipo === 'ENFOQUE'"
+                    [class.text-muted]="item.tipo !== 'ENFOQUE'">
+                    {{ formatTime(item.horaProgramada) }}
+                  </span>
+
+                  <div class="flex-1 min-w-0">
+                    @if (item.tipo === 'ENFOQUE') {
+                      <!-- Bloque protagonista de Enfoque elevado en m3-card -->
+                      <m3-card
+                        variant="filled"
+                        surface="low"
+                        padding="md"
+                        shape="xl"
+                        customClass="flex items-stretch gap-3 sm:gap-3.5">
+                        <span class="w-1 rounded-full bg-tertiary shrink-0 my-0.5" aria-hidden="true"></span>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-1 min-w-0">
+                          <div class="flex flex-col gap-1 min-w-0 flex-1">
+                            <span class="text-[13px] font-medium text-tertiary tabular-nums">
+                              {{ getTipoLabel(item.tipo) }}
+                              @if (item.pomodorosEstimados) {
+                                · {{ item.pomodorosCompletados ?? 0 }}/{{ item.pomodorosEstimados }} ciclos
+                              }
+                            </span>
+                            <span
+                              class="font-serif text-[19px] sm:text-[20px] font-normal text-main leading-snug break-words"
+                              [class.line-through]="item.completado"
+                              [class.opacity-55]="item.completado">
+                              {{ item.titulo }}
+                            </span>
+                          </div>
+
+                          @if (!diaCerrado()) {
+                            <div class="flex items-center gap-1 shrink-0 sm:ms-auto">
+                              @if (!item.completado) {
+                                <m3-button
+                                  variant="filled"
+                                  size="sm"
+                                  [morph]="true"
+                                  icon="play_arrow"
+                                  (action)="focusItem.emit(item)">
+                                  Enfocar
+                                </m3-button>
+                              }
+                              <m3-button
+                                [iconOnly]="true"
+                                variant="text"
+                                size="sm"
+                                icon="close"
+                                customClass="hover:text-error lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity"
+                                [ariaLabel]="'Quitar de la agenda: ' + item.titulo"
+                                (action)="unscheduleItem.emit(item)" />
+                            </div>
+                          }
+                        </div>
+                      </m3-card>
+                    } @else {
+                      <!-- Bloques ligeros (Hábito / Aviso) respirando directo sobre la hoja -->
+                      <div class="px-3 py-2 rounded-m3-lg hover:bg-surface-low/85 transition-colors flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                          @if (!diaCerrado() && !item.completado && item.tipo === 'RECORDATORIO') {
+                            <button
+                              type="button"
+                              (click)="completeReminder.emit(item.itemId)"
+                              [attr.aria-label]="'Completar recordatorio: ' + item.titulo"
+                              class="focus-ring-m3 w-6 h-6 rounded-full border border-outline-sub hover:border-tertiary hover:text-tertiary text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+                              <span class="material-symbols-rounded text-[15px]" aria-hidden="true">check</span>
+                            </button>
+                          } @else if (!diaCerrado() && !item.completado && item.tipo === 'RUTINA') {
+                            <button
+                              type="button"
+                              (click)="markRoutineSeries.emit(item.itemId)"
+                              [attr.aria-label]="'Registrar avance en ' + item.titulo"
+                              class="focus-ring-m3 w-6 h-6 rounded-full border border-outline-sub hover:border-tertiary hover:text-tertiary text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+                              <span class="material-symbols-rounded text-[15px]" aria-hidden="true">
+                                {{ (item.seriesTotales ?? 1) > 1 ? 'add' : 'check' }}
+                              </span>
+                            </button>
+                          } @else if (item.completado) {
+                            <span
+                              class="w-6 h-6 rounded-full bg-tertiary-box text-on-tertiary-box flex items-center justify-center shrink-0"
+                              aria-hidden="true">
+                              <span class="material-symbols-rounded text-[15px]">check</span>
+                            </span>
+                          }
+
+                          <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                            <span
+                              class="text-[14.5px] font-medium text-main leading-snug break-words"
+                              [class.line-through]="item.completado"
+                              [class.opacity-55]="item.completado">
+                              {{ item.titulo }}
+                            </span>
+                            <span class="text-[12.5px] text-muted tabular-nums">
+                              {{ getTipoLabel(item.tipo) }}
+                              @if (item.tipo === 'RUTINA' && item.seriesTotales && item.seriesTotales > 1) {
+                                · {{ item.seriesCompletadas ?? 0 }}/{{ item.seriesTotales }} series
+                              }
+                            </span>
+                          </div>
+                        </div>
+
+                        @if (!diaCerrado()) {
+                          <m3-button
+                            [iconOnly]="true"
+                            variant="text"
+                            size="sm"
+                            icon="close"
+                            customClass="hover:text-error shrink-0 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity"
+                            [ariaLabel]="'Quitar de la agenda: ' + item.titulo"
+                            (action)="unscheduleItem.emit(item)" />
+                        }
+                      </div>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          } @else if (!diaCerrado()) {
+            <!-- Espacio libre de cuaderno con línea punteada clicable en 1 toque -->
+            <button
+              type="button"
+              (click)="planForPhase.emit(phase.id)"
+              [attr.aria-label]="'Planificar bloque en ' + phase.label + ' cerca de las ' + phase.defaultHintLabel"
+              class="group focus-ring-m3 w-full py-3.5 px-2 text-start border-b border-dashed border-outline-sub/55 hover:border-tertiary/70 hover:bg-surface-low/55 rounded-t-m3-md flex items-center justify-between gap-3 transition-colors cursor-pointer">
+              <span class="text-[13.5px] text-muted group-hover:text-main transition-colors">
+                Franja libre · toca para agendar un bloque
+              </span>
+              <span class="text-[12.5px] text-muted/75 group-hover:text-tertiary tabular-nums shrink-0 transition-colors">
+                + {{ phase.defaultHintLabel }}
+              </span>
+            </button>
+          } @else {
+            <p class="py-2.5 text-[13px] text-muted/75">
+              Sin bloques registrados en esta franja.
+            </p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Diario editorial del cierre al pie de la hoja Hobonichi -->
   @if (reflexiones().length > 0) {
     <m3-divider />
     <div class="flex flex-col gap-4 pt-1">
@@ -241,13 +252,32 @@
         Diario del cierre
       </h3>
       <div class="flex flex-col gap-4 ps-4 border-s-2 border-tertiary/55">
-        @for (ref of reflexiones(); track ref.pregunta) {
+        @for (ref of reflexiones(); track $index) {
           <div class="flex flex-col gap-1">
             <span class="text-[13px] font-medium text-muted">{{ ref.pregunta }}</span>
             <p class="font-serif text-[17px] text-main leading-relaxed">{{ ref.respuesta }}</p>
           </div>
         }
       </div>
+    </div>
+  } @else if (!diaCerrado()) {
+    <div class="mt-2 pt-4 border-t border-outline-sub/45 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="font-serif text-[17px] text-main leading-snug">
+          Cierre nocturno
+        </span>
+        <span class="text-[13px] text-muted">
+          Al terminar el día, deja una breve nota en tu diario para sellar esta página.
+        </span>
+      </div>
+      <m3-button
+        variant="text"
+        size="sm"
+        icon="arrow_forward"
+        [iconTrailing]="true"
+        (action)="closeDayRequested.emit()">
+        Escribir cierre
+      </m3-button>
     </div>
   }
 </section>

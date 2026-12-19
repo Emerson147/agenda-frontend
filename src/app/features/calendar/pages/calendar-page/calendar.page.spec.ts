@@ -151,6 +151,9 @@ describe('CalendarPage', () => {
       update();
       cleanup?.();
     });
+    spyOn(stageOverlay, 'runPeerSlide').and.callFake((_dir, update) => {
+      update();
+    });
 
     fixture = TestBed.createComponent(CalendarPage);
     component = fixture.componentInstance;
@@ -176,14 +179,22 @@ describe('CalendarPage', () => {
     expect(getIsoWeekNumber('2026-12-14')).toBe(51);
   });
 
-  it('renders 7-day grid, Intentions tray, Weekly Rhythm card, and mobile-only FAB', () => {
+  it('renders 7-day Hobonichi Weeks grid, Intentions tray, Ritmo semanal card, and no redundant FAB', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(component.calendarState.weekDays().length).toBe(7);
     expect(el.textContent).toContain('Código puro sin IA');
     expect(el.textContent).toContain('Bandeja de intenciones');
-    expect(el.textContent).toContain('Ritmo vital de la semana');
-    expect(el.querySelector('m3-fab')).toBeTruthy();
-    expect(component.fabPositionClass()).toContain('lg:hidden');
+    expect(el.textContent).toContain('Ritmo semanal');
+    expect(el.textContent).toContain('Recordatorios');
+    expect(el.textContent).toContain('Franja libre');
+    expect(el.textContent).toContain('de enfoque planificado');
+    expect(component.calendarState.weekDays()[0].focusMinutes).toBe(
+      3 * component.layoutService.focusMinutes()
+    );
+    expect(component.calendarState.weekSummary().totalFocusMinutes).toBe(
+      3 * component.layoutService.focusMinutes()
+    );
+    expect(el.querySelector('m3-fab')).toBeNull();
   });
 
   it('orchestrates Container Transform for desktop CTA and creates+schedules on a chosen weekday', () => {

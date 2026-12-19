@@ -1,15 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
+  inject,
   input,
   model,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import {
   AgendaItem,
   DiaSemana,
@@ -77,6 +81,17 @@ const DEFAULT_PHASE_HOURS: Record<FaseDia, string> = {
   NOCHE: '20:00',
 };
 
+const TIPO_ORDER: Readonly<Record<TipoItemAgenda, number>> = {
+  ENFOQUE: 0,
+  RUTINA: 1,
+  RECORDATORIO: 2,
+};
+
+const SOURCE_MODE_ORDER: Readonly<Record<PlanSourceMode, number>> = {
+  new: 0,
+  existing: 1,
+};
+
 const PHASE_TIME_PRESETS: Record<FaseDia, readonly string[]> = {
   MANANA: ['06:00', '07:00', '08:00', '10:00'],
   TARDE: ['13:00', '14:00', '16:00', '18:00'],
@@ -110,6 +125,9 @@ export function inferPhaseFromHour(hourValue: string): FaseDia | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgendaPlanDialogComponent {
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly planFormStage = viewChild<ElementRef<HTMLElement>>('planFormStage');
+
   readonly open = model<boolean>(false);
   readonly diaCerrado = input<boolean>(false);
   readonly isSaving = input<boolean>(false);
@@ -139,20 +157,25 @@ export class AgendaPlanDialogComponent {
   readonly horaProgramada = signal<string>('08:00');
 
   readonly tipoOptions: M3ButtonGroupOption[] = [
-    { id: 'ENFOQUE', label: 'Enfoque', icon: 'psychology' },
-    { id: 'RUTINA', label: 'Hábito', icon: 'repeat' },
-    { id: 'RECORDATORIO', label: 'Recordatorio', icon: 'task_alt' },
+    { id: 'ENFOQUE', label: 'Enfoque' },
+    { id: 'RUTINA', label: 'Hábito' },
+    { id: 'RECORDATORIO', label: 'Recordatorio' },
   ];
 
-  readonly sourceModeOptions: M3ButtonGroupOption[] = [
+  readonly sourceModeOptions = computed<M3ButtonGroupOption[]>(() => [
     { id: 'new', label: 'Crear nuevo', icon: 'add_circle' },
-    { id: 'existing', label: 'Elegir existente', icon: 'checklist' },
-  ];
+    {
+      id: 'existing',
+      label: 'Elegir existente',
+      icon: 'checklist',
+      disabled: this.existingItems().length === 0,
+    },
+  ]);
 
   readonly phaseOptions: M3ButtonGroupOption[] = [
-    { id: 'MANANA', label: 'Mañana', icon: 'wb_twilight' },
-    { id: 'TARDE', label: 'Tarde', icon: 'wb_sunny' },
-    { id: 'NOCHE', label: 'Noche', icon: 'bedtime' },
+    { id: 'MANANA', label: 'Mañana' },
+    { id: 'TARDE', label: 'Tarde' },
+    { id: 'NOCHE', label: 'Noche' },
   ];
 
   readonly activeTimePresets = computed(() => PHASE_TIME_PRESETS[this.faseDia()]);
@@ -309,22 +332,40 @@ export class AgendaPlanDialogComponent {
 
   onTipoChange(ids: string[]): void {
     const next = ids[0] as TipoItemAgenda | undefined;
-    if (!next) return;
-    this.tipo.set(next);
-    const first = this.existingItems()[0];
-    this.selectedItemId.set(first?.id ?? '');
-    if (this.sourceMode() === 'existing' && !first) {
-      this.sourceMode.set('new');
-    }
+    const current = this.tipo();
+    if (!next || next === current) return;
+
+    const direction = TIPO_ORDER[next] < TIPO_ORDER[current] ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.tipo.set(next);
+        const first = this.existingItems()[0];
+        this.selectedItemId.set(first?.id ?? '');
+        if (this.sourceMode() === 'existing' && !first) {
+          this.sourceMode.set('new');
+        }
+      },
+      this.planFormStage()?.nativeElement
+    );
   }
 
   onSourceModeChange(ids: string[]): void {
     const next = ids[0] as PlanSourceMode | undefined;
-    if (!next) return;
-    this.sourceMode.set(next);
-    if (next === 'existing' && !this.selectedItemId()) {
-      this.selectedItemId.set(this.existingItems()[0]?.id ?? '');
-    }
+    const current = this.sourceMode();
+    if (!next || next === current) return;
+
+    const direction = SOURCE_MODE_ORDER[next] < SOURCE_MODE_ORDER[current] ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.sourceMode.set(next);
+        if (next === 'existing' && !this.selectedItemId()) {
+          this.selectedItemId.set(this.existingItems()[0]?.id ?? '');
+        }
+      },
+      this.planFormStage()?.nativeElement
+    );
   }
 
   onPhaseChange(ids: string[]): void {

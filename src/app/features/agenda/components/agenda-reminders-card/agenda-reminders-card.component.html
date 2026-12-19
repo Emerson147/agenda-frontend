@@ -25,14 +25,14 @@
       </m3-button>
     </div>
 
-    <!-- Pendientes siempre primero (panel puro de ejecución) -->
+    <!-- Pendientes siempre primero (panel puro de ejecución estilo cuaderno) -->
     @if (pendingReminders().length > 0) {
       <ul
-        class="flex flex-col gap-2 max-h-60 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+        class="divide-y divide-outline-sub/35 max-h-64 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
         role="list">
         @for (item of pendingReminders(); track item.id) {
           @if (editingId() === item.id) {
-            <li class="p-3 rounded-m3-lg bg-surface-low">
+            <li class="p-3 my-1 rounded-m3-lg bg-surface-low">
               <form class="flex flex-col gap-2.5" (submit)="saveEdit(item.id, $event)" (keydown.escape)="cancelEdit()">
                 <m3-text-field
                   [ngModel]="editTitle()"
@@ -60,7 +60,7 @@
               </form>
             </li>
           } @else {
-            <li class="ps-3 pe-1.5 py-2 rounded-m3-lg bg-surface-low flex items-center justify-between gap-2 min-w-0">
+            <li class="group py-2.5 px-1.5 rounded-m3-md hover:bg-surface-low/80 flex items-center justify-between gap-2 min-w-0 transition-colors duration-m3-short4">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <m3-checkbox
                   [checked]="false"
@@ -71,20 +71,12 @@
                 </span>
               </div>
 
-              <div class="flex items-center gap-0.5 shrink-0">
-                <m3-button
-                  [iconOnly]="true"
-                  variant="text"
-                  size="sm"
-                  icon="edit"
-                  [ariaLabel]="'Editar recordatorio: ' + item.titulo"
-                  (action)="startEdit(item)" />
-
+              <div class="flex items-center gap-0.5 shrink-0 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-m3-short3">
                 @if (!diaCerrado()) {
                   <m3-button
                     [iconOnly]="true"
                     variant="text"
-                    size="sm"
+                    size="xs"
                     icon="schedule"
                     [ariaLabel]="'Planificar recordatorio: ' + item.titulo"
                     (action)="quickPlan.emit(item)" />
@@ -93,7 +85,15 @@
                 <m3-button
                   [iconOnly]="true"
                   variant="text"
-                  size="sm"
+                  size="xs"
+                  icon="edit"
+                  [ariaLabel]="'Editar recordatorio: ' + item.titulo"
+                  (action)="startEdit(item)" />
+
+                <m3-button
+                  [iconOnly]="true"
+                  variant="text"
+                  size="xs"
                   icon="delete_outline"
                   customClass="hover:text-error"
                   [ariaLabel]="'Eliminar recordatorio: ' + item.titulo"

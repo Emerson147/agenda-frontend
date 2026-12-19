@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { M3CardComponent } from '../../../../shared/ui';
-import { CalendarWeekSummary } from '../../services/calendar-week-state.service';
+import {
+  CalendarWeekSummary,
+  formatFocusMinutes,
+} from '../../services/calendar-week-state.service';
 
 @Component({
   selector: 'app-calendar-rhythm-card',
@@ -11,6 +14,10 @@ import { CalendarWeekSummary } from '../../services/calendar-week-state.service'
 })
 export class CalendarRhythmCardComponent {
   readonly summary = input.required<CalendarWeekSummary>();
+
+  readonly totalFocusLabel = computed(() =>
+    formatFocusMinutes(this.summary().totalFocusMinutes)
+  );
 
   readonly distribution = computed(() => {
     const s = this.summary();

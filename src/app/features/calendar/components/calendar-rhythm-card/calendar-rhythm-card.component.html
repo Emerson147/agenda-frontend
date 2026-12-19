@@ -1,33 +1,47 @@
 <m3-card
   variant="filled"
-  surface="box"
+  surface="low"
   padding="lg"
   shape="xl"
   customClass="flex flex-col gap-4">
   <section aria-labelledby="calendar-rhythm-heading" class="flex flex-col gap-4">
-    <h2 id="calendar-rhythm-heading" class="text-[12px] font-semibold uppercase tracking-wider text-muted">
-      Ritmo vital de la semana
-    </h2>
+    <div class="flex flex-col gap-0.5">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 id="calendar-rhythm-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Ritmo semanal
+        </h2>
+        @if (summary().totalBlocks > 0) {
+          <span class="text-[12.5px] text-muted tabular-nums">
+            {{ summary().completionPercent }}% cumplido
+          </span>
+        }
+      </div>
+      @if (totalFocusLabel(); as focusLoad) {
+        <p class="text-[12.5px] text-tertiary font-medium tabular-nums">
+          {{ focusLoad }} de enfoque planificado
+        </p>
+      }
+    </div>
 
-    <div class="grid grid-cols-2 gap-3">
-      <div class="p-3 rounded-m3-lg bg-surface-low flex flex-col gap-0.5">
-        <span class="text-[12px] text-muted">Bloques cumplidos</span>
-        <span class="font-serif text-[24px] leading-tight text-main tabular-nums">
+    <div class="grid grid-cols-2 divide-x divide-outline-sub/45 py-1">
+      <div class="pe-3 flex flex-col gap-0.5">
+        <span class="text-[12.5px] text-muted">Bloques cumplidos</span>
+        <span class="font-serif text-[26px] leading-tight text-main tabular-nums">
           {{ summary().completedBlocks }}<span class="text-[15px] text-muted">/{{ summary().totalBlocks }}</span>
         </span>
       </div>
 
-      <div class="p-3 rounded-m3-lg bg-surface-low flex flex-col gap-0.5">
-        <span class="text-[12px] text-muted">Días sellados</span>
-        <span class="font-serif text-[24px] leading-tight text-main tabular-nums">
+      <div class="ps-4 flex flex-col gap-0.5">
+        <span class="text-[12.5px] text-muted">Días sellados</span>
+        <span class="font-serif text-[26px] leading-tight text-main tabular-nums">
           {{ summary().closedDaysCount }}<span class="text-[15px] text-muted">/7</span>
         </span>
       </div>
     </div>
 
     @if (summary().totalBlocks > 0) {
-      <div class="flex flex-col gap-2">
-        <div class="h-2.5 w-full rounded-full bg-surface-high overflow-hidden flex gap-0.5">
+      <div class="flex flex-col gap-2.5 pt-2 border-t border-outline-sub/35">
+        <div class="h-2 w-full rounded-full bg-surface-high overflow-hidden flex gap-0.5">
           @if (summary().focusCount > 0) {
             <span
               class="h-full bg-tertiary rounded-full transition-all duration-m3-medium2"
@@ -49,9 +63,18 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted tabular-nums">
-          <span>Enfoque: {{ summary().focusCount }}</span>
-          <span>Hábitos: {{ summary().routineCount }}</span>
-          <span>Pendientes: {{ summary().reminderCount }}</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-tertiary" aria-hidden="true"></span>
+            Enfoque {{ summary().focusCount }}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+            Hábitos {{ summary().routineCount }}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-outline" aria-hidden="true"></span>
+            Recordatorios {{ summary().reminderCount }}
+          </span>
         </div>
       </div>
     } @else {

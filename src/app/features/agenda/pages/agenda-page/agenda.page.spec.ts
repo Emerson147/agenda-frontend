@@ -139,6 +139,9 @@ describe('AgendaPage', () => {
       update();
       cleanup?.();
     });
+    spyOn(stageOverlay, 'runPeerSlide').and.callFake((_dir, update) => {
+      update();
+    });
 
     fixture = TestBed.createComponent(AgendaPage);
     component = fixture.componentInstance;
@@ -149,52 +152,64 @@ describe('AgendaPage', () => {
     localStorage.removeItem('santuario:layout-prefs');
   });
 
-  it('renders editorial Stitch flow, M3 cards + wavy progress + desktop CTA & mobile-only FAB', () => {
+  it('renders editorial Hobonichi flow, M3 cards + wavy progress without redundant FAB, and slides mobile peer tabs laterally', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Flujo cronológico');
     expect(el.textContent).toContain('Agregar bloque');
     expect(el.textContent).toContain('Implementar módulo Agenda');
     expect(el.querySelectorAll('m3-card').length).toBe(3);
     expect(el.querySelector('m3-linear-progress')).toBeTruthy();
-    expect(el.querySelector('m3-fab')).toBeTruthy();
-    expect(component.fabPositionClass()).toContain('lg:hidden');
+    expect(el.querySelector('m3-fab')).toBeNull();
 
     component.openPlanDialog({ faseDia: 'TARDE' });
     expect(component.isPlanDialogOpen()).toBeTrue();
     expect(component.planPreset()?.faseDia).toBe('TARDE');
-    expect(component.planDialogVtName()).toBeNull();
+    expect(component.planDialogVtName()).toBe('dialog-transform');
     component.closePlanDialog();
 
     component.onMobileTabChange(['ROUTINES']);
     expect(component.activeMobileTab()).toBe('ROUTINES');
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'forward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
 
     component.onMobileTabChange(['REMINDERS']);
     expect(component.activeMobileTab()).toBe('REMINDERS');
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'forward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
+
+    component.onMobileTabChange(['FLOW']);
+    expect(component.activeMobileTab()).toBe('FLOW');
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'backward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
   });
 
-  it('orchestrates Container Transform ownership exclusively for mobile FAB and desktop Add CTA', () => {
-    component.openDesktopAddDialog();
+  it('orchestrates universal Container Transform for every dialog opener (plan dialog and close-day ritual)', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const addBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Agregar bloque')
+    ) as HTMLButtonElement;
+    const closeDayBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Cerrar día')
+    ) as HTMLButtonElement;
+    expect(addBtn).toBeTruthy();
+    expect(closeDayBtn).toBeTruthy();
+
+    component.openDesktopAddDialog(addBtn);
     expect(stageOverlay.runViewTransition).toHaveBeenCalledWith(
       jasmine.any(Function),
       undefined,
       { rootClass: 'vt-dialog-open' }
     );
     expect(component.isPlanDialogOpen()).toBeTrue();
-    expect(component.activeVtSource()).toBe('desktop-add');
-    expect(component.desktopAddVtName()).toBeNull();
-    expect(component.desktopAddInvisible()).toBeTrue();
-    expect(component.planDialogVtName()).toBe('dialog-transform');
-    expect(component.planDialogManagedClose()).toBeTrue();
-
-    component.closePlanDialog();
-    expect(component.isPlanDialogOpen()).toBeFalse();
-    expect(component.activeVtSource()).toBeNull();
-
-    component.openFabDialog();
-    expect(component.isPlanDialogOpen()).toBeTrue();
-    expect(component.activeVtSource()).toBe('fab');
-    expect(component.fabVtName()).toBeNull();
-    expect(component.fabInvisible()).toBeTrue();
     expect(component.planDialogVtName()).toBe('dialog-transform');
 
     component.closePlanDialog();
@@ -204,7 +219,15 @@ describe('AgendaPage', () => {
       { isExiting: true, rootClass: 'vt-dialog-close' }
     );
     expect(component.isPlanDialogOpen()).toBeFalse();
-    expect(component.activeVtSource()).toBeNull();
+    expect(component.planDialogVtName()).toBeNull();
+
+    component.openCloseDayDialog(closeDayBtn);
+    expect(component.isCloseDayOpen()).toBeTrue();
+    expect(component.closeDayDialogVtName()).toBe('dialog-transform');
+
+    component.closeCloseDayDialog();
+    expect(component.isCloseDayOpen()).toBeFalse();
+    expect(component.closeDayDialogVtName()).toBeNull();
   });
 
   it('creates and schedules new focus tasks and habits in a single chained step', () => {
@@ -330,5 +353,58 @@ describe('AgendaPage', () => {
       reflexiones: [{ pregunta: '¿Qué logré hoy?', respuesta: 'Validé Agenda Mobile-First' }],
     });
     expect(component.agendaService.diaCerrado()).toBeTrue();
+  });
+
+  it('renders Hobonichi editorial date header, 7-day week strip, and navigates directly on day tap', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const meta = component.selectedDateMeta();
+    expect(el.querySelector('h1')?.textContent).toContain(meta.weekday);
+    expect(el.textContent).toContain(String(meta.dayNumber));
+
+    const stripButtons = el.querySelectorAll('[aria-label="Días de la semana"] button');
+    expect(stripButtons.length).toBe(7);
+
+    const otherDay = component.weekStripDays().find((d) => !d.isSelected);
+    expect(otherDay).toBeTruthy();
+
+    agendaGatewaySpy.getAgendaDia.calls.reset();
+    component.selectDate(otherDay!.iso);
+    expect(agendaGatewaySpy.getAgendaDia).toHaveBeenCalledWith(otherDay!.iso);
+
+    agendaGatewaySpy.getAgendaDia.calls.reset();
+    component.selectDate(otherDay!.iso);
+    expect(agendaGatewaySpy.getAgendaDia).not.toHaveBeenCalled();
+  });
+
+  it('uses honest dayProgress unitLabel (bloques vs hábitos) depending on scheduled items', () => {
+    expect(component.dayProgress().unitLabel).toBe('bloque');
+
+    agendaGatewaySpy.getAgendaDia.and.returnValue(
+      of({
+        fecha: component.agendaService.selectedDate(),
+        diaCerrado: false,
+        items: [],
+        reflexiones: [],
+      })
+    );
+    component.agendaService.changeDate(component.agendaService.selectedDate()).subscribe();
+    fixture.detectChanges();
+
+    expect(component.dayProgress().total).toBe(1);
+    expect(component.dayProgress().unitLabel).toBe('hábito');
+  });
+
+  it('always renders the 3-phase Hobonichi timeline with free-phase slots, night journal footer, and full Recordatorio labels', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Mañana');
+    expect(el.textContent).toContain('Tarde');
+    expect(el.textContent).toContain('Noche');
+    expect(el.textContent).toContain('Franja libre');
+    expect(el.textContent).toContain('Cierre nocturno');
+    expect(el.textContent).toContain('Recordatorios');
+
+    component.openPlanDialog({ tipo: 'RECORDATORIO' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Recordatorio');
   });
 });

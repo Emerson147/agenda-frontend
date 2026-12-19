@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import {
   Recordatorio,
   RutinaDiaria,
@@ -15,6 +26,12 @@ import {
 
 export type IntentionTrayTab = 'ENFOQUE' | 'RUTINA' | 'RECORDATORIO';
 
+const INTENTION_TAB_ORDER: Readonly<Record<IntentionTrayTab, number>> = {
+  ENFOQUE: 0,
+  RUTINA: 1,
+  RECORDATORIO: 2,
+};
+
 export interface IntentionQuickScheduleEvent {
   readonly tipo: TipoItemAgenda;
   readonly itemId: string;
@@ -28,6 +45,9 @@ export interface IntentionQuickScheduleEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarIntentionsCardComponent {
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly trayPanelStage = viewChild<ElementRef<HTMLElement>>('trayPanelStage');
+
   readonly focusTasks = input.required<readonly TareaEnfoque[]>();
   readonly routines = input.required<readonly RutinaDiaria[]>();
   readonly reminders = input.required<readonly Recordatorio[]>();
@@ -41,7 +61,7 @@ export class CalendarIntentionsCardComponent {
   readonly tabOptions: M3ButtonGroupOption[] = [
     { id: 'ENFOQUE', label: 'Enfoques', width: 'narrow' },
     { id: 'RUTINA', label: 'Hábitos', width: 'narrow' },
-    { id: 'RECORDATORIO', label: 'Avisos', width: 'narrow' },
+    { id: 'RECORDATORIO', label: 'Recordatorios', width: 'narrow' },
   ];
 
   readonly totalIntentions = computed(
@@ -50,9 +70,18 @@ export class CalendarIntentionsCardComponent {
 
   onTabChange(ids: string[]): void {
     const next = ids[0] as IntentionTrayTab | undefined;
-    if (next) {
-      this.activeTab.set(next);
-    }
+    const current = this.activeTab();
+    if (!next || next === current) return;
+
+    const direction =
+      INTENTION_TAB_ORDER[next] < INTENTION_TAB_ORDER[current] ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.activeTab.set(next);
+      },
+      this.trayPanelStage()?.nativeElement
+    );
   }
 
   getRoutineMeta(rutina: RutinaDiaria): string {

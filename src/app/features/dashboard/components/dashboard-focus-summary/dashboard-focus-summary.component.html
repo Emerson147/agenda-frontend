@@ -20,7 +20,7 @@
       [value]="[activeTab()]"
       (selectionChange)="onTabChange($event)" />
 
-    <div class="flex flex-col gap-2.5">
+    <div #trayPanelStage class="flex flex-col gap-2.5">
       @switch (activeTab()) {
         @case ('focus') {
           @if (pendingTasks().length > 0) {

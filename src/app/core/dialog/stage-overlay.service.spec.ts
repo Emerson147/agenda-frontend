@@ -13,7 +13,15 @@ describe('StageOverlayService', () => {
   });
 
   afterEach(() => {
-    doc.documentElement.classList.remove('vt-running', 'vt-dialog-open', 'vt-dialog-close', 'vt-exiting');
+    doc.documentElement.classList.remove(
+      'vt-running',
+      'vt-dialog-open',
+      'vt-dialog-close',
+      'vt-exiting',
+      'vt-peer-slide',
+      'vt-peer-forward',
+      'vt-peer-backward'
+    );
   });
 
   it('keeps vt-running active during exit when a superseded open transition aborts', async () => {
@@ -188,6 +196,95 @@ describe('StageOverlayService', () => {
     } finally {
       triggerBtn.remove();
       dialogEl.remove();
+      (doc as unknown as { startViewTransition?: unknown }).startViewTransition = originalStart;
+    }
+  });
+
+  it('morphs any trigger button into a dialog and restores it cleanly via openDialogFromTrigger / closeDialogToTrigger', async () => {
+    const triggerBtn = doc.createElement('button');
+    triggerBtn.style.width = '96px';
+    triggerBtn.style.height = '32px';
+    triggerBtn.style.borderRadius = '9999px';
+    triggerBtn.style.backgroundColor = 'rgb(200, 220, 240)';
+    doc.body.appendChild(triggerBtn);
+
+    const originalStart = (doc as unknown as { startViewTransition?: unknown }).startViewTransition;
+    (doc as unknown as { startViewTransition?: unknown }).startViewTransition = (cb: () => void) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        finished: Promise.resolve(),
+      };
+    };
+
+    try {
+      let open = false;
+      const handle = service.openDialogFromTrigger(() => {
+        open = true;
+      }, triggerBtn);
+
+      expect(open).toBeTrue();
+      expect(handle.triggerEl).toBe(triggerBtn);
+      expect(triggerBtn.style.visibility).toBe('hidden');
+      expect(triggerBtn.style.viewTransitionName).toBe('');
+
+      service.closeDialogToTrigger(handle, () => {
+        open = false;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(open).toBeFalse();
+      expect(triggerBtn.style.visibility).toBe('');
+      expect(triggerBtn.style.viewTransitionName).toBe('');
+      expect(triggerBtn.classList.contains('vt-dialog-trigger-active')).toBeFalse();
+    } finally {
+      triggerBtn.remove();
+      (doc as unknown as { startViewTransition?: unknown }).startViewTransition = originalStart;
+    }
+  });
+
+  it('runs Pattern 3 lateral peer-panel transitions with directional classes and cleans up on finish', async () => {
+    let resolveFinished!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      resolveFinished = resolve;
+    });
+    const panel = doc.createElement('div');
+    doc.body.appendChild(panel);
+
+    const originalStart = (doc as unknown as { startViewTransition?: unknown }).startViewTransition;
+    (doc as unknown as { startViewTransition?: unknown }).startViewTransition = (cb: () => void) => {
+      cb();
+      return {
+        ready: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        finished,
+      };
+    };
+
+    try {
+      let activeTab = 'A';
+      service.runPeerSlide(
+        'backward',
+        () => {
+          activeTab = 'B';
+        },
+        panel
+      );
+
+      expect(activeTab).toBe('B');
+      expect(doc.documentElement.classList.contains('vt-peer-slide')).toBeTrue();
+      expect(doc.documentElement.classList.contains('vt-peer-backward')).toBeTrue();
+      expect(panel.style.viewTransitionName).toBe('peer-panel');
+
+      resolveFinished();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(doc.documentElement.classList.contains('vt-peer-slide')).toBeFalse();
+      expect(doc.documentElement.classList.contains('vt-peer-backward')).toBeFalse();
+      expect(panel.style.viewTransitionName).toBe('');
+    } finally {
+      panel.remove();
       (doc as unknown as { startViewTransition?: unknown }).startViewTransition = originalStart;
     }
   });
