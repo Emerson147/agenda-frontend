@@ -126,4 +126,25 @@ describe('LoginPageComponent (M3 Expressive)', () => {
       false
     );
   });
+
+  it('trims accidental whitespace around email before validating and binds clickable label to switch', () => {
+    authGatewaySpy.login.and.returnValue(of({ token: 'jwt-ok' }));
+    spyOn(router, 'navigate').and.resolveTo(true);
+
+    component.loginForm.setValue({
+      email: '  zen@sanctuary.dev  ',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+
+    expect(authGatewaySpy.login).toHaveBeenCalledWith({
+      email: 'zen@sanctuary.dev',
+      password: 'Password1!'
+    });
+
+    const rememberLabel = fixture.nativeElement.querySelector('label[for="login-remember-switch"]');
+    const rememberSwitch = fixture.nativeElement.querySelector('#login-remember-switch');
+    expect(rememberLabel).not.toBeNull();
+    expect(rememberSwitch).not.toBeNull();
+  });
 });

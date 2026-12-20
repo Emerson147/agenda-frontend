@@ -354,11 +354,19 @@ export class CalendarWeekStateService {
     return this.gateway.getHistorial(normalizedMonday, sundayIso).pipe(
       tap((entries) => {
         if (seq !== this.requestSeq) return;
-        const nextMap: Record<string, HistorialDia> = {};
-        for (const entry of entries) {
-          nextMap[entry.fecha] = entry;
-        }
-        this.historyByDateSignal.set(nextMap);
+        const weekDatesSet = new Set(datesInWeek);
+        this.historyByDateSignal.update((prev) => {
+          const nextMap: Record<string, HistorialDia> = {};
+          for (const [fecha, entry] of Object.entries(prev)) {
+            if (!weekDatesSet.has(fecha)) {
+              nextMap[fecha] = entry;
+            }
+          }
+          for (const entry of entries) {
+            nextMap[entry.fecha] = entry;
+          }
+          return nextMap;
+        });
         this.loadedWeeks.add(normalizedMonday);
         this.isLoadingSignal.set(false);
       }),

@@ -3,9 +3,11 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -15,7 +17,7 @@ import {
   StageOverlayService,
 } from '../../../../core/dialog/stage-overlay.service';
 import { AgendaItem, TipoItemAgenda } from '../../../../core/models/agenda.model';
-import { AgendaService } from '../../../../core/services/agenda.service';
+import { AgendaService, formatLocalIsoDate } from '../../../../core/services/agenda.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
 import {
@@ -74,6 +76,7 @@ export class CalendarPage {
   readonly tareaService = inject(TareaEnfoqueService);
   readonly layoutService = inject(LayoutService);
 
+  private readonly calendarWeekStage = viewChild<ElementRef<HTMLElement>>('calendarWeekStage');
   readonly isPlanDialogOpen = signal(false);
   readonly planPreset = signal<AgendaPlanPreset | null>(null);
   readonly editingBlock = signal<CalendarEditBlockEvent | null>(null);
@@ -121,17 +124,40 @@ export class CalendarPage {
   }
 
   shiftWeek(deltaWeeks: number): void {
-    this.calendarState
-      .shiftWeek(deltaWeeks)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
+    const direction = deltaWeeks >= 0 ? 'forward' : 'backward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.calendarState
+          .shiftWeek(deltaWeeks)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe();
+      },
+      this.calendarWeekStage()?.nativeElement
+    );
   }
 
   goToCurrentWeek(): void {
-    this.calendarState
-      .goToCurrentWeek()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
+    if (this.calendarState.isCurrentWeek()) {
+      this.calendarState
+        .goToCurrentWeek()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe();
+      return;
+    }
+
+    const todayIso = formatLocalIsoDate(new Date());
+    const direction = this.calendarState.weekStartIso() > todayIso ? 'backward' : 'forward';
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.calendarState
+          .goToCurrentWeek()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe();
+      },
+      this.calendarWeekStage()?.nativeElement
+    );
   }
 
   onSelectDay(isoDate: string): void {

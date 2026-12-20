@@ -58,7 +58,13 @@ describe('RouteTransitionCoordinator', () => {
   });
 
   afterEach(() => {
-    doc.documentElement.classList.remove('vt-route-nav', 'vt-nav-forward', 'vt-nav-backward');
+    doc.documentElement.classList.remove(
+      'vt-route-nav',
+      'vt-auth-swap',
+      'vt-auth-boundary',
+      'vt-nav-forward',
+      'vt-nav-backward'
+    );
   });
 
   it('uses M3 Pattern 4 fade-through (vt-route-nav without lateral direction classes) and stays active if a superseded transition aborts', async () => {
@@ -126,12 +132,31 @@ describe('RouteTransitionCoordinator', () => {
     expect(testDoc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
   });
 
-  it('keeps auth route transitions isolated from shell fade-through', () => {
+  it('tags /login <-> /register with vt-auth-swap (isolated from shell fade-through) and suppresses stagger once', async () => {
     const authNav = createTransitionInfo('/login', '/register');
 
     coordinator.onViewTransitionCreated(authNav.info);
 
     expect(authNav.skipSpy).not.toHaveBeenCalled();
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
+    expect(doc.documentElement.classList.contains('vt-auth-swap')).toBeTrue();
+    expect(coordinator.consumeAuthSwapFlag()).toBeTrue();
+    expect(coordinator.consumeAuthSwapFlag()).toBeFalse();
+
+    authNav.resolveFinished();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(doc.documentElement.classList.contains('vt-auth-swap')).toBeFalse();
+  });
+
+  it('tags /login <-> / boundary transitions with vt-auth-boundary and cleans up on finish', async () => {
+    const enterShell = createTransitionInfo('/login', '/');
+
+    coordinator.onViewTransitionCreated(enterShell.info);
+    expect(doc.documentElement.classList.contains('vt-auth-boundary')).toBeTrue();
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeFalse();
+
+    enterShell.resolveFinished();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(doc.documentElement.classList.contains('vt-auth-boundary')).toBeFalse();
   });
 });

@@ -246,20 +246,32 @@ export class AgendaPage {
 
   shiftDate(deltaDays: number): void {
     const nextDate = shiftIsoDate(this.agendaService.selectedDate(), deltaDays);
-    this.agendaService.changeDate(nextDate).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.navigateToDateWithSlide(nextDate, deltaDays >= 0 ? 'forward' : 'backward');
   }
 
   selectDate(isoDate: string): void {
-    if (isoDate === this.agendaService.selectedDate()) return;
-    this.agendaService.changeDate(isoDate).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    const current = this.agendaService.selectedDate();
+    if (isoDate === current) return;
+    this.navigateToDateWithSlide(isoDate, isoDate > current ? 'forward' : 'backward');
   }
 
   goToToday(): void {
     if (this.isTodaySelected()) return;
-    this.agendaService
-      .changeDate(this.todayIso)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
+    const current = this.agendaService.selectedDate();
+    this.navigateToDateWithSlide(
+      this.todayIso,
+      this.todayIso > current ? 'forward' : 'backward'
+    );
+  }
+
+  private navigateToDateWithSlide(nextDate: string, direction: 'forward' | 'backward'): void {
+    this.stageOverlay.runPeerSlide(
+      direction,
+      () => {
+        this.agendaService.changeDate(nextDate).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+      },
+      this.agendaPanelsStage()?.nativeElement
+    );
   }
 
   openPlanDialog(preset?: AgendaPlanPreset, trigger?: Event | HTMLElement | null): void {

@@ -9,7 +9,10 @@
     <div class="flex-1 lg:flex-none w-full lg:w-[48%] xl:w-[44%] flex flex-col justify-between py-2 px-1 sm:px-6 lg:px-8 xl:px-10 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
 
       <!-- Top Header -->
-      <header class="anim-stagger flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6" style="--stagger-step: 0">
+      <header
+        [class.anim-stagger]="animateEntrance"
+        class="flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6"
+        style="--stagger-step: 0">
         <div class="flex items-center gap-2.5 min-w-0 vt-brand">
           <div class="w-10 h-10 shrink-0 rounded-m3-lg bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1">
             <span class="material-symbols-rounded text-[22px] icon-filled" aria-hidden="true">eco</span>
@@ -37,7 +40,8 @@
              routerLink="/register"
              variant="tonal"
              size="sm"
-             [morph]="true">
+             [morph]="true"
+             customClass="hidden sm:inline-flex">
             Crear cuenta
           </a>
         </div>
@@ -47,18 +51,19 @@
       <main class="my-auto py-4 lg:py-6 w-full max-w-112 mx-auto vt-form">
         <div class="rounded-m3-xl-inc bg-surface-low m3-ceramic-surface p-6 sm:p-8 lg:p-9">
           <h1 id="login-heading"
-              class="anim-stagger font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
+              [class.anim-stagger]="animateEntrance"
+              class="font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
               style="--stagger-step: 1">
             Vuelve a tu centro<span class="text-tertiary">.</span>
           </h1>
-          <p class="anim-stagger text-body-md text-muted mb-8 leading-relaxed" style="--stagger-step: 2">
+          <p [class.anim-stagger]="animateEntrance" class="text-body-md text-muted mb-8 leading-relaxed" style="--stagger-step: 2">
             Retoma tus intenciones diarias y tus bloques de enfoque con calma.
           </p>
 
           <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-labelledby="login-heading" novalidate class="space-y-5">
 
             <!-- Email -->
-            <div class="anim-stagger" style="--stagger-step: 3">
+            <div [class.anim-stagger]="animateEntrance" style="--stagger-step: 3">
               <m3-text-field
                 #emailField
                 name="email"
@@ -75,7 +80,7 @@
             </div>
 
             <!-- Password + Clean Recovery Link -->
-            <div class="anim-stagger flex flex-col gap-1.5" style="--stagger-step: 4">
+            <div [class.anim-stagger]="animateEntrance" class="flex flex-col gap-1.5" style="--stagger-step: 4">
               <m3-text-field
                 #passwordField
                 name="password"
@@ -94,7 +99,7 @@
               <div class="flex justify-end">
                 <button
                   type="button"
-                  (click)="openTopic('forgot')"
+                  (click)="openTopic('forgot', $event)"
                   class="focus-ring-m3 touch-target-48 text-[13px] font-medium text-muted hover:text-tertiary transition-colors px-2 py-1 -me-2 rounded-m3-sm cursor-pointer">
                   ¿Olvidaste tu contraseña?
                 </button>
@@ -102,11 +107,14 @@
             </div>
 
             <!-- Real Session Persistence Switch (localStorage vs sessionStorage) -->
-            <div class="anim-stagger flex items-center justify-between gap-3 pt-0.5" style="--stagger-step: 5">
-              <span class="text-[13px] text-muted leading-snug">
+            <div [class.anim-stagger]="animateEntrance" class="flex items-center justify-between gap-3 pt-0.5" style="--stagger-step: 5">
+              <label
+                for="login-remember-switch"
+                class="text-[13px] text-muted leading-snug cursor-pointer select-none">
                 Mantener sesión abierta en este dispositivo
-              </span>
+              </label>
               <m3-switch
+                customId="login-remember-switch"
                 [checked]="rememberMe()"
                 (changed)="rememberMe.set($event)"
                 ariaLabel="Mantener sesión abierta en este dispositivo" />
@@ -125,7 +133,7 @@
             </div>
 
             <!-- Primary Submit CTA -->
-            <div class="anim-stagger pt-2" style="--stagger-step: 6">
+            <div [class.anim-stagger]="animateEntrance" class="pt-2 flex flex-col gap-3.5" style="--stagger-step: 6">
               <m3-button
                 type="submit"
                 variant="filled"
@@ -137,18 +145,30 @@
                 customClass="w-full justify-center">
                 {{ isLoading() ? 'Iniciando sesión...' : 'Entrar al espacio de enfoque' }}
               </m3-button>
+
+              <p class="sm:hidden text-center text-[13px] text-muted">
+                ¿Primera vez aquí?
+                <a
+                  routerLink="/register"
+                  class="focus-ring-m3 font-semibold text-primary hover:underline underline-offset-4 ms-1 rounded-m3-xs">
+                  Crear cuenta
+                </a>
+              </p>
             </div>
           </form>
         </div>
       </main>
 
       <!-- Bottom Quiet Footer -->
-      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer" style="--stagger-step: 7">
+      <footer
+        [class.anim-stagger]="animateEntrance"
+        class="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer"
+        style="--stagger-step: 7">
         <span>Santuario de Enfoque</span>
         <nav aria-label="Enlaces legales y de ayuda" class="flex items-center gap-1">
-          <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacidad</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('terms')">Términos</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('help')">Ayuda</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('privacy', $event)">Privacidad</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('terms', $event)">Términos</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('help', $event)">Ayuda</m3-button>
         </nav>
       </footer>
     </div>
@@ -161,6 +181,7 @@
           src="assets/images/login-zen-study.jpg"
           alt="Escritorio japonés minimalista de madera con libreta abierta, cuenco cerámico de matcha y reloj de arena de latón bajo luz cálida de ventana"
           fetchpriority="high"
+          [class.anim-auth-settle]="animateEntrance"
           class="m3-auth-media-img absolute inset-0 w-full h-full object-cover object-[50%_72%] lg:object-center">
 
         <!-- Soft atmospheric glaze active only in dark mode -->
@@ -174,7 +195,7 @@
         </div>
 
         <!-- Quiet typographic caption anchored cleanly in calm lower-right shadow zone -->
-        <div class="m3-auth-quote-card relative z-10 max-w-sm">
+        <div [class.anim-auth-settle]="animateEntrance" class="m3-auth-quote-card relative z-10 max-w-sm">
           <p class="font-serif text-headline-sm font-normal leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
             Un bloque consciente a la vez.
           </p>
@@ -201,9 +222,11 @@
     (closeRequested)="closeTopic()"
     (openChange)="!$event && closeTopic()"
     [showCloseButton]="true">
-    <p class="text-body-md text-main leading-relaxed">
-      {{ activeTopicContent().body }}
-    </p>
+    <div tabindex="-1" autofocus class="focus:outline-none">
+      <p class="text-body-md text-main leading-relaxed">
+        {{ activeTopicContent().body }}
+      </p>
+    </div>
 
     <div dialog-actions>
       <m3-button variant="filled" (action)="closeTopic()">Entendido</m3-button>

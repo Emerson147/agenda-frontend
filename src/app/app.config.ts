@@ -38,6 +38,9 @@ import { PushGatewayPort } from './core/ports/push.gateway';
 import { routes } from './app.routes';
 
 const SHELL_ROUTES = new Set<string>(['', 'agenda', 'calendar', 'sanctuary']);
+const AUTH_ROUTES = new Set<string>(['login', 'register']);
+const ROUTE_VT_CLASSES = ['vt-route-nav', 'vt-auth-swap', 'vt-auth-boundary'] as const;
+type RouteVtClass = (typeof ROUTE_VT_CLASSES)[number];
 
 @Injectable({
   providedIn: 'root'
@@ -48,7 +51,8 @@ export class RouteTransitionCoordinator {
   private currentUrl = '';
   private transitionSeq = 0;
   private activeTransitions = 0;
-  private preTaggedRouteNav = false;
+  private preTaggedClass: RouteVtClass | null = null;
+  private authSwapPending = false;
 
   constructor() {
     this.currentUrl = this.router.url;
@@ -56,10 +60,10 @@ export class RouteTransitionCoordinator {
       if (event instanceof NavigationStart) {
         const fromPath = this.normalizePath(this.currentUrl);
         const toPath = this.normalizePath(event.url);
-        if (SHELL_ROUTES.has(fromPath) && SHELL_ROUTES.has(toPath) && fromPath !== toPath) {
-          // Pre-tag before Angular calls startViewTransition so Chrome skips capturing root.
-          this.document.documentElement?.classList.add('vt-route-nav');
-          this.preTaggedRouteNav = true;
+        const vtClass = this.classifyTransition(fromPath, toPath);
+        this.authSwapPending = vtClass === 'vt-auth-swap';
+        if (vtClass) {
+          this.setPreTag(vtClass);
         } else {
           this.clearPreTagIfIdle();
         }
@@ -68,14 +72,28 @@ export class RouteTransitionCoordinator {
 
       if (event instanceof NavigationEnd) {
         this.currentUrl = event.urlAfterRedirects;
+        this.authSwapPending = false;
         this.clearPreTagIfIdle();
         return;
       }
 
       if (event instanceof NavigationCancel || event instanceof NavigationError) {
+        this.authSwapPending = false;
         this.clearPreTagIfIdle();
       }
     });
+  }
+
+  /**
+   * Consumes whether the current auth page was mounted via an in-place /login <-> /register
+   * View Transition so entrance CSS staggers do not render the new snapshot at opacity 0.
+   */
+  consumeAuthSwapFlag(): boolean {
+    if (!this.authSwapPending) {
+      return false;
+    }
+    this.authSwapPending = false;
+    return true;
   }
 
   onViewTransitionCreated(info: ViewTransitionInfo): void {
@@ -87,24 +105,30 @@ export class RouteTransitionCoordinator {
     const fromPath = info.from ? this.extractSnapshotPath(info.from) : this.normalizePath(this.currentUrl);
     const toPath = this.extractSnapshotPath(info.to);
 
-    // Keep /login <-> /register View Transitions (.vt-media / .vt-form) completely isolated.
-    if (!SHELL_ROUTES.has(fromPath) || !SHELL_ROUTES.has(toPath)) {
-      this.clearPreTagIfIdle();
-      return;
-    }
-
     if (fromPath === toPath) {
+      this.authSwapPending = false;
       this.clearPreTagIfIdle();
       info.transition.skipTransition();
       return;
     }
 
-    // M3 Pattern 4 — Top Level (Fade-Through): independent root modules use Z-axis depth, no X slide.
-    this.preTaggedRouteNav = false;
+    const vtClass = this.classifyTransition(fromPath, toPath);
+    if (!vtClass) {
+      this.authSwapPending = false;
+      this.clearPreTagIfIdle();
+      return;
+    }
+
+    if (vtClass === 'vt-auth-swap') {
+      this.authSwapPending = true;
+    }
+
+    this.preTaggedClass = null;
     this.activeTransitions++;
     const seq = ++this.transitionSeq;
     const root = this.document.documentElement;
-    root.classList.add('vt-route-nav');
+    root.classList.remove(...ROUTE_VT_CLASSES);
+    root.classList.add(vtClass);
 
     void info.transition.finished
       .catch(() => undefined)
@@ -113,18 +137,51 @@ export class RouteTransitionCoordinator {
         if (this.transitionSeq !== seq) {
           return;
         }
-        root.classList.remove('vt-route-nav');
-        const stage = this.document.getElementById('route-stage');
-        if (stage instanceof HTMLElement) {
-          stage.focus({ preventScroll: true });
+        root.classList.remove(...ROUTE_VT_CLASSES);
+        this.authSwapPending = false;
+        if (SHELL_ROUTES.has(toPath)) {
+          const stage = this.document.getElementById('route-stage');
+          if (stage instanceof HTMLElement) {
+            stage.focus({ preventScroll: true });
+          }
         }
       });
   }
 
+  private classifyTransition(fromPath: string, toPath: string): RouteVtClass | null {
+    if (fromPath === toPath) {
+      return null;
+    }
+    const fromShell = SHELL_ROUTES.has(fromPath);
+    const toShell = SHELL_ROUTES.has(toPath);
+    if (fromShell && toShell) {
+      return 'vt-route-nav';
+    }
+    const fromAuth = AUTH_ROUTES.has(fromPath);
+    const toAuth = AUTH_ROUTES.has(toPath);
+    if (fromAuth && toAuth) {
+      return 'vt-auth-swap';
+    }
+    if ((fromAuth && toShell) || (fromShell && toAuth)) {
+      return 'vt-auth-boundary';
+    }
+    return null;
+  }
+
+  private setPreTag(vtClass: RouteVtClass): void {
+    const root = this.document.documentElement;
+    if (!root) return;
+    if (this.activeTransitions === 0) {
+      root.classList.remove(...ROUTE_VT_CLASSES);
+    }
+    root.classList.add(vtClass);
+    this.preTaggedClass = vtClass;
+  }
+
   private clearPreTagIfIdle(): void {
-    if (this.preTaggedRouteNav && this.activeTransitions === 0) {
-      this.document.documentElement?.classList.remove('vt-route-nav');
-      this.preTaggedRouteNav = false;
+    if (this.preTaggedClass && this.activeTransitions === 0) {
+      this.document.documentElement?.classList.remove(this.preTaggedClass);
+      this.preTaggedClass = null;
     }
   }
 

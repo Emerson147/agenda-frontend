@@ -55,6 +55,7 @@ export class AgendaService {
   private readonly errorSignal = signal<string | null>(null);
   private dateRequestSeq = 0;
   private readonly loadedDates = new Set<string>();
+  private readonly agendaByDateCache = new Map<string, AgendaDia>();
 
   readonly selectedDate = computed(() => this.selectedDateSignal());
   readonly agenda = computed(() => this.agendaSignal());
@@ -155,15 +156,18 @@ export class AgendaService {
   changeDate(fecha: string): Observable<AgendaDia> {
     const seq = ++this.dateRequestSeq;
     const emptyForDate: AgendaDia = { fecha, diaCerrado: false, items: [], reflexiones: [] };
+    const cached = this.agendaByDateCache.get(fecha);
     this.selectedDateSignal.set(fecha);
-    this.agendaSignal.set(emptyForDate);
+    this.agendaSignal.set(cached ?? emptyForDate);
     this.errorSignal.set(null);
 
     if (!this.gateway) {
-      return of(emptyForDate);
+      return of(cached ?? emptyForDate);
     }
 
-    this.isLoadingSignal.set(true);
+    if (!cached) {
+      this.isLoadingSignal.set(true);
+    }
 
     return forkJoin({
       agenda: this.gateway.getAgendaDia(fecha).pipe(
@@ -706,6 +710,7 @@ export class AgendaService {
   }
 
   private setAgendaState(agenda: AgendaDia): void {
+    this.agendaByDateCache.set(agenda.fecha, agenda);
     this.agendaSignal.set(agenda);
     if (agenda.fecha === formatLocalIsoDate(new Date())) {
       this.todayAgendaSignal.set(agenda);
@@ -713,10 +718,14 @@ export class AgendaService {
   }
 
   private updateAgendaItems(updater: (items: readonly AgendaItem[]) => AgendaItem[]): void {
-    this.agendaSignal.update((current) => ({
-      ...current,
-      items: updater(current.items),
-    }));
+    this.agendaSignal.update((current) => {
+      const next = {
+        ...current,
+        items: updater(current.items),
+      };
+      this.agendaByDateCache.set(next.fecha, next);
+      return next;
+    });
     const today = formatLocalIsoDate(new Date());
     this.todayAgendaSignal.update((current) =>
       current && current.fecha === today

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { RouteTransitionCoordinator } from '../../../../app.config';
 import {
   DialogTransformHandle,
   StageOverlayService,
@@ -57,8 +58,10 @@ export class LoginPageComponent {
   private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
   private readonly stageOverlay = inject(StageOverlayService);
+  private readonly routeTransitions = inject(RouteTransitionCoordinator, { optional: true });
   public readonly themeService = inject(ThemeService);
   private infoDialogHandle: DialogTransformHandle | null = null;
+  readonly animateEntrance = !(this.routeTransitions?.consumeAuthSwapFlag() ?? false);
 
   private readonly emailField = viewChild<M3TextFieldComponent>('emailField');
   private readonly passwordField = viewChild<M3TextFieldComponent>('passwordField');
@@ -113,6 +116,12 @@ export class LoginPageComponent {
 
   onSubmit(): void {
     this.submitAttempted.set(true);
+
+    const rawEmail = this.loginForm.controls.email.value;
+    const trimmedEmail = rawEmail.trim();
+    if (trimmedEmail !== rawEmail) {
+      this.loginForm.controls.email.setValue(trimmedEmail);
+    }
 
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();

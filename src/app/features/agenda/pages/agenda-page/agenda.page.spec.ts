@@ -364,16 +364,32 @@ describe('AgendaPage', () => {
     const stripButtons = el.querySelectorAll('[aria-label="Días de la semana"] button');
     expect(stripButtons.length).toBe(7);
 
+    const initialDate = component.agendaService.selectedDate();
     const otherDay = component.weekStripDays().find((d) => !d.isSelected);
     expect(otherDay).toBeTruthy();
 
     agendaGatewaySpy.getAgendaDia.calls.reset();
+    (stageOverlay.runPeerSlide as jasmine.Spy).calls.reset();
     component.selectDate(otherDay!.iso);
     expect(agendaGatewaySpy.getAgendaDia).toHaveBeenCalledWith(otherDay!.iso);
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      otherDay!.iso > initialDate ? 'forward' : 'backward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
 
     agendaGatewaySpy.getAgendaDia.calls.reset();
+    (stageOverlay.runPeerSlide as jasmine.Spy).calls.reset();
     component.selectDate(otherDay!.iso);
     expect(agendaGatewaySpy.getAgendaDia).not.toHaveBeenCalled();
+    expect(stageOverlay.runPeerSlide).not.toHaveBeenCalled();
+
+    component.shiftDate(-1);
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'backward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
   });
 
   it('uses honest dayProgress unitLabel (bloques vs hábitos) depending on scheduled items', () => {

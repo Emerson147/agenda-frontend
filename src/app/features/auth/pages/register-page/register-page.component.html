@@ -13,6 +13,7 @@
           src="assets/images/zen-sanctuary-art.jpg"
           alt="Jardín zen japonés con musgo, grava rastrillada, bambú y neblina matinal"
           fetchpriority="high"
+          [class.anim-auth-settle]="animateEntrance"
           class="m3-auth-media-img absolute inset-0 w-full h-full object-cover object-[50%_42%] lg:object-center">
 
         <!-- Soft atmospheric glaze active only in dark mode -->
@@ -26,7 +27,7 @@
         </div>
 
         <!-- Quiet typographic horizon caption (zero card borders or badges) -->
-        <div class="m3-auth-quote-card relative z-10 max-w-sm">
+        <div [class.anim-auth-settle]="animateEntrance" class="m3-auth-quote-card relative z-10 max-w-sm">
           <p class="font-serif text-headline-sm font-normal leading-snug" style="color: oklch(97% 0.006 var(--seed-hue, 75));">
             Cultiva enfoque sin prisa.
           </p>
@@ -42,7 +43,10 @@
     <div class="flex-1 lg:flex-none w-full lg:w-[48%] xl:w-[44%] flex flex-col justify-between py-2 px-1 sm:px-6 lg:px-8 xl:px-10 shrink-0 lg:min-h-[calc(100dvh-3rem)]">
 
       <!-- Top Header -->
-      <header class="anim-stagger flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6" style="--stagger-step: 0">
+      <header
+        [class.anim-stagger]="animateEntrance"
+        class="flex items-center justify-between gap-2 sm:gap-4 pb-3 sm:pb-5 lg:pb-6"
+        style="--stagger-step: 0">
         <div class="flex items-center gap-2.5 min-w-0 vt-brand">
           <div class="w-10 h-10 shrink-0 rounded-m3-lg bg-primary-box text-on-primary-box flex items-center justify-center shadow-m3-level1">
             <span class="material-symbols-rounded text-[22px] icon-filled" aria-hidden="true">eco</span>
@@ -70,7 +74,8 @@
              routerLink="/login"
              variant="tonal"
              size="sm"
-             [morph]="true">
+             [morph]="true"
+             customClass="hidden sm:inline-flex">
             Iniciar sesión
           </a>
         </div>
@@ -80,18 +85,19 @@
       <main class="my-auto py-4 lg:py-6 w-full max-w-116 mx-auto vt-form">
         <div class="rounded-m3-xl-inc bg-surface-low m3-ceramic-surface p-6 sm:p-8 lg:p-9">
           <h1 id="register-heading"
-              class="anim-stagger font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
+              [class.anim-stagger]="animateEntrance"
+              class="font-serif text-display-sm sm:text-display-md font-normal text-main tracking-tight leading-[1.08] mb-2"
               style="--stagger-step: 1">
             Crea tu santuario<span class="text-tertiary">.</span>
           </h1>
-          <p class="anim-stagger text-body-md text-muted mb-7 leading-relaxed" style="--stagger-step: 2">
+          <p [class.anim-stagger]="animateEntrance" class="text-body-md text-muted mb-7 leading-relaxed" style="--stagger-step: 2">
             Configura tu espacio para planificar intenciones, bloques Pomodoro y cierres conscientes.
           </p>
 
           <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" aria-labelledby="register-heading" novalidate class="space-y-4">
 
             <!-- First & Last Name -->
-            <div class="anim-stagger grid grid-cols-1 sm:grid-cols-2 gap-3.5" style="--stagger-step: 3">
+            <div [class.anim-stagger]="animateEntrance" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" style="--stagger-step: 3">
               <m3-text-field
                 #firstNameField
                 name="given-name"
@@ -122,7 +128,7 @@
             </div>
 
             <!-- Email -->
-            <div class="anim-stagger" style="--stagger-step: 4">
+            <div [class.anim-stagger]="animateEntrance" style="--stagger-step: 4">
               <m3-text-field
                 #emailField
                 name="email"
@@ -139,7 +145,7 @@
             </div>
 
             <!-- Password -->
-            <div class="anim-stagger" style="--stagger-step: 5">
+            <div [class.anim-stagger]="animateEntrance" style="--stagger-step: 5">
               <m3-text-field
                 #passwordField
                 name="new-password"
@@ -153,7 +159,7 @@
                 enterkeyhint="done"
                 [required]="true"
                 [passwordToggle]="true"
-                supportingText="Usa 8+ caracteres con mayúscula, minúscula, número y símbolo."
+                supportingText="Mínimo 8 caracteres: mayúscula, minúscula, número y símbolo (@#$%^&+=_!)."
                 [errorText]="getPasswordError()" />
 
               @if (passwordStrength().percent > 0) {
@@ -185,7 +191,7 @@
             </div>
 
             <!-- Primary M3 Submit CTA -->
-            <div class="anim-stagger pt-2" style="--stagger-step: 6">
+            <div [class.anim-stagger]="animateEntrance" class="pt-2 flex flex-col gap-3.5" style="--stagger-step: 6">
               <m3-button
                 type="submit"
                 variant="filled"
@@ -197,18 +203,30 @@
                 customClass="w-full justify-center">
                 {{ isLoading() ? 'Creando espacio...' : 'Crear mi santuario' }}
               </m3-button>
+
+              <p class="sm:hidden text-center text-[13px] text-muted">
+                ¿Ya tienes cuenta?
+                <a
+                  routerLink="/login"
+                  class="focus-ring-m3 font-semibold text-primary hover:underline underline-offset-4 ms-1 rounded-m3-xs">
+                  Iniciar sesión
+                </a>
+              </p>
             </div>
           </form>
         </div>
       </main>
 
       <!-- Bottom Quiet Footer -->
-      <footer class="anim-stagger flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer" style="--stagger-step: 7">
+      <footer
+        [class.anim-stagger]="animateEntrance"
+        class="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted pt-5 pb-1 sm:pt-6 sm:pb-0 border-t border-outline-sub/50 vt-footer"
+        style="--stagger-step: 7">
         <span>Santuario de Enfoque</span>
         <nav aria-label="Enlaces legales y de ayuda" class="flex items-center gap-1">
-          <m3-button variant="text" size="xs" (action)="openTopic('privacy')">Privacidad</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('terms')">Términos</m3-button>
-          <m3-button variant="text" size="xs" (action)="openTopic('help')">Ayuda</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('privacy', $event)">Privacidad</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('terms', $event)">Términos</m3-button>
+          <m3-button variant="text" size="xs" (action)="openTopic('help', $event)">Ayuda</m3-button>
         </nav>
       </footer>
     </div>
@@ -228,9 +246,11 @@
     (closeRequested)="closeTopic()"
     (openChange)="!$event && closeTopic()"
     [showCloseButton]="true">
-    <p class="text-body-md text-main leading-relaxed">
-      {{ activeTopicContent().body }}
-    </p>
+    <div tabindex="-1" autofocus class="focus:outline-none">
+      <p class="text-body-md text-main leading-relaxed">
+        {{ activeTopicContent().body }}
+      </p>
+    </div>
 
     <div dialog-actions>
       <m3-button variant="filled" (action)="closeTopic()">Entendido</m3-button>

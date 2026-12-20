@@ -104,7 +104,7 @@
 
   <!-- Grilla principal: Calendario protagonista (8-9 cols) + Bandeja & Ritmo (3-4 cols) -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-1">
-    <div class="lg:col-span-8 xl:col-span-9 flex flex-col self-stretch">
+    <div #calendarWeekStage class="lg:col-span-8 xl:col-span-9 flex flex-col self-stretch">
       <app-calendar-week-grid
         [days]="calendarState.weekDays()"
         [selectedDay]="calendarState.selectedDay()"

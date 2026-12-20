@@ -136,137 +136,7 @@ html.theme-transitioning::view-transition-new(root) {
   }
 }
 
-/* --- 3. M3 Expressive Container Transform (Options Trigger <-> Menu <-> Appearance) --- */
-.vt-options-container {
-  view-transition-name: none;
-}
-
-:root[data-view-transition="open"] .vt-options-container,
-:root[data-view-transition="close"] .vt-options-container,
-:root[data-view-transition="morph"] .vt-options-container {
-  view-transition-name: options-container;
-}
-
-::view-transition-group(options-container) {
-  animation-duration: var(--container-duration, 500ms);
-  animation-timing-function: var(--container-ease);
-  overflow: clip;
-  border-radius: 20px;
-  box-shadow: var(--md-sys-elevation-level4);
-}
-
-:root[data-view-transition="close"]::view-transition-group(options-container) {
-  animation-duration: var(--container-close-duration, 250ms);
-}
-
-::view-transition-image-pair(options-container) {
-  isolation: isolate;
-}
-
-::view-transition-old(options-container),
-::view-transition-new(options-container) {
-  width: 100%;
-  height: 100%;
-  object-fit: none;
-  object-position: bottom center;
-  mix-blend-mode: normal;
-}
-
-/* Opening (500ms): trigger icon rotates and dissolves with blur */
-:root[data-view-transition="open"]::view-transition-old(options-container) {
-  inset: 0;
-  margin: auto;
-  width: auto;
-  height: auto;
-  object-fit: none;
-  animation: m3ContainerIconOut 200ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-@keyframes m3ContainerIconOut {
-  to {
-    opacity: 0;
-    transform: rotate(45deg) scale(0.6);
-    filter: blur(8px);
-  }
-}
-
-/* Entering content: crisp 1:1 scale with liquid blur reveal */
-:root[data-view-transition="open"]::view-transition-new(options-container),
-:root[data-view-transition="morph"]::view-transition-new(options-container) {
-  animation: m3OptionsContentIn 400ms 50ms var(--container-ease) both;
-}
-
-@keyframes m3OptionsContentIn {
-  from {
-    opacity: 0;
-    filter: blur(16px);
-  }
-
-  to {
-    opacity: 1;
-    filter: blur(0px);
-  }
-}
-
-/* Exiting content: liquid dissolve blur(32px), faster on 250ms close */
-:root[data-view-transition="morph"]::view-transition-old(options-container) {
-  animation: m3ContainerContentOut 340ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-:root[data-view-transition="close"]::view-transition-old(options-container) {
-  animation: m3ContainerContentOut 160ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-@keyframes m3ContainerContentOut {
-  to {
-    opacity: 0;
-    filter: blur(32px);
-  }
-}
-
-/* Closing (250ms): trigger button emerges smoothly from liquid blur */
-:root[data-view-transition="close"]::view-transition-new(options-container) {
-  inset: 0;
-  margin: auto;
-  width: auto;
-  height: auto;
-  object-fit: none;
-  animation: m3ContainerButtonIn 180ms 70ms var(--md-sys-motion-easing-emphasized-decelerate) both;
-}
-
-@keyframes m3ContainerButtonIn {
-  from {
-    opacity: 0;
-    filter: blur(12px);
-    transform: scale(0.84);
-  }
-
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: scale(1);
-  }
-}
-
-/* Zen motion scheme: calm dissolve without rotation or liquid blur */
-:root[data-motion-scheme="standard"][data-view-transition="open"]::view-transition-old(options-container),
-:root[data-motion-scheme="standard"][data-view-transition="morph"]::view-transition-old(options-container) {
-  animation: m3ThemeFadeOut 160ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
-}
-
-:root[data-motion-scheme="standard"][data-view-transition="close"]::view-transition-old(options-container) {
-  animation: m3ThemeFadeOut 120ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
-}
-
-:root[data-motion-scheme="standard"][data-view-transition="open"]::view-transition-new(options-container),
-:root[data-motion-scheme="standard"][data-view-transition="morph"]::view-transition-new(options-container) {
-  animation: m3ThemeFadeIn 220ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
-}
-
-:root[data-motion-scheme="standard"][data-view-transition="close"]::view-transition-new(options-container) {
-  animation: m3ThemeFadeIn 140ms 40ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
-}
-
+/* --- 3. Universal Trigger Visibility & OpenContainer Transform (FAB / Action Trigger <-> Modal Dialog) --- */
 /* Ensure hover-revealed icon buttons (e.g. schedule actions) stay opaque during Container Transform snapshots */
 .vt-dialog-trigger-active,
 :has(> .vt-dialog-trigger-active),
@@ -420,79 +290,7 @@ html.vt-dialog-close::view-transition-new(root) {
   animation: m3ThemeFadeIn 130ms 60ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
 }
 
-/* --- 4. Dynamic Title Morphing --- */
-.vt-title-options,
-.vt-title-appearance {
-  view-transition-name: none;
-}
-
-:root[data-view-transition="open"] .vt-title-options,
-:root[data-view-transition="close"] .vt-title-options {
-  view-transition-name: options-title;
-}
-
-:root[data-view-transition="morph"] .vt-title-appearance {
-  view-transition-name: appearance-title;
-}
-
-::view-transition-group(options-title),
-::view-transition-group(appearance-title) {
-  animation-duration: var(--container-duration, 500ms);
-  animation-timing-function: var(--container-ease);
-  overflow: visible;
-  z-index: 60;
-}
-
-:root[data-view-transition="close"]::view-transition-group(options-title) {
-  animation-duration: var(--container-close-duration, 250ms);
-}
-
-::view-transition-old(options-title),
-::view-transition-new(options-title),
-::view-transition-old(appearance-title),
-::view-transition-new(appearance-title) {
-  height: 100%;
-  width: 100%;
-  object-fit: contain;
-  object-position: left center;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(options-title),
-::view-transition-old(appearance-title) {
-  animation: m3TitleFadeOut 160ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-:root[data-view-transition="close"]::view-transition-old(options-title) {
-  animation: m3TitleFadeOut 100ms var(--md-sys-motion-spring-fast-effects) both;
-}
-
-::view-transition-new(options-title),
-::view-transition-new(appearance-title) {
-  animation: m3TitleFadeIn 300ms 80ms var(--container-ease) both;
-}
-
-:root[data-view-transition="close"]::view-transition-new(options-title) {
-  animation: m3TitleFadeIn 150ms 60ms var(--md-sys-motion-easing-emphasized-decelerate) both;
-}
-
-@keyframes m3TitleFadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes m3TitleFadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-/* --- 5. Route-Stage & Persistent Nav Shell View Transitions --- */
+/* --- 4. Route-Stage & Persistent Nav Shell View Transitions --- */
 #route-stage {
   view-transition-name: route-stage;
 }
@@ -504,9 +302,11 @@ html.vt-dialog-close::view-transition-new(root) {
 html[data-view-transition] #route-stage,
 html.vt-running #route-stage,
 html.vt-peer-slide #route-stage,
+html.vt-auth-boundary #route-stage,
 html[data-view-transition] .vt-nav-shell,
 html.vt-running .vt-nav-shell,
 html.vt-peer-slide .vt-nav-shell,
+html.vt-auth-boundary .vt-nav-shell,
 html.vt-running .vt-brand,
 html.vt-running .vt-media,
 html.vt-running .vt-form,
@@ -514,8 +314,42 @@ html.vt-running .vt-footer,
 html.vt-peer-slide .vt-brand,
 html.vt-peer-slide .vt-media,
 html.vt-peer-slide .vt-form,
-html.vt-peer-slide .vt-footer {
+html.vt-peer-slide .vt-footer,
+html.vt-auth-boundary .vt-brand,
+html.vt-auth-boundary .vt-media,
+html.vt-auth-boundary .vt-form,
+html.vt-auth-boundary .vt-footer {
   view-transition-name: none !important;
+}
+
+/* Smooth root crossfade when crossing between Auth (/login, /register) and App Shell */
+html.vt-auth-boundary::view-transition {
+  pointer-events: none;
+}
+
+html.vt-auth-boundary::view-transition-old(root) {
+  animation: m3RouteFadeOut 140ms cubic-bezier(0.3, 0, 1, 1) both;
+}
+
+html.vt-auth-boundary::view-transition-new(root) {
+  animation: m3RouteFadeThroughIn 260ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+:root[data-motion-scheme="standard"].vt-auth-boundary::view-transition-new(root) {
+  animation: m3ThemeFadeIn 180ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+/* Keep /login <-> /register shared element morph crisp while letting root settle gently */
+html.vt-auth-swap::view-transition {
+  pointer-events: none;
+}
+
+html.vt-auth-swap::view-transition-old(root) {
+  animation: m3ThemeFadeOut 180ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+html.vt-auth-swap::view-transition-new(root) {
+  animation: m3ThemeFadeIn 220ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) both;
 }
 
 ::view-transition-group(nav-shell) {
@@ -797,18 +631,9 @@ html.vt-sanctuary-zen .vt-sanctuary-rail {
     view-transition-name: none;
   }
 
-  ::view-transition-group(options-container),
-  ::view-transition-old(options-container),
-  ::view-transition-new(options-container),
   ::view-transition-group(dialog-transform),
   ::view-transition-old(dialog-transform),
   ::view-transition-new(dialog-transform),
-  ::view-transition-group(options-title),
-  ::view-transition-old(options-title),
-  ::view-transition-new(options-title),
-  ::view-transition-group(appearance-title),
-  ::view-transition-old(appearance-title),
-  ::view-transition-new(appearance-title),
   ::view-transition-group(route-stage),
   ::view-transition-old(route-stage),
   ::view-transition-new(route-stage),

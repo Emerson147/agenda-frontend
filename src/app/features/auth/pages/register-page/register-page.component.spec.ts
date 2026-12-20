@@ -165,4 +165,23 @@ describe('RegisterPageComponent (Minimalismo Zen)', () => {
     const alertEl = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement | null;
     expect(alertEl?.textContent).toContain('Ya existe una cuenta registrada con este correo.');
   });
+
+  it('trims whitespace around email and names before submitting registration', () => {
+    authGatewaySpy.register.and.returnValue(of({ token: 'new-jwt' }));
+    spyOn(router, 'navigate').and.resolveTo(true);
+
+    component.registerForm.setValue({
+      nombres: '  Sofía  ',
+      apellidos: '  Navarro  ',
+      email: '  sofia@sanctuary.dev  ',
+      password: 'Password1!'
+    });
+    component.onSubmit();
+
+    expect(authGatewaySpy.register).toHaveBeenCalledWith({
+      nombre: 'Sofía Navarro',
+      email: 'sofia@sanctuary.dev',
+      password: 'Password1!'
+    });
+  });
 });

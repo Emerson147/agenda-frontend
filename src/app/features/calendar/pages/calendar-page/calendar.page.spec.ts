@@ -475,4 +475,31 @@ describe('CalendarPage', () => {
     expect(component.activeVtSource()).toBeNull();
     expect(component.activeAddCellVtKey()).toBeNull();
   });
+
+  it('triggers directional peer slide when turning weeks forward, backward, and returning to current week', () => {
+    (stageOverlay.runPeerSlide as jasmine.Spy).calls.reset();
+
+    component.shiftWeek(1);
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'forward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
+
+    (stageOverlay.runPeerSlide as jasmine.Spy).calls.reset();
+    component.goToCurrentWeek();
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'backward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
+
+    (stageOverlay.runPeerSlide as jasmine.Spy).calls.reset();
+    component.shiftWeek(-1);
+    expect(stageOverlay.runPeerSlide).toHaveBeenCalledWith(
+      'backward',
+      jasmine.any(Function),
+      jasmine.anything()
+    );
+  });
 });

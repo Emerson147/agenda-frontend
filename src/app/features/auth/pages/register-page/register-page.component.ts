@@ -9,6 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { RouteTransitionCoordinator } from '../../../../app.config';
 import {
   DialogTransformHandle,
   StageOverlayService,
@@ -61,8 +62,10 @@ export class RegisterPageComponent {
   private readonly profileService = inject(PracticanteProfileService);
   private readonly router = inject(Router);
   private readonly stageOverlay = inject(StageOverlayService);
+  private readonly routeTransitions = inject(RouteTransitionCoordinator, { optional: true });
   public readonly themeService = inject(ThemeService);
   private infoDialogHandle: DialogTransformHandle | null = null;
+  readonly animateEntrance = !(this.routeTransitions?.consumeAuthSwapFlag() ?? false);
 
   private readonly firstNameField = viewChild<M3TextFieldComponent>('firstNameField');
   private readonly lastNameField = viewChild<M3TextFieldComponent>('lastNameField');
@@ -121,7 +124,7 @@ export class RegisterPageComponent {
       this.registerForm.controls.password,
       this.submitAttempted(),
       'Elige una contraseña.',
-      'Usa 8+ caracteres con mayúscula, minúscula, número y símbolo.'
+      'Usa 8+ caracteres con mayúscula, minúscula, número y símbolo (@#$%^&+=_!).'
     );
   }
 
@@ -142,6 +145,24 @@ export class RegisterPageComponent {
 
   onSubmit(): void {
     this.submitAttempted.set(true);
+
+    const rawEmail = this.registerForm.controls.email.value;
+    const trimmedEmail = rawEmail.trim();
+    if (trimmedEmail !== rawEmail) {
+      this.registerForm.controls.email.setValue(trimmedEmail);
+    }
+
+    const rawFirst = this.registerForm.controls.nombres.value;
+    const trimmedFirst = rawFirst.trim();
+    if (trimmedFirst !== rawFirst) {
+      this.registerForm.controls.nombres.setValue(trimmedFirst);
+    }
+
+    const rawLast = this.registerForm.controls.apellidos.value;
+    const trimmedLast = rawLast.trim();
+    if (trimmedLast !== rawLast) {
+      this.registerForm.controls.apellidos.setValue(trimmedLast);
+    }
 
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
