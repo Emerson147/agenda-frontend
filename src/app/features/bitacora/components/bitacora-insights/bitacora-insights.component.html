@@ -1,0 +1,221 @@
+<div class="flex flex-col gap-5">
+  <!-- Cuarteto tonal del periodo (métricas históricas, sin duplicar el pulso diario del Dashboard) -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+    <div class="rounded-m3-xl bg-tertiary-box text-on-tertiary-box p-4 sm:p-5 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-medium opacity-80">Mejor racha</span>
+        <span class="material-symbols-rounded text-[19px] opacity-85" aria-hidden="true">local_fire_department</span>
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-serif text-[30px] sm:text-[34px] leading-none tracking-tight tabular-nums">
+          {{ summary().bestStreakDays }}
+        </span>
+        <span class="text-[13px] opacity-80">
+          {{ summary().bestStreakDays === 1 ? 'día' : 'días' }}
+        </span>
+      </div>
+      <p class="text-[12px] opacity-80 tabular-nums">
+        Racha actual: {{ summary().currentStreakDays }} {{ summary().currentStreakDays === 1 ? 'día' : 'días' }}
+      </p>
+    </div>
+
+    <div class="rounded-m3-xl bg-primary-box/75 text-on-primary-box p-4 sm:p-5 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-medium opacity-80">Días cerrados</span>
+        <span class="material-symbols-rounded text-[19px] opacity-85" aria-hidden="true">nights_stay</span>
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-serif text-[30px] sm:text-[34px] leading-none tracking-tight tabular-nums">
+          {{ summary().closedDays }}
+        </span>
+        <span class="text-[13px] opacity-80 tabular-nums">
+          / {{ summary().rangeDays }}d
+        </span>
+      </div>
+      <p class="text-[12px] opacity-80 tabular-nums">
+        {{ summary().activeDays }} {{ summary().activeDays === 1 ? 'día activo' : 'días activos' }}
+      </p>
+    </div>
+
+    <div class="rounded-m3-xl bg-sec-box/80 text-on-sec-box p-4 sm:p-5 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-medium opacity-80">Bloques logrados</span>
+        <span class="material-symbols-rounded text-[19px] opacity-85" aria-hidden="true">task_alt</span>
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-serif text-[30px] sm:text-[34px] leading-none tracking-tight tabular-nums">
+          {{ summary().totalBlocksCompleted }}
+        </span>
+        @if (summary().totalBlocksScheduled > 0) {
+          <span class="text-[13px] opacity-80 tabular-nums">
+            / {{ summary().totalBlocksScheduled }}
+          </span>
+        }
+      </div>
+      <p class="text-[12px] opacity-80 tabular-nums">
+        {{ summary().averageCompletionPercent }}% promedio por día activo
+      </p>
+    </div>
+
+    <div class="rounded-m3-xl bg-surface-box text-main p-4 sm:p-5 flex flex-col justify-between gap-2 border border-outline-sub/35">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-medium text-muted">Reflexiones</span>
+        <span class="material-symbols-rounded text-[19px] text-tertiary" aria-hidden="true">menu_book</span>
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-serif text-[30px] sm:text-[34px] leading-none tracking-tight tabular-nums">
+          {{ summary().reflectionsDaysCount }}
+        </span>
+        <span class="text-[13px] text-muted">
+          {{ summary().reflectionsDaysCount === 1 ? 'jornada' : 'jornadas' }}
+        </span>
+      </div>
+      <p class="text-[12px] text-muted tabular-nums">
+        {{ summary().totalReflectionsCount }} {{ summary().totalReflectionsCount === 1 ? 'nota guardada' : 'notas guardadas' }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Lectura analítica en 3 bloques equilibrados -->
+  <m3-card
+    variant="filled"
+    surface="low"
+    padding="lg"
+    shape="xl"
+    customClass="flex flex-col gap-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Ritmo por día de la semana (L–D) -->
+      <section aria-labelledby="weekday-rhythm-heading" class="lg:col-span-4 flex flex-col gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h3 id="weekday-rhythm-heading" class="text-[15px] font-medium text-main">
+            Constancia semanal
+          </h3>
+          <p class="text-[12.5px] text-muted">
+            @if (summary().peakWeekdayLabel; as peakDay) {
+              Tu día más firme: <strong class="font-medium text-main">{{ peakDay }}</strong>
+            } @else {
+              Frecuencia por día de la semana
+            }
+          </p>
+        </div>
+
+        <div class="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+          @for (day of weekdayConsistency(); track day.index) {
+            <div
+              class="flex flex-col items-center justify-end gap-1.5 h-full"
+              [attr.title]="day.fullLabel + ': ' + day.activeDays + '/' + day.totalDays + ' días (' + day.percent + '%)'">
+              <span class="text-[10.5px] text-muted tabular-nums">
+                {{ day.percent > 0 ? day.percent + '%' : '' }}
+              </span>
+              <div class="w-full max-w-[26px] flex-1 rounded-full bg-surface-high/80 overflow-hidden flex items-end">
+                <div
+                  class="w-full rounded-full transition-[height] duration-m3-medium2 ease-m3-emphasized"
+                  [class.bg-tertiary]="day.isPeak"
+                  [class.bg-primary]="!day.isPeak && day.percent > 0"
+                  [style.height.%]="weekdayBarHeight(day.percent)">
+                </div>
+              </div>
+              <span
+                class="text-[11.5px] font-medium"
+                [class.text-tertiary]="day.isPeak"
+                [class.text-muted]="!day.isPeak">
+                {{ day.shortLabel }}
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="lg:hidden">
+        <m3-divider />
+      </div>
+
+      <!-- Balance por tipo de bloque -->
+      <section aria-labelledby="type-balance-heading" class="lg:col-span-4 flex flex-col gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h3 id="type-balance-heading" class="text-[15px] font-medium text-main">
+            Balance por tipo
+          </h3>
+          <p class="text-[12.5px] text-muted">
+            Cumplimiento en los últimos {{ summary().rangeDays }} días
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          @for (metric of typeBreakdown(); track metric.tipo) {
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2 text-[13px]">
+                <span class="inline-flex items-center gap-1.5 text-main font-medium">
+                  <span class="material-symbols-rounded text-[16px] text-muted" aria-hidden="true">
+                    {{ metric.icon }}
+                  </span>
+                  {{ metric.label }}
+                </span>
+                <span class="text-muted tabular-nums">
+                  {{ metric.completed }}/{{ metric.total }} · {{ metric.percent }}%
+                </span>
+              </div>
+              <m3-linear-progress
+                [value]="metric.percent"
+                [color]="metric.tipo === 'ENFOQUE' ? 'tertiary' : 'primary'"
+                size="md"
+                [showStop]="false"
+                [ariaLabel]="metric.label + ': ' + metric.percent + ' por ciento'" />
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="lg:hidden">
+        <m3-divider />
+      </div>
+
+      <!-- Evolución mensual del periodo -->
+      <section aria-labelledby="monthly-evolution-heading" class="lg:col-span-4 flex flex-col gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h3 id="monthly-evolution-heading" class="text-[15px] font-medium text-main">
+            Evolución mensual
+          </h3>
+          <p class="text-[12.5px] text-muted">
+            @if (summary().monthlyTrendLabel; as trendLabel) {
+              {{ trendLabel }}
+            } @else {
+              Comparativa mes a mes en el periodo
+            }
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          @for (month of visibleMonths(); track month.monthKey) {
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2 text-[13px]">
+                <span class="inline-flex items-center gap-1.5 text-main font-medium min-w-0 truncate">
+                  <span
+                    class="material-symbols-rounded text-[16px] shrink-0"
+                    [class.text-tertiary]="month.isPeak"
+                    [class.text-muted]="!month.isPeak"
+                    aria-hidden="true">
+                    {{ month.isPeak ? 'trending_up' : 'calendar_month' }}
+                  </span>
+                  <span class="truncate">{{ month.label }}</span>
+                </span>
+                <span class="text-muted tabular-nums shrink-0">
+                  {{ month.closedDays }} {{ month.closedDays === 1 ? 'cerrado' : 'cerrados' }} · {{ month.averagePercent }}%
+                </span>
+              </div>
+              <m3-linear-progress
+                [value]="month.averagePercent"
+                [color]="month.isPeak ? 'tertiary' : 'primary'"
+                size="md"
+                [wavy]="month.isPeak"
+                [wavelength]="40"
+                [amplitude]="3"
+                [showStop]="false"
+                [ariaLabel]="month.label + ': ' + month.averagePercent + ' por ciento promedio'" />
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </m3-card>
+</div>

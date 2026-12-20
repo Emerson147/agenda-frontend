@@ -33,6 +33,10 @@ export const routes: Routes = [
       {
         path: 'sanctuary',
         loadComponent: () => import('./features/tarea-enfoque/pages/focus-sanctuary/focus-sanctuary.page').then(m => m.FocusSanctuaryPage)
+      },
+      {
+        path: 'bitacora',
+        loadComponent: () => import('./features/bitacora/pages/bitacora-page/bitacora.page').then(m => m.BitacoraPage)
       }
     ]
   },

@@ -95,6 +95,7 @@ export class LayoutSidebarComponent {
     { path: '/agenda', icon: 'calendar_today', label: 'Agenda', isAgenda: true },
     { path: '/calendar', icon: 'calendar_month', label: 'Calendario' },
     { path: '/sanctuary', icon: 'timer', label: 'Santuario', isSanctuary: true },
+    { path: '/bitacora', icon: 'menu_book', label: 'Bitácora' },
   ];
 
   readonly todayAgendaClosed = computed(() => Boolean(this.agendaService.todayAgenda()?.diaCerrado));
@@ -247,7 +248,7 @@ export class LayoutSidebarComponent {
   getDockItemClass(isActive: boolean): string {
     return isActive
       ? 'px-2.5 sm:px-5 gap-1.5 sm:gap-2 min-w-0 sm:min-w-30 rounded-[24px] active:rounded-[12px] bg-sec-box text-on-sec-box font-semibold'
-      : 'w-9 min-[400px]:w-10 sm:w-12 justify-center rounded-[24px] hover:scale-105 active:rounded-[12px] active:scale-95 text-muted hover:bg-surface-highest hover:text-main';
+      : 'w-8 min-[400px]:w-10 sm:w-12 justify-center rounded-[24px] hover:scale-105 active:rounded-[12px] active:scale-95 text-muted hover:bg-surface-highest hover:text-main';
   }
 
   getBonitaItemClass(isActive: boolean): string {

@@ -101,6 +101,15 @@ describe('RouteTransitionCoordinator', () => {
     expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
   });
 
+  it('classifies navigation into /bitacora as vt-route-nav', () => {
+    const toBitacora = createTransitionInfo('/agenda', '/bitacora');
+
+    coordinator.onViewTransitionCreated(toBitacora.info);
+
+    expect(toBitacora.skipSpy).not.toHaveBeenCalled();
+    expect(doc.documentElement.classList.contains('vt-route-nav')).toBeTrue();
+  });
+
   it('skips view transitions when navigating to the same top-level module', () => {
     const same = createTransitionInfo('/agenda', '/agenda?day=today');
 

@@ -1,0 +1,105 @@
+<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-8 pb-24 lg:pb-10 max-w-[1580px] mx-auto flex flex-col gap-6">
+
+  <!-- Cabecera editorial Hobonichi: título + selector de periodo + exportación -->
+  <header class="flex flex-col gap-4 pb-5 border-b border-outline-sub/45">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <span class="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+          Memoria y constancia
+        </span>
+        <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.06]">
+          Bitácora<span class="text-tertiary">.</span>
+        </h1>
+        <p class="text-[14px] text-muted">
+          Tu mapa de consistencia, rachas históricas y archivo de reflexiones ·
+          <span class="text-main font-medium tabular-nums">{{ state.periodSummary().rangeLabel }}</span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0 print:hidden">
+        <m3-button-group
+          class="block w-full sm:inline-block sm:w-auto"
+          variant="connected"
+          size="sm"
+          customClass="w-full sm:w-auto [--m3-group-item-px:10px] sm:[--m3-group-item-px:14px] [&>.m3-btn]:flex-auto sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:min-w-0"
+          ariaLabel="Periodo de bitácora"
+          [showSelectedIcon]="false"
+          [options]="rangeOptions"
+          [value]="[state.selectedRange() + '']"
+          (selectionChange)="onRangeChange($event)" />
+
+        <div class="flex items-center gap-2">
+          <m3-button
+            variant="tonal"
+            size="sm"
+            [morph]="true"
+            icon="download"
+            (action)="exportMarkdown()">
+            Exportar .md
+          </m3-button>
+          <m3-button
+            variant="outlined"
+            size="sm"
+            [morph]="true"
+            icon="print"
+            ariaLabel="Imprimir o guardar como PDF"
+            (action)="printReview()">
+            <span class="hidden sm:inline">Imprimir</span>
+          </m3-button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  @if (state.error(); as errorMsg) {
+    <div
+      role="alert"
+      class="rounded-m3-lg bg-error-box text-on-error-box px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <span class="text-[13.5px] font-medium">{{ errorMsg }}</span>
+      <m3-button variant="text" size="xs" icon="refresh" (action)="retryLoad()">
+        Reintentar
+      </m3-button>
+    </div>
+  }
+
+  <!-- Escenario principal de la Bitácora (desliza con Pattern 3 al cambiar de periodo) -->
+  <div #bitacoraStage class="flex flex-col gap-6">
+    <app-bitacora-insights
+      [summary]="state.periodSummary()"
+      [typeBreakdown]="state.typeBreakdown()"
+      [monthlyEvolution]="state.monthlyEvolution()"
+      [weekdayConsistency]="state.weekdayConsistency()" />
+
+    <app-bitacora-heatmap
+      [weeks]="state.heatmapWeeks()"
+      [rangeLabel]="state.periodSummary().rangeLabel"
+      [rangeDays]="state.selectedRange()"
+      [activeDays]="state.periodSummary().activeDays"
+      [closedDays]="state.periodSummary().closedDays"
+      [selectedDateIso]="state.selectedDateIso()"
+      [isLoading]="state.isLoading()"
+      (dateSelected)="onSelectHeatmapDate($event)"
+      (clearSelection)="onClearDateSelection()"
+      (openInAgenda)="onOpenInAgenda($event)" />
+
+    <app-bitacora-archive
+      [entries]="state.filteredArchiveDays()"
+      [filterMode]="state.filterMode()"
+      [filterCounts]="state.filterCounts()"
+      [searchQuery]="state.searchQuery()"
+      [selectedDateIso]="state.selectedDateIso()"
+      [selectedDayLabel]="state.selectedDayDetail()?.formattedDate ?? null"
+      [timeFormat]="state.timeFormat()"
+      [totalActiveInWindow]="state.archiveDays().length"
+      (filterChange)="onFilterChange($event)"
+      (searchChange)="onSearchChange($event)"
+      (clearDateSelection)="onClearDateSelection()"
+      (openInAgenda)="onOpenInAgenda($event)" />
+  </div>
+
+  <div role="region" aria-label="Notificaciones de la bitácora" class="print:hidden">
+    <m3-snackbar
+      [(open)]="snackbarOpen"
+      [message]="snackbarMessage()" />
+  </div>
+</div>

@@ -259,3 +259,28 @@ html.vt-running #app-stage {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   PRINT STYLESHEET (Clean Hobonichi Bitácora PDF / Print Output)
+   ========================================================================== */
+@media print {
+  .vt-nav-shell {
+    display: none !important;
+  }
+
+  main,
+  #route-stage {
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1c1b18 !important;
+  }
+}

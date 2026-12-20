@@ -37,7 +37,7 @@ import { PracticanteGatewayPort } from './core/ports/practicante.gateway';
 import { PushGatewayPort } from './core/ports/push.gateway';
 import { routes } from './app.routes';
 
-const SHELL_ROUTES = new Set<string>(['', 'agenda', 'calendar', 'sanctuary']);
+const SHELL_ROUTES = new Set<string>(['', 'agenda', 'calendar', 'sanctuary', 'bitacora']);
 const AUTH_ROUTES = new Set<string>(['login', 'register']);
 const ROUTE_VT_CLASSES = ['vt-route-nav', 'vt-auth-swap', 'vt-auth-boundary'] as const;
 type RouteVtClass = (typeof ROUTE_VT_CLASSES)[number];

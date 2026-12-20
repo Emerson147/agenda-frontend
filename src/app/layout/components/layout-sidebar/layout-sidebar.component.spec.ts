@@ -60,7 +60,7 @@ describe('LayoutSidebarComponent (M3 Expressive Collapsible Navigation)', () => 
     expect(el.textContent).toContain('Santuario de Enfoque');
     expect(el.textContent).toContain('Dashboard');
     expect(el.textContent).not.toContain('Tablero');
-    expect(links).toEqual(['/', '/agenda', '/calendar', '/sanctuary']);
+    expect(links).toEqual(['/', '/agenda', '/calendar', '/sanctuary', '/bitacora']);
     expect(el.textContent).not.toContain('Crear transferencia');
   });
 

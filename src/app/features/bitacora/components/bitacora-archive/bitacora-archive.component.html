@@ -1,0 +1,234 @@
+<section aria-labelledby="bitacora-archive-heading" class="flex flex-col gap-4">
+  <!-- Cabecera del archivo + búsqueda y filtros -->
+  <div class="flex flex-col gap-3.5">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="bitacora-archive-heading" class="text-headline-sm font-medium tracking-tight text-main">
+          Archivo de jornadas y reflexiones
+        </h2>
+        <p class="text-[13px] text-muted">
+          Relee tus cierres nocturnos y revisa qué completaste en cada día.
+        </p>
+      </div>
+
+      <span class="text-[13px] text-muted tabular-nums">
+        {{ entries().length }} {{ entries().length === 1 ? 'jornada' : 'jornadas' }}
+      </span>
+    </div>
+
+    <!-- Banner cuando el usuario tocó una fecha puntual en el Heatmap -->
+    @if (selectedDateIso()) {
+      <div class="rounded-m3-lg bg-sec-box/70 text-on-sec-box px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <span class="inline-flex items-center gap-2 text-[13px] font-medium">
+          <span class="material-symbols-rounded text-[18px]" aria-hidden="true">filter_alt</span>
+          Mostrando fecha seleccionada: <strong>{{ selectedDayLabel() }}</strong>
+        </span>
+        <m3-button
+          variant="text"
+          size="xs"
+          icon="close"
+          (action)="clearDateSelection.emit()">
+          Ver todo el periodo
+        </m3-button>
+      </div>
+    }
+
+    <!-- Buscador + chips de filtro -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
+      <div class="w-full lg:max-w-sm">
+        <m3-text-field
+          variant="outlined"
+          label="Buscar en tu bitácora"
+          placeholder="Reflexiones, tareas o fechas..."
+          icon="search"
+          [clearable]="true"
+          [value]="searchQuery()"
+          (valueChange)="searchChange.emit($event)" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar jornadas">
+        @for (chip of filters; track chip.id) {
+          <m3-chip
+            type="filter"
+            [icon]="chip.icon"
+            [selected]="!selectedDateIso() && filterMode() === chip.id"
+            [count]="countFor(chip.id)"
+            (action)="filterChange.emit(chip.id)">
+            {{ chip.label }}
+          </m3-chip>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Listado cronológico de hojas de bitácora -->
+  @if (entries().length > 0) {
+    <div class="flex flex-col gap-4">
+      @for (day of entries(); track day.fecha) {
+        <m3-card
+          variant="filled"
+          surface="box"
+          padding="lg"
+          shape="xl"
+          customClass="flex flex-col gap-4 break-inside-avoid">
+          <article class="flex flex-col gap-4">
+            <!-- Encabezado de jornada -->
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-serif text-[20px] sm:text-[22px] font-normal tracking-tight text-main leading-snug">
+                    {{ day.formattedDate }}
+                  </h3>
+                  @if (day.isToday) {
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-box text-on-primary-box">
+                      Hoy
+                    </span>
+                  }
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 text-[12.5px] text-muted tabular-nums">
+                  @if (day.diaCerrado) {
+                    <span class="inline-flex items-center gap-1 text-tertiary font-medium">
+                      <span class="material-symbols-rounded text-[15px] icon-filled" aria-hidden="true">nights_stay</span>
+                      Día cerrado
+                    </span>
+                  } @else if (day.itemsTotales > 0) {
+                    <span>Jornada en curso</span>
+                  } @else {
+                    <span>Sin registros</span>
+                  }
+
+                  @if (day.itemsTotales > 0) {
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {{ day.itemsCompletados }}/{{ day.itemsTotales }}
+                      {{ day.itemsTotales === 1 ? 'bloque' : 'bloques' }}
+                      ({{ day.completionPercent }}%)
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <div class="shrink-0 print:hidden">
+                <m3-button
+                  variant="tonal"
+                  size="xs"
+                  [morph]="true"
+                  icon="arrow_forward"
+                  [iconTrailing]="true"
+                  (action)="openInAgenda.emit(day.fecha)">
+                  Abrir en Agenda
+                </m3-button>
+              </div>
+            </div>
+
+            <!-- Reflexiones de cierre (estética Hobonichi) -->
+            @if (day.reflexiones.length > 0) {
+              <div class="flex flex-col gap-3 ps-4 border-s-2 border-tertiary/65">
+                @for (ref of day.reflexiones; track $index) {
+                  <div class="flex flex-col gap-0.5">
+                    <span class="text-[12.5px] text-muted">{{ ref.pregunta }}</span>
+                    <p class="font-serif text-[16px] text-main leading-relaxed">
+                      {{ ref.respuesta }}
+                    </p>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Bloques registrados en la jornada -->
+            @if (day.items.length > 0) {
+              <div class="flex flex-col gap-1.5 pt-2 border-t border-outline-sub/35">
+                @for (item of visibleItems(day); track item.tipo + '-' + item.itemId + '-' + $index) {
+                  <div class="flex items-center justify-between gap-3 py-1 text-[13.5px]">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span
+                        class="material-symbols-rounded text-[17px] shrink-0"
+                        [class.text-tertiary]="item.completado"
+                        [class.icon-filled]="item.completado"
+                        [class.text-muted]="!item.completado"
+                        aria-hidden="true">
+                        {{ item.completado ? 'check_circle' : itemTypeIcon(item.tipo) }}
+                      </span>
+                      <span
+                        class="truncate"
+                        [class.line-through]="item.completado"
+                        [class.opacity-65]="item.completado"
+                        [class.text-main]="!item.completado">
+                        {{ item.titulo }}
+                      </span>
+                    </div>
+
+                    @if (formatItemTime(item.horaProgramada); as timeLabel) {
+                      <span class="text-[12px] text-muted tabular-nums shrink-0">
+                        {{ timeLabel }}
+                      </span>
+                    }
+                  </div>
+                }
+
+                @if (hiddenItemsCount(day) > 0) {
+                  <div class="pt-1 print:hidden">
+                    <button
+                      type="button"
+                      class="focus-ring-m3 text-[12.5px] font-medium text-primary hover:underline cursor-pointer"
+                      (click)="toggleExpanded(day.fecha)">
+                      Ver {{ hiddenItemsCount(day) }} {{ hiddenItemsCount(day) === 1 ? 'bloque más' : 'bloques más' }}
+                    </button>
+                  </div>
+                } @else if (isExpanded(day.fecha) && day.items.length > 4) {
+                  <div class="pt-1 print:hidden">
+                    <button
+                      type="button"
+                      class="focus-ring-m3 text-[12.5px] font-medium text-muted hover:text-main cursor-pointer"
+                      (click)="toggleExpanded(day.fecha)">
+                      Mostrar menos
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else if (day.reflexiones.length === 0) {
+              <p class="text-[13px] text-muted italic">
+                No hubo bloques ni reflexiones registrados en esta fecha.
+              </p>
+            }
+          </article>
+        </m3-card>
+      }
+    </div>
+  } @else if (totalActiveInWindow() > 0) {
+    <m3-card variant="filled" surface="low" padding="lg" shape="xl">
+      <div class="flex flex-col items-start gap-3 py-2">
+        <p class="font-serif text-[20px] text-main leading-snug">
+          No encontramos jornadas que coincidan con tu búsqueda.
+        </p>
+        <p class="text-[13.5px] text-muted">
+          Prueba con otra palabra clave o vuelve a ver todas las jornadas del periodo.
+        </p>
+        <m3-button variant="tonal" size="sm" [morph]="true" (action)="resetAllFilters()">
+          Limpiar filtros
+        </m3-button>
+      </div>
+    </m3-card>
+  } @else {
+    <m3-card variant="filled" surface="low" padding="lg" shape="xl">
+      <div class="flex flex-col items-start gap-3 py-2">
+        <p class="font-serif text-[22px] text-main leading-snug">
+          Tu bitácora espera su primera página sellada.
+        </p>
+        <p class="text-[13.5px] text-muted max-w-xl leading-relaxed">
+          Cada jornada que planifiques y cierres en tu Agenda aparecerá aquí con tu mapa de consistencia, rachas reales y archivo de reflexiones.
+        </p>
+        <a
+          m3-button
+          routerLink="/agenda"
+          variant="filled"
+          size="sm"
+          [morph]="true"
+          icon="calendar_today">
+          Ir a mi Agenda
+        </a>
+      </div>
+    </m3-card>
+  }
+</section>
