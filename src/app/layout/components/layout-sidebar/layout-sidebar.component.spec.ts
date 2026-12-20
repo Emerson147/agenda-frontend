@@ -179,10 +179,48 @@ describe('LayoutSidebarComponent (M3 Expressive Collapsible Navigation)', () => 
       if (style !== 'Dock') {
         layoutService.setSidebarCollapsed(true);
         fixture.detectChanges();
-        expect(el.querySelector('button[aria-label="Configuración"]'))
+        const collapsedTrigger = el.querySelector<HTMLButtonElement>('button[aria-label="Configuración"]');
+        expect(collapsedTrigger)
           .withContext(`Collapsed trigger in ${style}`)
           .not.toBeNull();
+        if (style === 'Clásica') {
+          expect(collapsedTrigger?.classList.contains('w-11')).toBeTrue();
+          expect(collapsedTrigger?.classList.contains('h-11')).toBeTrue();
+        }
       }
     }
+  });
+
+  it('shows honest Próximo foco label with cycle dots and supports Ctrl+, shortcut for Settings', () => {
+    component.tareaService.seleccionarTarea({
+      id: 't-1',
+      titulo: 'Refinar sidebar',
+      pomodorosEstimados: 3,
+      pomodorosCompletados: 1,
+      completada: false,
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Próximo foco');
+    expect(el.textContent).not.toContain('Foco en pausa');
+    expect(el.textContent).toContain('1/3 ciclos');
+
+    // Classic nav items morph from pill (22px) to rounded square (12px) when active
+    const classicLinks = Array.from(el.querySelectorAll<HTMLAnchorElement>('nav a'));
+    component.onNavItemClick('/calendar', false);
+    fixture.detectChanges();
+    expect(classicLinks[2]?.classList.contains('rounded-[12px]')).toBeTrue();
+    expect(classicLinks[1]?.classList.contains('rounded-[22px]')).toBeTrue();
+    component.pendingNavPath.set(null);
+
+    // Ctrl+, opens and closes Settings Center cleanly
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(settingsCenter.isOpen()).toBeTrue();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(settingsCenter.isOpen()).toBeFalse();
   });
 });

@@ -18,6 +18,7 @@ import {
   RouterModule,
 } from '@angular/router';
 import { StageOverlayService } from '../../../core/dialog/stage-overlay.service';
+import { AgendaService } from '../../../core/services/agenda.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import {
   SettingsCenterService,
@@ -31,6 +32,7 @@ export interface NavItem {
   readonly icon: string;
   readonly path: string;
   readonly exact?: boolean;
+  readonly isAgenda?: boolean;
   readonly isSanctuary?: boolean;
 }
 
@@ -51,7 +53,7 @@ const TRIGGER_BASE =
 const QUICK_THEME_BASE =
   'group state-layer focus-ring-m3 relative flex items-center justify-center shrink-0 transition-[background-color,color,border-radius,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer text-muted hover:text-main ';
 const CLASSIC_NAV_ITEM_BASE =
-  'group state-layer focus-ring-m3 relative flex items-center h-11 w-full ps-[17px] pe-3 text-[14px] transition-[background-color,color,border-radius,box-shadow,transform] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none overflow-hidden ';
+  'group state-layer focus-ring-m3 relative flex items-center h-11 w-full ps-[17px] pe-3 text-[14px] transition-[background-color,color,border-radius,box-shadow,transform] duration-m3-medium1 ease-m3-spring-fast-spatial cursor-pointer select-none overflow-hidden ';
 const BONITA_NAV_ITEM_BASE =
   'group state-layer focus-ring-m3 m3-elastic-pill relative inline-flex items-center gap-2 w-fit h-10 text-[14px] whitespace-nowrap cursor-pointer select-none overflow-hidden ';
 const DOCK_QUICK_THEME_CLASS =
@@ -80,6 +82,7 @@ export class LayoutSidebarComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly stageOverlay = inject(StageOverlayService);
+  readonly agendaService = inject(AgendaService);
   readonly settingsCenter = inject(SettingsCenterService);
   readonly tareaService = inject(TareaEnfoqueService);
   readonly layoutService = inject(LayoutService);
@@ -89,10 +92,20 @@ export class LayoutSidebarComponent {
 
   readonly navItems: ReadonlyArray<NavItem> = [
     { path: '/', icon: 'space_dashboard', label: 'Dashboard', exact: true },
-    { path: '/agenda', icon: 'calendar_today', label: 'Agenda' },
+    { path: '/agenda', icon: 'calendar_today', label: 'Agenda', isAgenda: true },
     { path: '/calendar', icon: 'calendar_month', label: 'Calendario' },
     { path: '/sanctuary', icon: 'timer', label: 'Santuario', isSanctuary: true },
   ];
+
+  readonly todayAgendaClosed = computed(() => Boolean(this.agendaService.todayAgenda()?.diaCerrado));
+
+  readonly todayPendingCount = computed(() => {
+    const today = this.agendaService.todayAgenda();
+    if (!today || today.diaCerrado) {
+      return 0;
+    }
+    return today.items.filter((item) => !item.completado).length;
+  });
 
   readonly isDock = computed(() => this.layoutService.effectiveNavigationStyle() === 'Dock');
   readonly isBonita = computed(() => this.layoutService.effectiveNavigationStyle() === 'Bonita');
@@ -122,7 +135,7 @@ export class LayoutSidebarComponent {
   readonly headerClass = computed(() =>
     this.isCollapsed()
       ? 'flex flex-col items-center gap-2 shrink-0 pb-3'
-      : 'flex items-center justify-between gap-1 shrink-0 pb-4'
+      : 'flex items-center justify-between gap-2 shrink-0 pb-4'
   );
 
   readonly brandBadgeClass =
@@ -170,13 +183,26 @@ export class LayoutSidebarComponent {
   readonly focusTooltipLabel = computed(() => {
     const active = this.tareaService.tareaActiva();
     if (this.tareaService.isPomodoroActivo() && active) {
-      return `Enfoque activo: ${active.titulo}`;
+      return `Enfoque activo: ${active.titulo} (${active.pomodorosCompletados ?? 0}/${active.pomodorosEstimados})`;
     }
     if (active) {
-      return `Foco en pausa: ${active.titulo}`;
+      return `Próximo foco: ${active.titulo} (${active.pomodorosCompletados ?? 0}/${active.pomodorosEstimados})`;
     }
     return `Ritmo Pomodoro · ${this.pomodoroCadenceLabel()}`;
   });
+
+  getNavTooltipLabel(item: NavItem): string {
+    if (item.isAgenda) {
+      if (this.todayAgendaClosed()) {
+        return 'Agenda · Día cerrado';
+      }
+      const pending = this.todayPendingCount();
+      if (pending > 0) {
+        return `Agenda · ${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}`;
+      }
+    }
+    return item.label;
+  }
 
   readonly collapsedFocusPillClass = computed(() => {
     const base =
@@ -247,8 +273,8 @@ export class LayoutSidebarComponent {
     return (
       CLASSIC_NAV_ITEM_BASE +
       (isActive
-        ? 'rounded-[22px] active:rounded-[12px] bg-sec-box text-on-sec-box font-semibold'
-        : 'rounded-[22px] hover:scale-[1.015] active:rounded-[12px] active:scale-[0.985] text-muted hover:text-main hover:bg-surface-high/90 font-medium')
+        ? 'rounded-[12px] active:rounded-[10px] bg-sec-box text-on-sec-box font-semibold'
+        : 'rounded-[22px] hover:scale-[1.015] active:rounded-[16px] active:scale-[0.985] text-muted hover:text-main hover:bg-surface-high/90 font-medium')
     );
   }
 
@@ -258,11 +284,11 @@ export class LayoutSidebarComponent {
 
     if (collapsed) {
       parts.push(
-        'w-12 h-11 justify-center px-0 rounded-[14px] hover:scale-105 active:rounded-[10px] active:scale-95 bg-primary-box text-on-primary-box shadow-m3-level1 hover:shadow-m3-level2'
+        'w-11 h-11 justify-center px-0 rounded-[14px] hover:scale-105 active:rounded-[10px] active:scale-95 bg-primary-box text-on-primary-box shadow-m3-level1 hover:shadow-m3-level2'
       );
     } else {
       parts.push(
-        'flex-1 min-w-0 h-11 ps-[18px] pe-3 rounded-[14px] hover:scale-[1.015] active:rounded-[10px] active:scale-[0.985] bg-surface-box text-main hover:bg-surface-high font-medium'
+        'flex-1 min-w-0 h-11 ps-[17px] pe-3 rounded-[14px] hover:scale-[1.015] active:rounded-[10px] active:scale-[0.985] bg-surface-box text-main hover:bg-surface-high font-medium'
       );
     }
 
@@ -329,6 +355,24 @@ export class LayoutSidebarComponent {
   onGlobalKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && this.railTooltip() !== null) {
       this.hideRailTooltipImmediate();
+      return;
+    }
+
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key === ','
+    ) {
+      if (this.stageOverlay.isOverlayOpen() || this.isEditableTarget(event.target)) {
+        return;
+      }
+      event.preventDefault();
+      if (this.settingsCenter.isOpen()) {
+        this.settingsCenter.close();
+      } else {
+        this.openSettingsCenter('profile');
+      }
       return;
     }
 

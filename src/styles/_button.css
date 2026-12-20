@@ -343,6 +343,7 @@
     box-shadow var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard),
     border-radius var(--md-sys-motion-spring-expressive-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-expressive-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.9)),
     padding-inline var(--md-sys-motion-spring-expressive-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-expressive-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.9)),
+    flex-grow var(--md-sys-motion-spring-expressive-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-expressive-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.9)),
     width var(--md-sys-motion-spring-expressive-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-expressive-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.9)),
     transform var(--md-sys-motion-spring-expressive-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-expressive-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.9));
 }
@@ -376,7 +377,7 @@
 .m3-btn-group .m3-btn.m3-group-item-icon-only.m3-btn-icon-xl.m3-group-width-wide { --_m3-icon-w: 76px; }
 
 .m3-btn-group .m3-btn:not(.m3-group-item-icon-only):not(.m3-split-btn-trailing) {
-  padding-inline: max(8px, calc(var(--_m3-item-px) + var(--_m3-expand)));
+  padding-inline: max(4px, calc(var(--m3-group-item-px, var(--_m3-item-px)) + var(--_m3-expand)));
 }
 
 .m3-btn-group .m3-btn.m3-group-item-icon-only {
@@ -415,6 +416,36 @@
   .m3-btn-group > .m3-btn:has(+ .m3-btn:hover:not(:disabled):not(:active)),
   .m3-btn-group > .m3-btn:hover:not(:disabled):not(:active) + .m3-btn {
     --_m3-expand: -1px;
+  }
+}
+
+/* Full-width symmetric Button Group: preserves M3 Expressive Expand & Squeeze via spring flex-grow */
+.m3-btn-group-fill {
+  width: 100%;
+}
+
+.m3-btn-group-fill > .m3-btn {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.m3-btn-group-fill > .m3-btn:active:not(:disabled) {
+  flex-grow: 1.24;
+}
+
+.m3-btn-group-fill > .m3-btn:has(+ .m3-btn:active:not(:disabled)),
+.m3-btn-group-fill > .m3-btn:active:not(:disabled) + .m3-btn {
+  flex-grow: 0.88;
+}
+
+@media (hover: hover) {
+  .m3-btn-group-fill > .m3-btn:hover:not(:disabled):not(:active) {
+    flex-grow: 1.07;
+  }
+
+  .m3-btn-group-fill > .m3-btn:has(+ .m3-btn:hover:not(:disabled):not(:active)),
+  .m3-btn-group-fill > .m3-btn:hover:not(:disabled):not(:active) + .m3-btn {
+    flex-grow: 0.965;
   }
 }
 
@@ -493,6 +524,10 @@
     --_m3-expand: 0px !important;
     transition: background-color 150ms linear, color 150ms linear;
     transform: none !important;
+  }
+
+  .m3-btn-group-fill > .m3-btn {
+    flex-grow: 1 !important;
   }
 }
 
