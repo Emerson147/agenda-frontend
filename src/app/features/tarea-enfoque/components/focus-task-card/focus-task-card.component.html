@@ -15,7 +15,7 @@
           aria-hidden="true">
         </span>
         <h2 id="focus-task-heading" class="text-headline-sm font-medium tracking-tight text-main truncate">
-          Foco único activo
+          Foco activo
         </h2>
       </div>
 
@@ -57,7 +57,7 @@
               ariaLabel="Reducir ciclos estimados"
               (action)="stepCycles(-1)" />
             <span class="text-[13px] font-medium text-main tabular-nums px-2">
-              {{ estimatedCycles() }} {{ estimatedCycles() === 1 ? 'ciclo' : 'ciclos' }} · {{ estimatedCycles() * focusMinutes() }}m
+              {{ estimatedCycles() }} {{ estimatedCycles() === 1 ? 'ciclo' : 'ciclos' }} · {{ estimatedDurationLabel() }}
             </span>
             <m3-button
               [iconOnly]="true"
@@ -70,7 +70,7 @@
           </div>
 
           <div class="flex items-center gap-1.5">
-            @if (editing()) {
+            @if (editing() || canCancelNew()) {
               <m3-button
                 variant="text"
                 size="sm"
@@ -98,7 +98,7 @@
               {{ task.titulo }}
             </p>
             <p class="text-[13px] text-muted tabular-nums">
-              {{ completedCycles() }}/{{ estimatedCycles() }} ciclos completados · {{ estimatedCycles() * focusMinutes() }}m estimados
+              {{ completedCycles() }}/{{ estimatedCycles() }} ciclos completados · {{ estimatedDurationLabel() }} estimados
             </p>
           </div>
 
@@ -149,17 +149,17 @@
           Otras intenciones en cola ({{ otherPendingTasks().length }})
         </p>
         <ul
-          class="flex flex-col gap-1.5 max-h-44 overflow-y-auto overflow-x-hidden px-2 py-2 -mx-2 m3-scrollbar"
+          class="divide-y divide-outline-sub/35 max-h-48 overflow-y-auto overflow-x-hidden pe-1 m3-scrollbar"
           role="list">
           @for (item of otherPendingTasks(); track item.id) {
-            <li class="flex items-center gap-1.5 min-w-0">
+            <li class="group flex items-center gap-1 min-w-0 py-0.5">
               <button
                 type="button"
                 [disabled]="isRunning()"
                 (click)="selectQueuedTask(item)"
-                class="state-layer focus-ring-m3 flex-1 min-w-0 min-h-11 px-3.5 py-2 rounded-m3-lg text-start flex items-center justify-between gap-2 bg-surface-box text-main hover:bg-surface-high transition-[background-color,color] m3-transition-fast cursor-pointer disabled:opacity-60">
+                class="state-layer focus-ring-m3 flex-1 min-w-0 min-h-10 px-2 py-2 rounded-m3-md text-start flex items-center justify-between gap-2 text-main hover:bg-surface-box/75 transition-[background-color,color] m3-transition-fast cursor-pointer disabled:opacity-60">
                 <span class="text-[14px] font-medium truncate">{{ item.titulo }}</span>
-                <span class="text-[13px] text-muted tabular-nums shrink-0">
+                <span class="text-[12.5px] text-muted tabular-nums shrink-0">
                   {{ item.pomodorosCompletados ?? 0 }}/{{ item.pomodorosEstimados }}
                 </span>
               </button>
@@ -167,10 +167,10 @@
               <m3-button
                 [iconOnly]="true"
                 variant="text"
-                size="sm"
+                size="xs"
                 icon="close"
                 [disabled]="isRunning()"
-                customClass="shrink-0 hover:text-error"
+                customClass="shrink-0 hover:text-error lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity"
                 [ariaLabel]="'Eliminar tarea ' + item.titulo"
                 (action)="deleteTask.emit(item.id)" />
             </li>

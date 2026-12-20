@@ -1,6 +1,6 @@
 <div class="flex flex-col items-center justify-center select-none w-full">
   <!-- Anillo circular escultórico M3 Expressive -->
-  <div class="relative w-72 h-72 sm:w-84 sm:h-84 xl:w-92 xl:h-92 flex items-center justify-center">
+  <div class="relative w-64 h-64 sm:w-84 sm:h-84 xl:w-92 xl:h-92 flex items-center justify-center">
     <svg
       aria-hidden="true"
       class="w-full h-full -rotate-90 transform"
@@ -60,17 +60,27 @@
       <p class="font-serif text-headline-sm font-normal text-main tracking-tight leading-snug line-clamp-2">
         {{ focusTitle() }}
       </p>
-      @if (rhythmDots().length > 0) {
-        <div
-          class="flex items-center gap-1.5 text-[13px] text-muted tabular-nums"
-          role="img"
-          [attr.aria-label]="'Ritmo: ' + completedCycles() + ' de ' + estimatedCycles() + ' ciclos completados'">
-          @for (done of rhythmDots(); track $index) {
-            <span
-              class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
-              [class.bg-tertiary]="done"
-              [class.bg-surface-highest]="!done">
-            </span>
+      @if (rhythmDots().length > 0 || estimatedEndLabel()) {
+        <div class="flex flex-wrap items-center justify-center gap-2 text-[12.5px] text-muted tabular-nums">
+          @if (rhythmDots().length > 0) {
+            <div
+              class="flex items-center gap-1.5"
+              role="img"
+              [attr.aria-label]="'Ritmo: ' + completedCycles() + ' de ' + estimatedCycles() + ' ciclos completados'">
+              @for (done of rhythmDots(); track $index) {
+                <span
+                  class="w-2 h-2 rounded-full transition-colors m3-transition-fast"
+                  [class.bg-tertiary]="done"
+                  [class.bg-surface-highest]="!done">
+                </span>
+              }
+            </div>
+          }
+          @if (rhythmDots().length > 0 && estimatedEndLabel()) {
+            <span aria-hidden="true">·</span>
+          }
+          @if (estimatedEndLabel(); as endTime) {
+            <span>Termina {{ endTime }}</span>
           }
         </div>
       }
@@ -78,11 +88,16 @@
       <p class="text-[14px] text-muted">
         Define tu intención en el panel de foco para iniciar el ciclo.
       </p>
+      @if (estimatedEndLabel(); as endTime) {
+        <span class="text-[12.5px] text-muted/85 tabular-nums">
+          Termina {{ endTime }}
+        </span>
+      }
     }
   </div>
 
   <!-- Controles principales M3 Expressive -->
-  <div class="flex items-center gap-4 sm:gap-5 mt-6">
+  <div class="flex items-center gap-3 sm:gap-5 mt-6">
     <m3-button
       [iconOnly]="true"
       variant="tonal"

@@ -700,6 +700,95 @@ html.vt-peer-slide.vt-peer-backward::view-transition-new(peer-panel) {
   }
 }
 
+/* --- 5c. Sanctuary Zen Immersion View Transition (Timer Stage Glide <-> Side Rail Dissolve) --- */
+html.vt-sanctuary-zen {
+  view-transition-name: none;
+}
+
+html.vt-sanctuary-zen::view-transition {
+  pointer-events: none;
+}
+
+html.vt-sanctuary-zen::view-transition-group(root),
+html.vt-sanctuary-zen::view-transition-old(root),
+html.vt-sanctuary-zen::view-transition-new(root) {
+  display: none;
+  animation: none;
+}
+
+html.vt-sanctuary-zen .vt-sanctuary-stage {
+  view-transition-name: sanctuary-stage;
+}
+
+html.vt-sanctuary-zen .vt-sanctuary-rail {
+  view-transition-name: sanctuary-rail;
+}
+
+::view-transition-group(sanctuary-stage) {
+  animation-duration: var(--md-sys-motion-duration-medium3, 350ms);
+  animation-timing-function: var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  overflow: clip;
+  border-radius: var(--md-sys-shape-corner-extra-large, 28px);
+}
+
+::view-transition-image-pair(sanctuary-stage) {
+  isolation: isolate;
+}
+
+/* Keep the circular timer ring 1:1 round (no oval distortion) as the card glides to/from center */
+::view-transition-old(sanctuary-stage) {
+  display: none;
+}
+
+::view-transition-new(sanctuary-stage) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center center;
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
+  animation: none;
+}
+
+::view-transition-group(sanctuary-rail) {
+  animation: none;
+  overflow: clip;
+}
+
+::view-transition-old(sanctuary-rail) {
+  mix-blend-mode: normal;
+  animation: m3SanctuaryRailOut 180ms cubic-bezier(0.3, 0, 1, 1) both;
+}
+
+::view-transition-new(sanctuary-rail) {
+  mix-blend-mode: normal;
+  animation: m3SanctuaryRailIn 260ms 60ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+@keyframes m3SanctuaryRailOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+}
+
+@keyframes m3SanctuaryRailIn {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 /* --- 6. Reduced Motion Accessibility --- */
 @media (prefers-reduced-motion: reduce) {
 
@@ -726,6 +815,12 @@ html.vt-peer-slide.vt-peer-backward::view-transition-new(peer-panel) {
   ::view-transition-group(peer-panel),
   ::view-transition-old(peer-panel),
   ::view-transition-new(peer-panel),
+  ::view-transition-group(sanctuary-stage),
+  ::view-transition-old(sanctuary-stage),
+  ::view-transition-new(sanctuary-stage),
+  ::view-transition-group(sanctuary-rail),
+  ::view-transition-old(sanctuary-rail),
+  ::view-transition-new(sanctuary-rail),
   ::view-transition-group(auth-media),
   ::view-transition-group(auth-form),
   ::view-transition-group(auth-brand),

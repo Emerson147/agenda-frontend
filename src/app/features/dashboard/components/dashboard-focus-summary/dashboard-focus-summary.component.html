@@ -11,9 +11,10 @@
 
     <!-- Selector conectado M3 para ver una sola lista limpia a la vez -->
     <m3-button-group
+      class="block w-full"
       variant="connected"
       size="xs"
-      customClass="w-full [&>.m3-btn]:flex-auto"
+      customClass="w-full [&>.m3-btn]:flex-auto [&>.m3-btn]:!px-2 [&>.m3-btn]:min-w-0"
       ariaLabel="Tipo de pendientes"
       [showSelectedIcon]="false"
       [options]="tabOptions()"

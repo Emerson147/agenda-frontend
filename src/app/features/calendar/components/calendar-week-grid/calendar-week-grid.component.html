@@ -34,19 +34,21 @@
       @if (selectedDay(); as activeDay) {
         <div #mobileDayStage class="flex flex-col gap-4">
           <div class="flex items-center justify-between gap-2 pb-2 border-b border-outline-sub/40">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="font-serif text-[18px] text-main leading-none shrink-0">
-                {{ activeDay.weekdayShort }} {{ activeDay.dayNumber }}
-              </span>
-              @if (activeDay.focusMinutes > 0) {
-                <span class="text-[12px] font-medium text-tertiary tabular-nums shrink-0">
-                  · {{ formatFocusLoad(activeDay.focusMinutes) }} foco
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-serif text-[18px] text-main leading-none shrink-0">
+                  {{ activeDay.weekdayShort }} {{ activeDay.dayNumber }}
                 </span>
-              }
-              @if (activeDay.diaCerrado) {
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-box text-[12px] text-muted shrink-0">
-                  <span class="material-symbols-rounded text-[14px] text-tertiary" aria-hidden="true">nights_stay</span>
-                  Sellado
+                @if (activeDay.diaCerrado) {
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-box text-[11.5px] text-muted shrink-0">
+                    <span class="material-symbols-rounded text-[13px] text-tertiary" aria-hidden="true">nights_stay</span>
+                    Sellado
+                  </span>
+                }
+              </div>
+              @if (activeDay.focusMinutes > 0) {
+                <span class="text-[12px] font-medium text-tertiary tabular-nums leading-none">
+                  {{ formatFocusLoad(activeDay.focusMinutes) }} de enfoque
                 </span>
               }
             </div>
@@ -56,8 +58,9 @@
               size="xs"
               icon="arrow_forward"
               [iconTrailing]="true"
+              customClass="shrink-0"
               (action)="openInAgenda.emit(activeDay.iso)">
-              Abrir en Agenda
+              Agenda
             </m3-button>
           </div>
 

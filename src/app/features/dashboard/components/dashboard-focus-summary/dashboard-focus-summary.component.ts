@@ -63,7 +63,7 @@ export class DashboardFocusSummaryComponent {
   readonly tabOptions = computed<M3ButtonGroupOption[]>(() => [
     { id: 'focus', label: 'Enfoques', badge: this.pendingTasks().length, width: 'narrow' },
     { id: 'ideas', label: 'Ideas', badge: this.pendingIdeas().length, width: 'narrow' },
-    { id: 'reminders', label: 'Avisos', badge: this.pendingReminders().length, width: 'narrow' },
+    { id: 'reminders', label: 'Recordatorios', badge: this.pendingReminders().length, width: 'narrow' },
   ]);
 
   onTabChange(ids: string[]): void {

@@ -68,9 +68,9 @@ export class DashboardPageComponent {
   readonly currentDate = signal<Date>(new Date());
 
   readonly rangeOptions: M3ButtonGroupOption[] = [
-    { id: '7', label: '7 días', icon: 'calendar_view_week' },
-    { id: '14', label: '14 días', icon: 'date_range' },
-    { id: '30', label: '30 días', icon: 'calendar_month' },
+    { id: '7', label: '7 días' },
+    { id: '14', label: '14 días' },
+    { id: '30', label: '30 días' },
   ];
 
   readonly circadianGreeting = computed<CircadianGreeting>(() => {
@@ -194,7 +194,7 @@ export class DashboardPageComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.snackbarMessage.set(`Aviso completado: ${reminder.titulo}`);
+          this.snackbarMessage.set(`Recordatorio completado: ${reminder.titulo}`);
           this.snackbarOpen.set(true);
         },
         error: () => {

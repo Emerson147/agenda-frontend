@@ -1,7 +1,7 @@
-<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 pb-10 max-w-[1580px] mx-auto flex flex-col gap-6">
+<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-8 pb-24 lg:pb-8 max-w-[1580px] mx-auto flex flex-col gap-6">
 
-  <!-- Cabecera limpia: saludo editorial + único selector de periodo -->
-  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+  <!-- Cabecera editorial Hobonichi: saludo + selector limpio de periodo -->
+  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-outline-sub/45">
     <div class="flex flex-col gap-1">
       <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.06]">
         {{ personalizedGreeting() }}<span class="text-tertiary">.</span>
@@ -17,11 +17,14 @@
       </p>
     </div>
 
-    <div class="shrink-0 max-w-full overflow-x-auto scrollbar-none">
+    <div class="shrink-0 w-full sm:w-auto">
       <m3-button-group
+        class="block w-full sm:inline-block sm:w-auto"
         variant="connected"
         size="sm"
+        customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-3 [&>.m3-btn]:min-w-0"
         ariaLabel="Ventana de historial"
+        [showSelectedIcon]="false"
         [options]="rangeOptions"
         [value]="[state.selectedRange() + '']"
         (selectionChange)="onRangeChange($event)" />

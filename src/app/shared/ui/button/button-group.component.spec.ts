@@ -93,6 +93,27 @@ describe('M3 Expressive Button Extensions (ButtonGroup, SplitButton, FAB)', () =
       expect(group.querySelectorAll('button.m3-btn').length).toBe(2);
     });
 
+    it('omits check icon by default in single mode, shows it in multi mode, and honors explicit overrides', () => {
+      const getSelectedIcon = () =>
+        fixture.nativeElement
+          .querySelector('button.is-selected .material-symbols-rounded')
+          ?.textContent?.trim();
+
+      // Single mode keeps option icon (not check) by default
+      expect(getSelectedIcon()).toBe('date_range');
+
+      // Explicit override forces check icon in single mode
+      fixture.componentRef.setInput('showSelectedIcon', true);
+      fixture.detectChanges();
+      expect(getSelectedIcon()).toBe('check');
+
+      // Reset to default and switch to multi mode: check icon appears automatically
+      fixture.componentRef.setInput('showSelectedIcon', null);
+      fixture.componentRef.setInput('selectionMode', 'multi');
+      fixture.detectChanges();
+      expect(getSelectedIcon()).toBe('check');
+    });
+
     it('supports mixed iconOnly and narrow/wide expressive standard groups keeping icon when selected', () => {
       fixture.componentRef.setInput('variant', 'standard');
       fixture.componentRef.setInput('selectionMode', 'multi');

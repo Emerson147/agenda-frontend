@@ -65,7 +65,7 @@ export class PushNotificationService {
         this.statusMessage.set(
           perm === 'denied'
             ? 'Permiso bloqueado en el navegador. Habilítalo desde la configuración del sitio.'
-            : 'No se concedió permiso para mostrar avisos.'
+            : 'No se concedió permiso para mostrar notificaciones.'
         );
         return false;
       }
@@ -75,14 +75,14 @@ export class PushNotificationService {
       if (!this.swPush?.isEnabled || !this.pushGateway) {
         this.isPushSubscribed.set(false);
         this.statusMessage.set(
-          'Avisos activos con la app abierta. El push en segundo plano se activa al desplegar la PWA por HTTPS.'
+          'Notificaciones activas con la app abierta. El push en segundo plano se activa al desplegar la PWA por HTTPS.'
         );
         return true;
       }
 
       const vapid = await firstValueFrom(this.pushGateway.getVapidPublicKey());
       if (!vapid.enabled || !vapid.publicKey) {
-        this.statusMessage.set('Avisos locales activos (Web Push no habilitado en el servidor).');
+        this.statusMessage.set('Notificaciones locales activas (Web Push no habilitado en el servidor).');
         return true;
       }
 
@@ -107,13 +107,13 @@ export class PushNotificationService {
       );
 
       this.isPushSubscribed.set(true);
-      this.statusMessage.set('Web Push activo: recibirás avisos incluso con el celular bloqueado.');
+      this.statusMessage.set('Web Push activo: recibirás notificaciones incluso con el celular bloqueado.');
       void this.loadDevices();
       return true;
     } catch {
       this.isPushSubscribed.set(false);
       this.statusMessage.set(
-        'Avisos locales activos. Para push con pantalla bloqueada abre la app instalada por HTTPS.'
+        'Notificaciones locales activas. Para push con pantalla bloqueada abre la app instalada por HTTPS.'
       );
       return this.permission() === 'granted';
     } finally {
@@ -189,8 +189,8 @@ export class PushNotificationService {
         const res = await firstValueFrom(this.pushGateway.sendTest());
         this.statusMessage.set(
           res.sent > 0
-            ? 'Aviso push de prueba enviado desde el servidor.'
-            : 'No se pudo entregar el aviso push de prueba.'
+            ? 'Notificación push de prueba enviada desde el servidor.'
+            : 'No se pudo entregar la notificación push de prueba.'
         );
         return;
       }
@@ -198,16 +198,16 @@ export class PushNotificationService {
       const shown = showSessionDesktopNotification(
         this.document.defaultView,
         'Santuario de Enfoque',
-        'Así recibirás tus avisos cuando llegue la hora de un bloque.',
+        'Así recibirás tus notificaciones cuando llegue la hora de un bloque o recordatorio.',
         { tag: `santuario-test-${Date.now()}` }
       );
       this.statusMessage.set(
         shown
-          ? 'Aviso de prueba enviado a tu dispositivo.'
+          ? 'Notificación de prueba enviada a tu dispositivo.'
           : 'Activa primero los permisos de notificaciones para probar.'
       );
     } catch {
-      this.statusMessage.set('No se pudo enviar el aviso de prueba.');
+      this.statusMessage.set('No se pudo enviar la notificación de prueba.');
     } finally {
       this.isBusy.set(false);
     }

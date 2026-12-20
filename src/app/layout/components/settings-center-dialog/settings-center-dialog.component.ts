@@ -3,14 +3,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { playSessionSound } from '../../../core/audio/session-sound.util';
+import { StageOverlayService } from '../../../core/dialog/stage-overlay.service';
+import { AdaptiveLayoutService } from '../../../core/layout/adaptive-layout.service';
 import { AuthGatewayPort } from '../../../core/ports/auth.gateway';
 import { LayoutService, SoundProfile, TimeFormat } from '../../../core/services/layout.service';
 import { PracticanteProfileService } from '../../../core/services/practicante-profile.service';
@@ -44,28 +48,30 @@ const SETTINGS_SECTIONS: readonly SettingsNavEntry[] = [
   {
     id: 'profile',
     label: 'Perfil',
-    subtitle: 'Identidad de tu cuenta y zona horaria',
+    subtitle: 'Identidad, zona horaria y seguridad de tu cuenta',
     icon: 'person',
   },
   {
     id: 'pomodoro',
     label: 'Pomodoro',
-    subtitle: 'Duración de bloques de enfoque y pausas',
+    subtitle: 'Duración de bloques de enfoque y descansos',
     icon: 'timer',
   },
   {
     id: 'notifications',
-    label: 'Sonido y avisos',
-    subtitle: 'Sonidos rituales, notificaciones y formato horario',
+    label: 'Notificaciones',
+    subtitle: 'Sonidos de sesión, alertas y formato horario',
     icon: 'notifications_active',
   },
   {
     id: 'appearance',
     label: 'Apariencia',
-    subtitle: 'Tema claro u oscuro, semillas OKLCH y navegación',
+    subtitle: 'Tema, paleta de color, navegación y movimiento',
     icon: 'palette',
   },
 ];
+
+const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 const CURATED_TIMEZONES: readonly string[] = [
   'America/Lima',
@@ -123,17 +129,22 @@ function buildTimezoneSuggestions(): readonly string[] {
 export class SettingsCenterDialogComponent {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly adaptiveLayout = inject(AdaptiveLayoutService);
   private readonly authGateway = inject(AuthGatewayPort, { optional: true });
   readonly settingsCenter = inject(SettingsCenterService);
   readonly profileService = inject(PracticanteProfileService);
   readonly layoutService = inject(LayoutService);
   readonly pushService = inject(PushNotificationService);
 
+  private readonly sectionScrollPane = viewChild<ElementRef<HTMLElement>>('sectionScrollPane');
+
   readonly logoutRequested = output<void>();
 
   readonly sections = SETTINGS_SECTIONS;
   readonly timezoneSuggestions = buildTimezoneSuggestions();
   readonly notificationPermission = this.pushService.permission;
+  private readonly nowTick = signal<number>(Date.now());
 
   // Profile form draft state synced on dialog open
   readonly nombreDraft = signal<string>('');
@@ -183,33 +194,80 @@ export class SettingsCenterDialogComponent {
     );
   });
 
+  readonly isInstantSaveSection = computed(
+    () => this.settingsCenter.activeSection() !== 'profile'
+  );
+
+  readonly timezoneCityLabel = computed(() => {
+    const raw = (this.zonaHorariaDraft().trim() || this.profileService.zonaHoraria()).trim();
+    if (!raw) return 'Horario local';
+    const segment = raw.split('/').pop() ?? raw;
+    return segment.replace(/_/g, ' ');
+  });
+
+  readonly timezoneLocalPreview = computed<string | null>(() => {
+    const tz = (this.zonaHorariaDraft().trim() || this.profileService.zonaHoraria()).trim();
+    if (!tz) return null;
+    try {
+      const hour12 = this.layoutService.timeFormat() === '12h';
+      return new Intl.DateTimeFormat('es-PE', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12,
+        timeZone: tz,
+      }).format(new Date(this.nowTick()));
+    } catch {
+      return null;
+    }
+  });
+
+  readonly pomodoroRoundSummary = computed(() => {
+    const focus = this.layoutService.focusMinutes();
+    const shortBreak = this.layoutService.shortBreakMinutes();
+    const longBreak = this.layoutService.longBreakMinutes();
+    const interval = this.layoutService.longBreakInterval();
+    const totalMinutes = focus * interval + shortBreak * Math.max(0, interval - 1) + longBreak;
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    const roundDuration =
+      hours > 0 ? (mins > 0 ? `${hours}h ${mins}m` : `${hours}h`) : `${mins}m`;
+    return {
+      cadence: `${focus}m enfoque · ${shortBreak}m pausa · ${longBreak}m cada ${interval} ciclos`,
+      roundDuration,
+    };
+  });
+
   readonly focusOptions: M3ButtonGroupOption[] = [
+    { id: '15', label: '15 m' },
     { id: '25', label: '25 m' },
     { id: '45', label: '45 m' },
     { id: '50', label: '50 m' },
+    { id: '60', label: '60 m' },
   ];
 
   readonly shortBreakOptions: M3ButtonGroupOption[] = [
     { id: '5', label: '5 m' },
     { id: '10', label: '10 m' },
+    { id: '15', label: '15 m' },
   ];
 
   readonly longBreakOptions: M3ButtonGroupOption[] = [
     { id: '15', label: '15 m' },
     { id: '20', label: '20 m' },
+    { id: '30', label: '30 m' },
   ];
 
   readonly longBreakIntervalOptions: M3ButtonGroupOption[] = [
-    { id: '3', label: '3' },
-    { id: '4', label: '4' },
-    { id: '5', label: '5' },
+    { id: '3', label: '3 ciclos' },
+    { id: '4', label: '4 ciclos' },
+    { id: '5', label: '5 ciclos' },
   ];
 
   readonly soundProfileOptions: M3ButtonGroupOption[] = [
     { id: 'bowl', label: 'Cuenco' },
     { id: 'orbit', label: 'Órbita' },
     { id: 'crystal', label: 'Cristal' },
-    { id: 'drop', label: 'Gota zen' },
+    { id: 'drop', label: 'Gota' },
   ];
 
   readonly timeFormatOptions: M3ButtonGroupOption[] = [
@@ -225,6 +283,8 @@ export class SettingsCenterDialogComponent {
       if (this.settingsCenter.isOpen()) {
         untracked(() => {
           this.sectionChanged.set(false);
+          this.nowTick.set(Date.now());
+          this.resetSectionScroll();
           this.pushService.refreshPermission();
           void this.pushService.loadDevices();
           this.syncProfileDraft();
@@ -258,6 +318,14 @@ export class SettingsCenterDialogComponent {
       this.passwordFeedback.set({
         tone: 'error',
         message: 'Completa la contraseña actual y la nueva contraseña.',
+      });
+      return;
+    }
+    if (!PASSWORD_COMPLEXITY_REGEX.test(passwordNueva)) {
+      this.passwordFeedback.set({
+        tone: 'error',
+        message:
+          'La nueva contraseña debe tener al menos 8 caracteres con mayúscula, minúscula, número y símbolo.',
       });
       return;
     }
@@ -329,10 +397,39 @@ export class SettingsCenterDialogComponent {
   }
 
   selectSection(section: SettingsSection): void {
-    if (section !== this.settingsCenter.activeSection()) {
-      this.sectionChanged.set(true);
+    const current = this.settingsCenter.activeSection();
+    if (section === current) {
+      return;
     }
+
+    const prevIndex = this.sections.findIndex((s) => s.id === current);
+    const nextIndex = this.sections.findIndex((s) => s.id === section);
+    const isHorizontalTabsViewport = this.adaptiveLayout.windowWidth() < 768;
+
+    if (isHorizontalTabsViewport) {
+      this.sectionChanged.set(false);
+      const direction = nextIndex >= prevIndex ? 'forward' : 'backward';
+      this.stageOverlay.runPeerSlide(
+        direction,
+        () => {
+          this.settingsCenter.selectSection(section);
+          this.resetSectionScroll();
+        },
+        this.sectionScrollPane()?.nativeElement
+      );
+      return;
+    }
+
+    this.sectionChanged.set(true);
     this.settingsCenter.selectSection(section);
+    this.resetSectionScroll();
+  }
+
+  private resetSectionScroll(): void {
+    const pane = this.sectionScrollPane()?.nativeElement;
+    if (pane) {
+      pane.scrollTop = 0;
+    }
   }
 
   onDialogOpenChange(open: boolean): void {
@@ -469,7 +566,7 @@ export class SettingsCenterDialogComponent {
 
   getNavItemClass(active: boolean): string {
     const base =
-      'state-layer focus-ring-m3 shrink-0 flex items-center gap-2 md:gap-2.5 px-3 py-2 md:px-3.5 md:py-2.5 text-[13px] md:text-[14px] transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none whitespace-nowrap';
+      'state-layer focus-ring-m3 shrink-0 flex items-center gap-1.5 md:gap-2.5 px-2.5 py-1.5 md:px-3.5 md:py-2.5 text-[12.5px] md:text-[14px] transition-[background-color,color,border-radius] duration-m3-short4 ease-m3-spring-fast-spatial cursor-pointer select-none whitespace-nowrap';
     if (active) {
       return `${base} rounded-full bg-sec-box text-on-sec-box font-semibold`;
     }

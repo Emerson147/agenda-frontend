@@ -120,7 +120,7 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
     expect(stage?.className).not.toContain('pb-[calc(7.5rem+env(safe-area-inset-bottom))]');
   });
 
-  it('opens unified Settings Center dialog with 4 sections and updates LayoutService timer values', () => {
+    it('opens unified Settings Center dialog with 4 sections, clean header, live Pomodoro cadence, and updates LayoutService', () => {
     component.openSettings('pomodoro');
     fixture.detectChanges();
 
@@ -130,11 +130,46 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
     expect(dialog?.textContent).toContain('Configuración');
     expect(dialog?.textContent).toContain('Perfil');
     expect(dialog?.textContent).toContain('Pomodoro');
-    expect(dialog?.textContent).toContain('Sonido y avisos');
+    expect(dialog?.textContent).toContain('Notificaciones');
     expect(dialog?.textContent).toContain('Apariencia');
+    expect(dialog?.textContent).not.toContain('Sonido y avisos');
+    expect(dialog?.querySelector('.m3-dialog-footer [dialog-actions]')).toBeNull();
+    expect(dialog?.textContent).toContain('25m enfoque · 5m pausa · 15m cada 4 ciclos');
 
-    component.onDurationChange('focus', ['45']);
-    expect(layoutService.focusMinutes()).toBe(45);
+    component.onDurationChange('focus', ['60']);
+    fixture.detectChanges();
+    expect(layoutService.focusMinutes()).toBe(60);
+    expect(dialog?.textContent).toContain('60m enfoque');
+  });
+
+  it('validates password complexity on the client and uses peer slide on mobile section switches', () => {
+    component.openSettings('profile');
+    fixture.detectChanges();
+
+    const dialogComp = fixture.debugElement.query(By.directive(SettingsCenterDialogComponent))
+      .componentInstance as SettingsCenterDialogComponent;
+
+    dialogComp.togglePasswordForm();
+    dialogComp.currentPasswordDraft.set('OldPass1!');
+    dialogComp.newPasswordDraft.set('simple');
+    dialogComp.confirmPasswordDraft.set('simple');
+    dialogComp.savePassword();
+    fixture.detectChanges();
+
+    expect(dialogComp.passwordFeedback()?.tone).toBe('error');
+    expect(dialogComp.passwordFeedback()?.message).toContain('8 caracteres');
+
+    const peerSpy = spyOn(component.stageOverlay, 'runPeerSlide').and.callFake((_dir, update) =>
+      update()
+    );
+    adaptiveLayout.windowWidth.set(390);
+    dialogComp.selectSection('pomodoro');
+    fixture.detectChanges();
+
+    expect(peerSpy).toHaveBeenCalledWith('forward', jasmine.any(Function), jasmine.anything());
+    const slideTarget = peerSpy.calls.mostRecent().args[2] as HTMLElement | undefined;
+    expect(slideTarget?.tagName).toBe('SECTION');
+    expect(component.settingsCenter.activeSection()).toBe('pomodoro');
   });
 
   it('updates Practicante profile via PATCH /api/practicantes/me and handles invalid timezone errors', () => {
@@ -172,17 +207,31 @@ describe('MainLayoutComponent & Unified Settings Center', () => {
     expect(dialogComp.profileFeedback()?.message).toContain('Zona horaria');
   });
 
-  it('renders Appearance controls inside Settings Center and adapts available navigation styles by viewport', () => {
+  it('renders Appearance controls inside Settings Center without single-select checkmarks and adapts navigation by viewport', () => {
     component.openSettings('appearance');
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Paleta de color');
+    expect(el.textContent).not.toContain('Semilla OKLCH');
     expect(el.textContent).toContain('Piedra & Matcha');
+
+    const swatches = Array.from(el.querySelectorAll<HTMLButtonElement>('.m3-color-swatch'));
+    expect(swatches.length).toBe(10);
+    expect(swatches.every((btn) => !btn.classList.contains('shadow-m3-level1'))).toBeTrue();
+    expect(
+      swatches.every((btn) => btn.style.background.includes('linear-gradient'))
+    ).toBeTrue();
+    const unselected = swatches.find((btn) => !btn.classList.contains('is-selected'))!;
+    const selected = swatches.find((btn) => btn.classList.contains('is-selected'))!;
+    expect(getComputedStyle(unselected).borderRadius).toBe('22px');
+    expect(getComputedStyle(unselected).borderTopWidth).toBe('0px');
+    expect(getComputedStyle(selected).borderRadius).toBe('12px');
 
     const getEnabledNavLabels = () =>
       Array.from(
         el.querySelectorAll<HTMLButtonElement>('[aria-label="Estilo de navegación"] button:not(:disabled)')
-      ).map((btn) => btn.textContent?.replace('check', '').trim());
+      ).map((btn) => btn.textContent?.trim());
 
     adaptiveLayout.windowWidth.set(390);
     fixture.detectChanges();

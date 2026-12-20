@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionSoundCue, playSessionSound } from '../../../../core/audio/session-sound.util';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import { showSessionDesktopNotification } from '../../../../core/notifications/session-notification.util';
 import { Idea, TipoConversionIdea } from '../../../../core/models/idea.model';
 import { TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
@@ -19,7 +20,9 @@ import { IdeaInboxService } from '../../../../core/services/idea-inbox.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { PracticanteProfileService } from '../../../../core/services/practicante-profile.service';
 import { TareaEnfoqueService } from '../../../../core/services/tarea-enfoque.service';
+import { formatTimeDisplay } from '../../../../core/utils/time-format.util';
 import {
+  M3ButtonComponent,
   M3ButtonGroupComponent,
   M3ButtonGroupOption,
   M3CardComponent,
@@ -45,6 +48,7 @@ export type { CycleMode };
   standalone: true,
   imports: [
     M3CardComponent,
+    M3ButtonComponent,
     M3ButtonGroupComponent,
     M3SnackbarComponent,
     FocusTimerRingComponent,
@@ -55,11 +59,13 @@ export type { CycleMode };
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-col w-full min-h-full',
+    '(window:keydown)': 'onWindowKeydown($event)',
   },
 })
 export class FocusSanctuaryPage implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly stageOverlay = inject(StageOverlayService);
   readonly layoutService = inject(LayoutService);
   readonly profileService = inject(PracticanteProfileService);
   readonly tareaService = inject(TareaEnfoqueService);
@@ -74,6 +80,8 @@ export class FocusSanctuaryPage implements OnDestroy {
   readonly focusValidationError = signal<string | null>(null);
   readonly hasCustomDuration = signal<boolean>(false);
   readonly sessionFocusCount = signal<number>(0);
+  readonly zenMode = signal<boolean>(false);
+  private readonly previousTaskBeforeNew = signal<TareaEnfoque | null>(null);
 
   readonly snackbarOpen = signal<boolean>(false);
   readonly snackbarMessage = signal<string>('');
@@ -84,10 +92,23 @@ export class FocusSanctuaryPage implements OnDestroy {
   private cycleEndsAtMs: number | null = null;
 
   readonly cycleModeOptions = computed<M3ButtonGroupOption[]>(() => [
-    { id: 'FOCUS', label: `Enfoque · ${this.layoutService.focusMinutes()}m`, icon: 'psychology' },
-    { id: 'SHORT_BREAK', label: `Pausa corta · ${this.layoutService.shortBreakMinutes()}m`, icon: 'coffee' },
-    { id: 'LONG_BREAK', label: `Pausa larga · ${this.layoutService.longBreakMinutes()}m`, icon: 'bed' },
+    { id: 'FOCUS', label: `Enfoque · ${this.layoutService.focusMinutes()}m` },
+    { id: 'SHORT_BREAK', label: `Corta · ${this.layoutService.shortBreakMinutes()}m` },
+    { id: 'LONG_BREAK', label: `Larga · ${this.layoutService.longBreakMinutes()}m` },
   ]);
+
+  readonly canCancelNew = computed(
+    () => !this.tareaService.tareaActiva() && this.previousTaskBeforeNew() !== null
+  );
+
+  readonly estimatedEndLabel = computed(() => {
+    const remainingSec = Math.max(0, Math.floor(this.timeLeft()));
+    if (remainingSec <= 0) return null;
+    const endDate = new Date(Date.now() + remainingSec * 1000);
+    const hh = String(endDate.getHours()).padStart(2, '0');
+    const mm = String(endDate.getMinutes()).padStart(2, '0');
+    return formatTimeDisplay(`${hh}:${mm}`, this.layoutService.timeFormat());
+  });
 
   readonly modeCaption = computed(() => {
     const mode = this.activeMode();
@@ -234,16 +255,67 @@ export class FocusSanctuaryPage implements OnDestroy {
 
   onSelectTask(task: TareaEnfoque): void {
     if (this.tareaService.isPomodoroActivo()) return;
+    this.previousTaskBeforeNew.set(null);
     this.tareaService.seleccionarTarea(task);
+    this.tituloTarea.set(task.titulo);
+    this.estimatedCycles.set(Math.max(1, task.pomodorosEstimados));
     this.focusValidationError.set(null);
   }
 
   onNewTask(): void {
     if (this.tareaService.isPomodoroActivo()) return;
+    const current = this.tareaService.tareaActiva();
+    if (current && !current.completada) {
+      this.previousTaskBeforeNew.set(current);
+    }
     this.tareaService.limpiarTareaActiva();
     this.tituloTarea.set('');
     this.estimatedCycles.set(2);
     this.focusValidationError.set(null);
+  }
+
+  onCancelNewTask(): void {
+    const prev = this.previousTaskBeforeNew();
+    this.previousTaskBeforeNew.set(null);
+    if (prev) {
+      this.tareaService.seleccionarTarea(prev);
+      this.tituloTarea.set(prev.titulo);
+      this.estimatedCycles.set(Math.max(1, prev.pomodorosEstimados));
+      this.focusValidationError.set(null);
+    }
+  }
+
+  toggleZenMode(): void {
+    this.stageOverlay.runViewTransition(
+      () => {
+        this.zenMode.update((v) => !v);
+      },
+      undefined,
+      { rootClass: 'vt-sanctuary-zen' }
+    );
+  }
+
+  onWindowKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.zenMode()) {
+      this.toggleZenMode();
+      return;
+    }
+
+    if (event.code !== 'Space' || event.repeat || event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.matches('input, textarea, select, button, a, [contenteditable="true"]') ||
+        target.closest('dialog[open]'))
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    this.handleStartStop();
   }
 
   onSaveTask(): void {
@@ -263,7 +335,10 @@ export class FocusSanctuaryPage implements OnDestroy {
 
     if (!activeTask || activeTask.completada) {
       this.tareaService.crearTarea('me', titulo, desiredCycles).subscribe({
-        next: () => this.showNotice('Intención registrada.'),
+        next: () => {
+          this.previousTaskBeforeNew.set(null);
+          this.showNotice('Intención registrada.');
+        },
         error: () => this.showNotice(this.tareaService.error() || 'No se pudo guardar el foco.'),
       });
       return;
@@ -297,7 +372,10 @@ export class FocusSanctuaryPage implements OnDestroy {
 
     if (!activeTask || activeTask.completada) {
       this.tareaService.crearTarea('me', titulo, desiredCycles).subscribe({
-        next: (created) => this.startCycleForTask(created.id),
+        next: (created) => {
+          this.previousTaskBeforeNew.set(null);
+          this.startCycleForTask(created.id);
+        },
         error: () => this.showNotice(this.tareaService.error() || 'No se pudo guardar el foco.'),
       });
       return;
@@ -315,10 +393,7 @@ export class FocusSanctuaryPage implements OnDestroy {
   }
 
   resetTimer(): void {
-    if (this.tareaService.isPomodoroActivo()) {
-      this.interruptActiveCycle();
-      return;
-    }
+    if (this.tareaService.isPomodoroActivo()) return;
 
     this.hasCustomDuration.set(false);
     const defaultDuration = this.getDefaultDurationSeconds(this.activeMode());

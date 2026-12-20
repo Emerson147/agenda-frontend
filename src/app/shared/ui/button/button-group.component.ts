@@ -60,7 +60,7 @@ let nextOverlaySeq = 0;
                 <span class="truncate">{{ option.label }}</span>
               }
             } @else {
-              @if (isSelected(option.id) && showSelectedIcon()) {
+              @if (isSelected(option.id) && effectiveShowSelectedIcon()) {
                 <span class="material-symbols-rounded text-base shrink-0" aria-hidden="true">check</span>
               } @else if (option.icon) {
                 <span class="material-symbols-rounded text-base shrink-0" aria-hidden="true">{{ option.icon }}</span>
@@ -86,13 +86,21 @@ export class M3ButtonGroupComponent {
   readonly options = input<M3ButtonGroupOption[]>([]);
   readonly value = model<string[]>([]);
   readonly disabled = input<boolean>(false);
-  readonly showSelectedIcon = input<boolean>(true);
+  /**
+   * M3 Expressive default: single-select connected groups rely on shape morph + contrast
+   * without a leading check icon, while multi-select groups display checks to confirm active items.
+   * Passing an explicit boolean always overrides this default.
+   */
+  readonly showSelectedIcon = input<boolean | null>(null);
   readonly ariaLabel = input<string>('Button group');
   readonly customClass = input<string>('');
 
   readonly selectionChange = output<string[]>();
 
   readonly isActionMode = computed(() => this.options().length === 0);
+  readonly effectiveShowSelectedIcon = computed(
+    () => this.showSelectedIcon() ?? this.selectionMode() === 'multi'
+  );
   readonly iconSizeClass = computed(() => M3_BUTTON_ICON_SIZE_CLASSES[this.size()]);
 
   readonly groupClasses = computed(() => {

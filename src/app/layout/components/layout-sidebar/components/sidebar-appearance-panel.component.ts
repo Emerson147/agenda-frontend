@@ -89,30 +89,28 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
       </button>
     </div>
 
-    <!-- 2. Semilla cromática OKLCH -->
+    <!-- 2. Paleta cromática -->
     <div class="flex flex-col gap-2.5">
       <div class="flex items-center justify-between gap-2 ms-1">
-        <span class="text-[13px] font-medium text-muted">Semilla OKLCH</span>
+        <span class="text-[13px] font-medium text-muted">Paleta de color</span>
         <span class="text-[13px] font-medium text-main truncate">{{ activeThemeLabel() }}</span>
       </div>
-      <div class="grid grid-cols-5 gap-3 py-0.5">
+      <div class="grid grid-cols-5 gap-3 py-1">
         @for (color of colors; track color.id) {
           <button
             type="button"
             (click)="layoutService.setThemeColor(color.id)"
-            [attr.aria-label]="'Semilla ' + color.label"
+            [attr.aria-label]="'Paleta ' + color.label"
             [attr.aria-pressed]="layoutService.themeColor() === color.id"
             [title]="color.label"
-            class="m3-color-swatch focus-ring-m3 touch-target-48 relative w-11 h-11 flex items-center justify-center shadow-m3-level1 mx-auto cursor-pointer"
+            class="m3-color-swatch focus-ring-m3 touch-target-48 relative w-11 h-11 flex items-center justify-center mx-auto cursor-pointer"
             [class.is-selected]="layoutService.themeColor() === color.id"
             [style.background]="color.previewBg">
-            @if (layoutService.themeColor() === color.id) {
-              <span
-                class="w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center m3-anim-spring-pop pointer-events-none"
-                aria-hidden="true">
-                <span class="material-symbols-rounded text-[15px]">check</span>
-              </span>
-            }
+            <span
+              class="m3-color-swatch-check material-symbols-rounded relative z-10 text-[19px] leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)] pointer-events-none select-none"
+              aria-hidden="true">
+              check
+            </span>
           </button>
         }
       </div>
@@ -130,7 +128,7 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
         class="block w-full"
         variant="connected"
         size="sm"
-        customClass="w-full [&>.m3-btn]:flex-1"
+        customClass="w-full [&>.m3-btn]:flex-1 [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
         ariaLabel="Estilo de navegación"
         [options]="navStyleOptions()"
         [value]="[layoutService.effectiveNavigationStyle()]"
@@ -139,12 +137,15 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
 
     <!-- 4. Contraste (M3 Connected Button Group) -->
     <div class="flex flex-col gap-2">
-      <span class="text-[13px] font-medium text-muted ms-1">Contraste</span>
+      <div class="flex items-center justify-between gap-2 ms-1">
+        <span class="text-[13px] font-medium text-muted">Contraste</span>
+        <span class="text-[12px] text-muted truncate">{{ contrastHint() }}</span>
+      </div>
       <m3-button-group
         class="block w-full"
         variant="connected"
         size="sm"
-        customClass="w-full [&>.m3-btn]:flex-1"
+        customClass="w-full [&>.m3-btn]:flex-1 [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
         ariaLabel="Nivel de contraste"
         [options]="contrastOptions"
         [value]="[layoutService.contrastLevel()]"
@@ -153,12 +154,15 @@ import { M3ButtonGroupComponent, M3ButtonGroupOption } from '../../../../shared/
 
     <!-- 5. Movimiento (M3 Connected Button Group) -->
     <div class="flex flex-col gap-2">
-      <span class="text-[13px] font-medium text-muted ms-1">Movimiento</span>
+      <div class="flex items-center justify-between gap-2 ms-1">
+        <span class="text-[13px] font-medium text-muted">Movimiento</span>
+        <span class="text-[12px] text-muted truncate">{{ motionHint() }}</span>
+      </div>
       <m3-button-group
         class="block w-full"
         variant="connected"
         size="sm"
-        customClass="w-full [&>.m3-btn]:flex-1"
+        customClass="w-full [&>.m3-btn]:flex-1 [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
         ariaLabel="Esquema de movimiento"
         [options]="motionOptions"
         [value]="[layoutService.motionScheme()]"
@@ -201,6 +205,19 @@ export class SidebarAppearancePanelComponent {
     const activeId = this.layoutService.themeColor();
     return this.colors.find((c) => c.id === activeId)?.label ?? '';
   });
+
+  readonly contrastHint = computed(() => {
+    const level = this.layoutService.contrastLevel();
+    if (level === 'high') return 'Máxima legibilidad';
+    if (level === 'medium') return 'Bordes y textos reforzados';
+    return 'Balance editorial';
+  });
+
+  readonly motionHint = computed(() =>
+    this.layoutService.motionScheme() === 'standard'
+      ? 'Transiciones serenas y mínimas'
+      : 'Resortes elásticos y morphs fluidos'
+  );
 
   readonly adaptiveHint = computed<string | null>(() => {
     if (this.adaptiveLayout.isCompact()) {

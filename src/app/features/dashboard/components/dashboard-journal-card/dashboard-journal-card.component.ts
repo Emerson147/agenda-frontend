@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import { M3ButtonAnchorComponent, M3CardComponent } from '../../../../shared/ui';
 import { JournalDayEntry } from '../../models/dashboard.model';
 
@@ -14,6 +24,9 @@ import { JournalDayEntry } from '../../models/dashboard.model';
   },
 })
 export class DashboardJournalCardComponent {
+  private readonly stageOverlay = inject(StageOverlayService);
+  private readonly journalPageStage = viewChild<ElementRef<HTMLElement>>('journalPageStage');
+
   readonly entries = input.required<readonly JournalDayEntry[]>();
   readonly rangeDays = input.required<number>();
 
@@ -31,11 +44,27 @@ export class DashboardJournalCardComponent {
   });
 
   prevEntry(): void {
-    this.activeIndex.update((i) => Math.max(0, i - 1));
+    const current = this.safeIndex();
+    if (current <= 0) return;
+    this.stageOverlay.runPeerSlide(
+      'backward',
+      () => {
+        this.activeIndex.set(current - 1);
+      },
+      this.journalPageStage()?.nativeElement
+    );
   }
 
   nextEntry(): void {
     const max = Math.max(0, this.entries().length - 1);
-    this.activeIndex.update((i) => Math.min(max, i + 1));
+    const current = this.safeIndex();
+    if (current >= max) return;
+    this.stageOverlay.runPeerSlide(
+      'forward',
+      () => {
+        this.activeIndex.set(current + 1);
+      },
+      this.journalPageStage()?.nativeElement
+    );
   }
 }

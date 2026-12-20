@@ -14,6 +14,7 @@ export class FocusTimerRingComponent {
   readonly maxTimeSeconds = input.required<number>();
   readonly modeCaption = input.required<string>();
   readonly phaseLabel = input.required<string>();
+  readonly estimatedEndLabel = input<string | null>(null);
   readonly focusTitle = input<string>('');
   readonly startLabel = input<string>('Iniciar enfoque');
   readonly completedCycles = input<number>(0);
@@ -38,9 +39,8 @@ export class FocusTimerRingComponent {
 
   readonly canReset = computed(
     () =>
-      this.isRunning() ||
-      this.hasCustomDuration() ||
-      this.timeLeftSeconds() !== this.maxTimeSeconds()
+      !this.isRunning() &&
+      (this.hasCustomDuration() || this.timeLeftSeconds() !== this.maxTimeSeconds())
   );
 
   readonly formattedTime = computed(() => {

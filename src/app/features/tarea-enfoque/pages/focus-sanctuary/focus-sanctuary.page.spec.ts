@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { StageOverlayService } from '../../../../core/dialog/stage-overlay.service';
 import { Idea } from '../../../../core/models/idea.model';
 import { CicloActivoResponse, TareaEnfoque } from '../../../../core/models/tarea-enfoque.model';
 import { FocusGatewayPort } from '../../../../core/ports/focus.gateway';
@@ -14,6 +15,7 @@ describe('FocusSanctuaryPage', () => {
   let focusGatewaySpy: jasmine.SpyObj<FocusGatewayPort>;
   let ideaGatewaySpy: jasmine.SpyObj<IdeaGatewayPort>;
   let practicanteGatewaySpy: jasmine.SpyObj<PracticanteGatewayPort>;
+  let stageOverlay: StageOverlayService;
 
   const sampleTask: TareaEnfoque = {
     id: 'task-1',
@@ -87,6 +89,12 @@ describe('FocusSanctuaryPage', () => {
         { provide: IdeaGatewayPort, useValue: ideaGatewaySpy },
         { provide: PracticanteGatewayPort, useValue: practicanteGatewaySpy },
       ],
+    });
+
+    stageOverlay = TestBed.inject(StageOverlayService);
+    spyOn(stageOverlay, 'runViewTransition').and.callFake((update, cleanup) => {
+      update();
+      cleanup?.();
     });
 
     fixture = TestBed.createComponent(FocusSanctuaryPage);
@@ -307,5 +315,43 @@ describe('FocusSanctuaryPage', () => {
       document.title = originalTitle;
       jasmine.clock().uninstall();
     }
+  });
+
+  it('supports canceling +Nueva back to previous task, Zen immersion toggle, estimated end time, and safe reset guard while running', () => {
+    setup();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Foco activo');
+    expect(el.textContent).toContain('Termina');
+    expect(el.textContent).not.toContain('America/Lima');
+    expect(component.cycleModeOptions().map((o) => o.label)).toEqual([
+      'Enfoque · 25m',
+      'Corta · 5m',
+      'Larga · 15m',
+    ]);
+
+    component.onNewTask();
+    expect(component.tareaService.tareaActiva()).toBeNull();
+    expect(component.canCancelNew()).toBeTrue();
+
+    component.onCancelNewTask();
+    expect(component.tareaService.tareaActiva()?.id).toBe(sampleTask.id);
+    expect(component.canCancelNew()).toBeFalse();
+
+    component.toggleZenMode();
+    expect(stageOverlay.runViewTransition).toHaveBeenCalledWith(
+      jasmine.any(Function),
+      undefined,
+      { rootClass: 'vt-sanctuary-zen' }
+    );
+    expect(component.zenMode()).toBeTrue();
+    component.onWindowKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.zenMode()).toBeFalse();
+
+    component.handleStartStop();
+    expect(component.tareaService.isPomodoroActivo()).toBeTrue();
+    component.resetTimer();
+    expect(focusGatewaySpy.interruptCycle).not.toHaveBeenCalled();
+    expect(component.tareaService.isPomodoroActivo()).toBeTrue();
   });
 });

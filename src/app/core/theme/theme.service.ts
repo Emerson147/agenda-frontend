@@ -53,7 +53,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.025,
     tertiaryHue: 153,
     tertiaryChroma: 0.052,
-    previewBg: 'linear-gradient(135deg, oklch(92% 0.015 75), oklch(48% 0.052 153))',
+    previewBg: 'linear-gradient(135deg, oklch(88% 0.018 78), oklch(54% 0.068 152))',
   },
   {
     id: 'obsidian',
@@ -64,7 +64,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.02,
     tertiaryHue: 155,
     tertiaryChroma: 0.05,
-    previewBg: 'linear-gradient(135deg, oklch(34% 0.012 260), oklch(18% 0.012 260))',
+    previewBg: 'linear-gradient(135deg, oklch(38% 0.014 260), oklch(20% 0.014 260))',
   },
   {
     id: 'matcha',
@@ -75,7 +75,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.032,
     tertiaryHue: 72,
     tertiaryChroma: 0.048,
-    previewBg: 'linear-gradient(135deg, oklch(76% 0.048 150), oklch(48% 0.052 150))',
+    previewBg: 'linear-gradient(135deg, oklch(78% 0.072 150), oklch(50% 0.082 150))',
   },
   {
     id: 'forest',
@@ -86,7 +86,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.03,
     tertiaryHue: 52,
     tertiaryChroma: 0.052,
-    previewBg: 'linear-gradient(135deg, oklch(68% 0.055 138), oklch(42% 0.055 138))',
+    previewBg: 'linear-gradient(135deg, oklch(68% 0.078 138), oklch(42% 0.078 138))',
   },
   {
     id: 'ocean',
@@ -97,7 +97,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.032,
     tertiaryHue: 248,
     tertiaryChroma: 0.058,
-    previewBg: 'linear-gradient(135deg, oklch(76% 0.048 222), oklch(46% 0.058 248))',
+    previewBg: 'linear-gradient(135deg, oklch(76% 0.075 222), oklch(48% 0.088 246))',
   },
   {
     id: 'indigo',
@@ -108,7 +108,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.034,
     tertiaryHue: 292,
     tertiaryChroma: 0.056,
-    previewBg: 'linear-gradient(135deg, oklch(74% 0.052 258), oklch(44% 0.056 292))',
+    previewBg: 'linear-gradient(135deg, oklch(73% 0.082 258), oklch(45% 0.092 288))',
   },
   {
     id: 'terracotta',
@@ -119,7 +119,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.034,
     tertiaryHue: 78,
     tertiaryChroma: 0.062,
-    previewBg: 'linear-gradient(135deg, oklch(74% 0.058 44), oklch(54% 0.062 78))',
+    previewBg: 'linear-gradient(135deg, oklch(76% 0.095 44), oklch(55% 0.098 70))',
   },
   {
     id: 'amber',
@@ -130,7 +130,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.032,
     tertiaryHue: 42,
     tertiaryChroma: 0.06,
-    previewBg: 'linear-gradient(135deg, oklch(80% 0.054 80), oklch(54% 0.06 42))',
+    previewBg: 'linear-gradient(135deg, oklch(82% 0.095 82), oklch(58% 0.098 46))',
   },
   {
     id: 'plum',
@@ -141,7 +141,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.03,
     tertiaryHue: 348,
     tertiaryChroma: 0.056,
-    previewBg: 'linear-gradient(135deg, oklch(74% 0.048 315), oklch(48% 0.056 348))',
+    previewBg: 'linear-gradient(135deg, oklch(74% 0.082 315), oklch(48% 0.088 346))',
   },
   {
     id: 'sakura',
@@ -152,7 +152,7 @@ export const THEME_SEED_PRESETS: ReadonlyArray<ThemeSeedPreset> = [
     secondaryChroma: 0.03,
     tertiaryHue: 318,
     tertiaryChroma: 0.054,
-    previewBg: 'linear-gradient(135deg, oklch(78% 0.05 352), oklch(52% 0.054 318))',
+    previewBg: 'linear-gradient(135deg, oklch(80% 0.078 352), oklch(56% 0.088 320))',
   },
 ];
 

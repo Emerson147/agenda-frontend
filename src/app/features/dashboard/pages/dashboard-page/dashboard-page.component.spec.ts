@@ -210,7 +210,9 @@ describe('DashboardPageComponent (Zen 2.0 Two-Column Dashboard)', () => {
 
     expect(tray.activeTab()).toBe('focus');
     expect(trayEl.querySelectorAll('.m3-btn-group-badge').length).toBe(3);
+    expect(trayEl.textContent).toContain('Recordatorios');
     expect(trayEl.textContent).not.toContain('check');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('America/');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Auditoría de arquitectura limpia'
     );

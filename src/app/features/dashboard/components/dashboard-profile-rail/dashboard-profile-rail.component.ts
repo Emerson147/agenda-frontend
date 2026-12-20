@@ -36,6 +36,13 @@ export class DashboardProfileRailComponent {
 
   readonly initial = computed(() => this.resolvedName().charAt(0).toUpperCase());
 
+  readonly cityLabel = computed(() => {
+    const raw = this.zonaHoraria().trim();
+    if (!raw) return 'Horario local';
+    const segment = raw.split('/').pop() ?? raw;
+    return segment.replace(/_/g, ' ');
+  });
+
   readonly profileEditVtName = computed(() =>
     this.settingsCenter.vtSource() === 'dashboard-profile' && !this.settingsCenter.isOpen()
       ? 'dialog-transform'

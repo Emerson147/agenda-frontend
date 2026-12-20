@@ -8,14 +8,25 @@
   tone="tertiary"
   size="xl"
   headline="Configuración"
-  subtitle="Perfil, ritmo de enfoque, avisos y apariencia"
+  subtitle="Perfil, ritmo de enfoque, notificaciones y apariencia"
   icon="tune"
   customClass="!w-[min(860px,calc(100vw-2rem))]"
   [showCloseButton]="true">
 
-  <div class="flex flex-col md:flex-row gap-4 md:gap-6 h-[min(560px,calc(100dvh-13.5rem))] md:h-[min(520px,calc(100dvh-13.5rem))] overflow-hidden">
+  <div dialog-header-extra class="md:hidden">
+    <m3-button
+      [iconOnly]="true"
+      variant="text"
+      size="sm"
+      icon="logout"
+      customClass="text-error hover:bg-error-box/45"
+      ariaLabel="Cerrar sesión"
+      (action)="onLogout()" />
+  </div>
 
-    <!-- Barra lateral izquierda estilo centro unificado (en móvil: pestañas horizontales) -->
+  <div class="flex flex-col md:flex-row gap-4 md:gap-6 h-[min(580px,calc(100dvh-9.5rem))] md:h-[min(540px,calc(100dvh-10rem))] overflow-hidden">
+
+    <!-- Left section rail on desktop, horizontal peer tabs on mobile -->
     <aside
       aria-label="Secciones de configuración"
       class="md:w-52 md:h-full shrink-0 flex flex-col justify-between gap-4 md:border-e md:border-outline-sub/55 md:pe-4">
@@ -38,7 +49,7 @@
         }
       </nav>
 
-      <!-- Tarjeta compacta de cuenta en el pie del panel izquierdo (solo desktop) -->
+      <!-- Account card in rail footer (desktop only) -->
       <div class="hidden md:flex flex-col gap-2.5 pt-3 border-t border-outline-sub/45">
         <div class="flex items-center gap-2.5 min-w-0 px-1">
           <span
@@ -64,493 +75,546 @@
       </div>
     </aside>
 
-    <!-- Panel derecho de contenido activo (altura fija móvil + desktop + Patrón 4 M3 Fade-Through) -->
+    <!-- Active content pane (clipped viewport target for mobile peer-slide + clean initial focus) -->
     <section
+      #sectionScrollPane
+      tabindex="-1"
+      autofocus
       [attr.aria-label]="activeSectionMeta().label"
-      class="flex-1 min-h-0 min-w-0 h-full overflow-y-auto overflow-x-hidden pe-1.5 m3-scrollbar flex flex-col">
-      @switch (settingsCenter.activeSection()) {
+      class="flex-1 min-h-0 min-w-0 h-full overflow-y-auto overflow-x-hidden pe-1.5 m3-scrollbar flex flex-col focus:outline-none">
+      <div class="min-w-0 flex-1 flex flex-col">
+        @switch (settingsCenter.activeSection()) {
 
-        <!-- 1. PERFIL (GET / PATCH /api/practicantes/me) -->
-        @case ('profile') {
-          <div
-            class="flex flex-col gap-4 origin-center"
-            [class.m3-anim-fade-through]="sectionChanged()">
-            <ng-container *ngTemplateOutlet="sectionHeader" />
-            <div class="flex flex-col gap-3.5">
-            <!-- Cabecera visual de identidad -->
-            <div class="flex items-center gap-3.5 px-4 py-3 rounded-m3-xl bg-surface-high/60">
-              <div
-                class="w-11 h-11 rounded-full bg-primary-box text-on-primary-box font-serif text-[21px] flex items-center justify-center shrink-0 select-none"
-                aria-hidden="true">
-                {{ profileInitial() }}
-              </div>
-              <div class="flex flex-col min-w-0">
-                <span class="text-[15px] font-medium text-main truncate">{{ resolvedDisplayName() }}</span>
-                @if (profileEmail()) {
-                  <span class="text-[12.5px] text-muted truncate">{{ profileEmail() }}</span>
-                }
-                <span class="inline-flex items-center gap-1 text-[12px] text-tertiary font-medium mt-0.5">
-                  <span class="material-symbols-rounded text-[14px]" aria-hidden="true">public</span>
-                  {{ profileService.zonaHoraria() }}
-                </span>
-              </div>
-            </div>
+          <!-- 1. PERFIL (GET / PATCH /api/practicantes/me) -->
+          @case ('profile') {
+            <div
+              class="flex flex-col gap-4 origin-center pb-1"
+              [class.m3-anim-fade-through]="sectionChanged()">
+              <ng-container *ngTemplateOutlet="sectionHeader" />
 
-            <form
-              class="flex flex-col gap-3"
-              (submit)="$event.preventDefault(); saveProfile()">
-              <m3-text-field
-                variant="outlined"
-                label="Nombre visible"
-                icon="badge"
-                placeholder="Tu nombre"
-                autocomplete="name"
-                [maxlength]="80"
-                [value]="nombreDraft()"
-                (valueChange)="nombreDraft.set($event); profileFeedback.set(null)" />
-
-              @if (profileEmail()) {
-                <m3-text-field
-                  variant="outlined"
-                  label="Correo electrónico"
-                  icon="mail"
-                  [readonly]="true"
-                  [value]="profileEmail()"
-                  supportingText="Correo asociado a tu cuenta (solo lectura)" />
-              }
-
-              <div class="flex flex-col sm:flex-row sm:items-start gap-2.5">
-                <div class="flex-1 min-w-0">
-                  <m3-text-field
-                    variant="outlined"
-                    id="settings-timezone-input"
-                    label="Zona horaria (IANA)"
-                    icon="public"
-                    placeholder="Ej. America/Lima"
-                    list="settings-timezone-list"
-                    [value]="zonaHorariaDraft()"
-                    (valueChange)="zonaHorariaDraft.set($event); profileFeedback.set(null)"
-                    supportingText="Se usa para calcular tus cierres diarios, rachas y alarmas locales." />
-                  <datalist id="settings-timezone-list">
-                    @for (tz of timezoneSuggestions; track tz) {
-                      <option [value]="tz"></option>
-                    }
-                  </datalist>
-                </div>
-
-                <div class="sm:pt-[9px] shrink-0">
-                  <m3-button
-                    variant="tonal"
-                    size="sm"
-                    [morph]="true"
-                    icon="my_location"
-                    (action)="detectDeviceTimezone()">
-                    Detectar
-                  </m3-button>
-                </div>
-              </div>
-
-              @if (profileFeedback(); as fb) {
-                <p
-                  role="status"
-                  class="text-[13px] font-medium px-3.5 py-2.5 rounded-m3-md"
-                  [class.bg-tertiary-box]="fb.tone === 'success'"
-                  [class.text-on-tertiary-box]="fb.tone === 'success'"
-                  [class.bg-error-box]="fb.tone === 'error'"
-                  [class.text-on-error-box]="fb.tone === 'error'">
-                  {{ fb.message }}
-                </p>
-              }
-
-              <div class="flex items-center justify-between gap-3 pt-1">
-                <button
-                  type="button"
-                  (click)="onLogout()"
-                  class="md:hidden state-layer focus-ring-m3 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-medium text-error hover:bg-error-box/45 transition-colors cursor-pointer">
-                  <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
-                  Cerrar sesión
-                </button>
-
-                <m3-button
-                  class="ms-auto"
-                  type="submit"
-                  variant="filled"
-                  size="sm"
-                  [morph]="true"
-                  icon="check"
-                  [loading]="isSavingProfile()"
-                  [disabled]="!hasProfileChanges() || isSavingProfile()">
-                  Guardar perfil
-                </m3-button>
-              </div>
-            </form>
-
-            <m3-divider />
-
-            <!-- Seguridad: cambio de contraseña colapsable (PATCH /api/auth/password) -->
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 text-main min-w-0">
-                  <span class="material-symbols-rounded text-[19px] text-secondary shrink-0" aria-hidden="true">lock</span>
+              <div class="flex flex-col gap-3.5">
+                <!-- Mobile identity strip (desktop already shows identity in left rail footer) -->
+                <div class="flex md:hidden items-center gap-3 px-3.5 py-2.5 rounded-m3-xl bg-surface-high/60">
+                  <div
+                    class="w-10 h-10 rounded-full bg-primary-box text-on-primary-box font-serif text-[19px] flex items-center justify-center shrink-0 select-none"
+                    aria-hidden="true">
+                    {{ profileInitial() }}
+                  </div>
                   <div class="flex flex-col min-w-0">
-                    <span class="text-[14px] font-medium">Seguridad de la cuenta</span>
-                    <span class="text-[12px] text-muted">Actualiza tu contraseña y renueva tus sesiones</span>
+                    <span class="text-[14.5px] font-medium text-main truncate">{{ resolvedDisplayName() }}</span>
+                    @if (profileEmail()) {
+                      <span class="text-[12px] text-muted truncate">{{ profileEmail() }}</span>
+                    }
+                    <span class="inline-flex items-center gap-1 text-[11.5px] text-tertiary font-medium mt-0.5 tabular-nums">
+                      <span class="material-symbols-rounded text-[12px] leading-none opacity-75 shrink-0" aria-hidden="true">schedule</span>
+                      <span>{{ timezoneCityLabel() }}@if (timezoneLocalPreview(); as preview) { · {{ preview }} }</span>
+                    </span>
                   </div>
                 </div>
-                <m3-button
-                  variant="tonal"
-                  size="xs"
-                  [morph]="true"
-                  [icon]="showPasswordForm() ? 'expand_less' : 'key'"
-                  (action)="togglePasswordForm()">
-                  {{ showPasswordForm() ? 'Ocultar' : 'Cambiar' }}
-                </m3-button>
-              </div>
 
-              @if (showPasswordForm()) {
+                <!-- Desktop live local-clock preview strip (replaces duplicated identity card) -->
+                <div class="hidden md:flex items-center justify-between gap-3 px-3.5 py-2 rounded-m3-lg bg-surface-high/50 border border-outline-sub/35">
+                  <div class="flex items-center gap-1.5 text-[12.5px] text-muted min-w-0">
+                    <span class="material-symbols-rounded text-[14px] leading-none text-tertiary opacity-80 shrink-0" aria-hidden="true">schedule</span>
+                    <span class="truncate">Hora local en <strong class="font-medium text-main">{{ timezoneCityLabel() }}</strong></span>
+                  </div>
+                  @if (timezoneLocalPreview(); as preview) {
+                    <span class="text-[12.5px] font-semibold text-main tabular-nums shrink-0">{{ preview }}</span>
+                  } @else {
+                    <span class="text-[12px] text-error font-medium shrink-0">Zona no reconocida</span>
+                  }
+                </div>
+
                 <form
-                  class="flex flex-col gap-2.5 pt-1"
-                  (submit)="$event.preventDefault(); savePassword()">
+                  class="flex flex-col gap-3"
+                  (submit)="$event.preventDefault(); saveProfile()">
                   <m3-text-field
                     variant="outlined"
-                    type="password"
-                    label="Contraseña actual"
-                    icon="lock_open"
-                    autocomplete="current-password"
-                    [value]="currentPasswordDraft()"
-                    (valueChange)="currentPasswordDraft.set($event); passwordFeedback.set(null)" />
+                    label="Nombre visible"
+                    icon="badge"
+                    placeholder="Tu nombre"
+                    autocomplete="name"
+                    [maxlength]="80"
+                    [value]="nombreDraft()"
+                    (valueChange)="nombreDraft.set($event); profileFeedback.set(null)" />
 
-                  <m3-text-field
-                    variant="outlined"
-                    type="password"
-                    label="Nueva contraseña"
-                    icon="lock"
-                    autocomplete="new-password"
-                    [value]="newPasswordDraft()"
-                    (valueChange)="newPasswordDraft.set($event); passwordFeedback.set(null)"
-                    supportingText="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo." />
+                  @if (profileEmail()) {
+                    <m3-text-field
+                      variant="outlined"
+                      label="Correo electrónico"
+                      icon="mail"
+                      [readonly]="true"
+                      [value]="profileEmail()"
+                      supportingText="Correo asociado a tu cuenta (solo lectura)" />
+                  }
 
-                  <m3-text-field
-                    variant="outlined"
-                    type="password"
-                    label="Confirmar nueva contraseña"
-                    icon="verified_user"
-                    autocomplete="new-password"
-                    [value]="confirmPasswordDraft()"
-                    (valueChange)="confirmPasswordDraft.set($event); passwordFeedback.set(null)" />
+                  <div class="flex flex-col sm:flex-row sm:items-start gap-2.5">
+                    <div class="flex-1 min-w-0">
+                      <m3-text-field
+                        variant="outlined"
+                        id="settings-timezone-input"
+                        label="Zona horaria (IANA)"
+                        icon="public"
+                        placeholder="Ej. America/Lima"
+                        list="settings-timezone-list"
+                        [value]="zonaHorariaDraft()"
+                        (valueChange)="zonaHorariaDraft.set($event); profileFeedback.set(null)"
+                        supportingText="Se usa para calcular tus cierres diarios, rachas y recordatorios locales." />
+                      <datalist id="settings-timezone-list">
+                        @for (tz of timezoneSuggestions; track tz) {
+                          <option [value]="tz"></option>
+                        }
+                      </datalist>
+                    </div>
 
-                  @if (passwordFeedback(); as pfb) {
+                    <div class="sm:pt-[9px] shrink-0">
+                      <m3-button
+                        variant="tonal"
+                        size="sm"
+                        [morph]="true"
+                        icon="my_location"
+                        (action)="detectDeviceTimezone()">
+                        Detectar
+                      </m3-button>
+                    </div>
+                  </div>
+
+                  @if (profileFeedback(); as fb) {
                     <p
                       role="status"
                       class="text-[13px] font-medium px-3.5 py-2.5 rounded-m3-md"
-                      [class.bg-tertiary-box]="pfb.tone === 'success'"
-                      [class.text-on-tertiary-box]="pfb.tone === 'success'"
-                      [class.bg-error-box]="pfb.tone === 'error'"
-                      [class.text-on-error-box]="pfb.tone === 'error'">
-                      {{ pfb.message }}
+                      [class.bg-tertiary-box]="fb.tone === 'success'"
+                      [class.text-on-tertiary-box]="fb.tone === 'success'"
+                      [class.bg-error-box]="fb.tone === 'error'"
+                      [class.text-on-error-box]="fb.tone === 'error'">
+                      {{ fb.message }}
                     </p>
                   }
 
-                  <div class="flex justify-end pt-0.5">
+                  <div class="flex items-center justify-end gap-2 pt-0.5">
                     <m3-button
                       type="submit"
                       variant="filled"
                       size="sm"
                       [morph]="true"
                       icon="check"
-                      [loading]="isSavingPassword()"
-                      [disabled]="isSavingPassword() || !currentPasswordDraft() || !newPasswordDraft() || !confirmPasswordDraft()">
-                      Actualizar contraseña
+                      [loading]="isSavingProfile()"
+                      [disabled]="!hasProfileChanges() || isSavingProfile()">
+                      Guardar perfil
                     </m3-button>
                   </div>
                 </form>
-              }
-            </div>
-            </div>
-          </div>
-        }
 
-        <!-- 2. POMODORO -->
-        @case ('pomodoro') {
-          <div
-            class="flex flex-col gap-4 origin-center"
-            [class.m3-anim-fade-through]="sectionChanged()">
-            <ng-container *ngTemplateOutlet="sectionHeader" />
-            <div class="flex flex-col gap-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">self_improvement</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Bloque de enfoque</span>
-                  <span class="text-[12px] text-muted">Duración de cada ciclo principal</span>
-                </div>
-              </div>
-              <m3-button-group
-                variant="connected"
-                size="sm"
-                ariaLabel="Duración de enfoque"
-                [options]="focusOptions"
-                [value]="[layoutService.focusMinutes() + '']"
-                (selectionChange)="onDurationChange('focus', $event)" />
-            </div>
+                <m3-divider />
 
-            <m3-divider />
-
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">coffee</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Pausa corta</span>
-                  <span class="text-[12px] text-muted">Respiro breve al cerrar un bloque</span>
-                </div>
-              </div>
-              <m3-button-group
-                variant="connected"
-                size="sm"
-                ariaLabel="Duración de pausa corta"
-                [options]="shortBreakOptions"
-                [value]="[layoutService.shortBreakMinutes() + '']"
-                (selectionChange)="onDurationChange('short', $event)" />
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">weekend</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Pausa larga</span>
-                  <span class="text-[12px] text-muted">Descanso profundo entre rondas</span>
-                </div>
-              </div>
-              <m3-button-group
-                variant="connected"
-                size="sm"
-                ariaLabel="Duración de pausa larga"
-                [options]="longBreakOptions"
-                [value]="[layoutService.longBreakMinutes() + '']"
-                (selectionChange)="onDurationChange('long', $event)" />
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">repeat</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Pausa larga cada</span>
-                  <span class="text-[12px] text-muted">Cantidad de bloques antes del descanso largo</span>
-                </div>
-              </div>
-              <m3-button-group
-                variant="connected"
-                size="sm"
-                ariaLabel="Bloques de enfoque antes de pausa larga"
-                [options]="longBreakIntervalOptions"
-                [value]="[layoutService.longBreakInterval() + '']"
-                (selectionChange)="onLongBreakIntervalChange($event)" />
-            </div>
-            </div>
-          </div>
-        }
-
-        <!-- 3. SONIDO Y AVISOS -->
-        @case ('notifications') {
-          <div
-            class="flex flex-col gap-4 origin-center"
-            [class.m3-anim-fade-through]="sectionChanged()">
-            <ng-container *ngTemplateOutlet="sectionHeader" />
-            <div class="flex flex-col gap-4">
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 text-main">
-                  <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">volume_up</span>
-                  <div class="flex flex-col">
-                    <span class="text-[14px] font-medium">Sonidos de sesión</span>
-                    <span class="text-[13px] text-muted">Al iniciar y finalizar enfoques y pausas</span>
-                  </div>
-                </div>
-                <m3-switch
-                  [checked]="layoutService.chimeEnabled()"
-                  (changed)="layoutService.setChimeEnabled($event)"
-                  ariaLabel="Activar sonidos de inicio y cierre de sesión" />
-              </div>
-
-              @if (layoutService.chimeEnabled()) {
-                <div class="flex flex-wrap items-center justify-between gap-2.5 ps-0 sm:ps-8">
-                  <div class="max-w-full overflow-x-auto scrollbar-none">
-                    <m3-button-group
-                      variant="connected"
-                      size="sm"
-                      customClass="[&>.m3-btn]:px-2.5 sm:[&>.m3-btn]:px-3.5"
-                      ariaLabel="Tipo de sonido"
-                      [options]="soundProfileOptions"
-                      [value]="[layoutService.soundProfile()]"
-                      (selectionChange)="onSoundProfileChange($event)" />
+                <!-- Security: collapsible password update (PATCH /api/auth/password) -->
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 text-main min-w-0">
+                      <span class="material-symbols-rounded text-[19px] text-secondary shrink-0" aria-hidden="true">lock</span>
+                      <div class="flex flex-col min-w-0">
+                        <span class="text-[14px] font-medium">Seguridad de la cuenta</span>
+                        <span class="text-[12px] text-muted">Actualiza tu contraseña y renueva tus sesiones</span>
+                      </div>
+                    </div>
+                    <m3-button
+                      variant="tonal"
+                      size="xs"
+                      [morph]="true"
+                      [icon]="showPasswordForm() ? 'expand_less' : 'key'"
+                      (action)="togglePasswordForm()">
+                      {{ showPasswordForm() ? 'Ocultar' : 'Cambiar' }}
+                    </m3-button>
                   </div>
 
-                  <m3-button
-                    variant="tonal"
-                    size="xs"
-                    [morph]="true"
-                    icon="play_arrow"
-                    (action)="previewSound('focus_complete')">
-                    Probar
-                  </m3-button>
-                </div>
+                  @if (showPasswordForm()) {
+                    <form
+                      class="flex flex-col gap-2.5 pt-1"
+                      (submit)="$event.preventDefault(); savePassword()">
+                      <m3-text-field
+                        variant="outlined"
+                        type="password"
+                        label="Contraseña actual"
+                        icon="lock_open"
+                        autocomplete="current-password"
+                        [value]="currentPasswordDraft()"
+                        (valueChange)="currentPasswordDraft.set($event); passwordFeedback.set(null)" />
 
-                <div class="flex items-center gap-3 sm:gap-4 ps-0 sm:ps-8">
-                  <span class="text-[13px] text-muted shrink-0">Volumen</span>
-                  <m3-slider
-                    class="flex-1"
-                    size="xs"
-                    [min]="10"
-                    [max]="100"
-                    [step]="5"
-                    unit="%"
-                    ariaLabel="Volumen de sonidos de sesión"
-                    [value]="layoutService.soundVolume()"
-                    (valueChange)="layoutService.setSoundVolume($event)" />
-                  <span class="text-[13px] font-medium text-main tabular-nums w-10 text-end">
-                    {{ layoutService.soundVolume() }}%
-                  </span>
-                </div>
-              }
-            </div>
+                      <m3-text-field
+                        variant="outlined"
+                        type="password"
+                        label="Nueva contraseña"
+                        icon="lock"
+                        autocomplete="new-password"
+                        [value]="newPasswordDraft()"
+                        (valueChange)="newPasswordDraft.set($event); passwordFeedback.set(null)"
+                        supportingText="Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo." />
 
-            <m3-divider />
+                      <m3-text-field
+                        variant="outlined"
+                        type="password"
+                        label="Confirmar nueva contraseña"
+                        icon="verified_user"
+                        autocomplete="new-password"
+                        [value]="confirmPasswordDraft()"
+                        (valueChange)="confirmPasswordDraft.set($event); passwordFeedback.set(null)" />
 
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 text-main">
-                  <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">notifications_active</span>
-                  <div class="flex flex-col">
-                    <span class="text-[14px] font-medium">Avisos de agenda y ciclos</span>
-                    @if (notificationPermission() === 'denied') {
-                      <span class="text-[13px] text-error">Bloqueadas en los permisos del navegador.</span>
-                    } @else if (notificationPermission() === 'unsupported') {
-                      <span class="text-[13px] text-muted">No disponible en este navegador.</span>
-                    } @else if (pushService.isPushSubscribed()) {
-                      <span class="text-[13px] text-tertiary font-medium">Web Push activo incluso con pantalla bloqueada</span>
-                    } @else {
-                      <span class="text-[13px] text-muted">Aviso puntual al llegar la hora de cada bloque</span>
-                    }
-                  </div>
-                </div>
-                <m3-switch
-                  [checked]="layoutService.desktopNotifications()"
-                  [disabled]="notificationPermission() === 'unsupported' || pushService.isBusy()"
-                  (changed)="onDesktopNotificationsToggle($event)"
-                  ariaLabel="Activar avisos de agenda y ciclos" />
-              </div>
+                      @if (passwordFeedback(); as pfb) {
+                        <p
+                          role="status"
+                          class="text-[13px] font-medium px-3.5 py-2.5 rounded-m3-md"
+                          [class.bg-tertiary-box]="pfb.tone === 'success'"
+                          [class.text-on-tertiary-box]="pfb.tone === 'success'"
+                          [class.bg-error-box]="pfb.tone === 'error'"
+                          [class.text-on-error-box]="pfb.tone === 'error'">
+                          {{ pfb.message }}
+                        </p>
+                      }
 
-              @if (layoutService.desktopNotifications()) {
-                <div class="flex flex-wrap items-center justify-between gap-2 ps-0 sm:ps-8">
-                  @if (pushService.statusMessage(); as msg) {
-                    <span class="text-[12px] text-muted flex-1 min-w-0 leading-snug">{{ msg }}</span>
-                  }
-                  <m3-button
-                    variant="tonal"
-                    size="xs"
-                    [morph]="true"
-                    icon="send"
-                    [loading]="pushService.isBusy()"
-                    (action)="onSendTestNotification()">
-                    Probar aviso
-                  </m3-button>
-                </div>
-              } @else {
-                @if (pushService.statusMessage(); as msg) {
-                  <span class="text-[12px] text-muted ps-0 sm:ps-8 leading-snug">{{ msg }}</span>
-                }
-              }
-              @if (pushService.devices().length > 0) {
-                <div class="flex flex-col gap-1.5 ps-0 sm:ps-8 pt-1">
-                  <span class="text-[12px] font-medium text-muted">
-                    Dispositivos conectados ({{ pushService.devices().length }})
-                  </span>
-                  <ul class="flex flex-col gap-1.5" role="list">
-                    @for (device of pushService.devices(); track device.id) {
-                      <li class="ps-3 pe-1.5 py-1.5 rounded-m3-md bg-surface-high/60 flex items-center justify-between gap-2 min-w-0">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <span class="material-symbols-rounded text-[16px] text-secondary shrink-0" aria-hidden="true">devices</span>
-                          <span class="text-[12.5px] text-main truncate">{{ describePushDevice(device) }}</span>
-                        </div>
+                      <div class="flex justify-end pt-0.5">
                         <m3-button
-                          [iconOnly]="true"
-                          variant="text"
+                          type="submit"
+                          variant="filled"
+                          size="sm"
+                          [morph]="true"
+                          icon="check"
+                          [loading]="isSavingPassword()"
+                          [disabled]="isSavingPassword() || !currentPasswordDraft().trim() || !newPasswordDraft().trim() || !confirmPasswordDraft().trim()">
+                          Actualizar contraseña
+                        </m3-button>
+                      </div>
+                    </form>
+                  }
+                </div>
+
+                <!-- Mobile account sign-out at the end of Profile -->
+                <div class="md:hidden flex flex-col gap-3 pt-1">
+                  <m3-divider />
+                  <button
+                    type="button"
+                    (click)="onLogout()"
+                    class="state-layer focus-ring-m3 self-start inline-flex items-center gap-2 px-3 py-2 rounded-m3-lg text-[13px] font-medium text-error hover:bg-error-box/45 transition-colors cursor-pointer">
+                    <span class="material-symbols-rounded text-[18px]" aria-hidden="true">logout</span>
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- 2. POMODORO -->
+          @case ('pomodoro') {
+            <div
+              class="flex flex-col gap-4 origin-center pb-1"
+              [class.m3-anim-fade-through]="sectionChanged()">
+              <ng-container *ngTemplateOutlet="sectionHeader" />
+
+              <!-- Live editorial cadence summary -->
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-m3-lg bg-surface-high/55 border border-outline-sub/35">
+                <div class="flex items-center gap-2 min-w-0 text-[13px] text-main font-medium tabular-nums">
+                  <span class="material-symbols-rounded text-[17px] text-tertiary shrink-0" aria-hidden="true">pace</span>
+                  <span>{{ pomodoroRoundSummary().cadence }}</span>
+                </div>
+                <span class="text-[12px] text-muted tabular-nums shrink-0">
+                  {{ pomodoroRoundSummary().roundDuration }} por ronda
+                </span>
+              </div>
+
+              <div class="flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-tertiary shrink-0" aria-hidden="true">self_improvement</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Bloque de enfoque</span>
+                      <span class="text-[12px] text-muted">Duración de cada ciclo principal</span>
+                    </div>
+                  </div>
+                  <m3-button-group
+                    class="block w-full sm:inline-block sm:w-auto"
+                    variant="connected"
+                    size="sm"
+                    customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
+                    ariaLabel="Duración de enfoque"
+                    [options]="focusOptions"
+                    [value]="[layoutService.focusMinutes() + '']"
+                    (selectionChange)="onDurationChange('focus', $event)" />
+                </div>
+
+                <m3-divider />
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-secondary shrink-0" aria-hidden="true">coffee</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Pausa corta</span>
+                      <span class="text-[12px] text-muted">Respiro breve al cerrar un bloque</span>
+                    </div>
+                  </div>
+                  <m3-button-group
+                    class="block w-full sm:inline-block sm:w-auto"
+                    variant="connected"
+                    size="sm"
+                    customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-3 [&>.m3-btn]:min-w-0"
+                    ariaLabel="Duración de pausa corta"
+                    [options]="shortBreakOptions"
+                    [value]="[layoutService.shortBreakMinutes() + '']"
+                    (selectionChange)="onDurationChange('short', $event)" />
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-secondary shrink-0" aria-hidden="true">weekend</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Pausa larga</span>
+                      <span class="text-[12px] text-muted">Descanso profundo entre rondas</span>
+                    </div>
+                  </div>
+                  <m3-button-group
+                    class="block w-full sm:inline-block sm:w-auto"
+                    variant="connected"
+                    size="sm"
+                    customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-3 [&>.m3-btn]:min-w-0"
+                    ariaLabel="Duración de pausa larga"
+                    [options]="longBreakOptions"
+                    [value]="[layoutService.longBreakMinutes() + '']"
+                    (selectionChange)="onDurationChange('long', $event)" />
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-secondary shrink-0" aria-hidden="true">repeat</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Pausa larga cada</span>
+                      <span class="text-[12px] text-muted">Cantidad de bloques antes del descanso largo</span>
+                    </div>
+                  </div>
+                  <m3-button-group
+                    class="block w-full sm:inline-block sm:w-auto"
+                    variant="connected"
+                    size="sm"
+                    customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-2.5 [&>.m3-btn]:min-w-0"
+                    ariaLabel="Bloques de enfoque antes de pausa larga"
+                    [options]="longBreakIntervalOptions"
+                    [value]="[layoutService.longBreakInterval() + '']"
+                    (selectionChange)="onLongBreakIntervalChange($event)" />
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- 3. NOTIFICACIONES Y SONIDO -->
+          @case ('notifications') {
+            <div
+              class="flex flex-col gap-4 origin-center pb-1"
+              [class.m3-anim-fade-through]="sectionChanged()">
+              <ng-container *ngTemplateOutlet="sectionHeader" />
+
+              <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 text-main">
+                      <span class="material-symbols-rounded text-[20px] text-tertiary shrink-0" aria-hidden="true">volume_up</span>
+                      <div class="flex flex-col">
+                        <span class="text-[14px] font-medium">Sonidos de sesión</span>
+                        <span class="text-[13px] text-muted">Al iniciar y finalizar enfoques y pausas</span>
+                      </div>
+                    </div>
+                    <m3-switch
+                      [checked]="layoutService.chimeEnabled()"
+                      (changed)="layoutService.setChimeEnabled($event)"
+                      ariaLabel="Activar sonidos de inicio y cierre de sesión" />
+                  </div>
+
+                  @if (layoutService.chimeEnabled()) {
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ps-0 sm:ps-8">
+                      <m3-button-group
+                        class="block w-full sm:inline-block sm:w-auto"
+                        variant="connected"
+                        size="sm"
+                        customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-2 sm:[&>.m3-btn]:!px-3 [&>.m3-btn]:min-w-0"
+                        ariaLabel="Tipo de sonido"
+                        [options]="soundProfileOptions"
+                        [value]="[layoutService.soundProfile()]"
+                        (selectionChange)="onSoundProfileChange($event)" />
+
+                      <div class="flex justify-end sm:justify-start shrink-0">
+                        <m3-button
+                          variant="tonal"
                           size="xs"
-                          icon="link_off"
-                          customClass="hover:text-error shrink-0"
-                          [ariaLabel]="'Desvincular dispositivo ' + describePushDevice(device)"
-                          (action)="onRevokePushDevice(device.id)" />
-                      </li>
+                          [morph]="true"
+                          icon="play_arrow"
+                          (action)="previewSound('focus_complete')">
+                          Probar
+                        </m3-button>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 sm:gap-4 ps-0 sm:ps-8">
+                      <span class="text-[13px] text-muted shrink-0">Volumen</span>
+                      <m3-slider
+                        class="flex-1"
+                        size="xs"
+                        [min]="10"
+                        [max]="100"
+                        [step]="5"
+                        unit="%"
+                        ariaLabel="Volumen de sonidos de sesión"
+                        [value]="layoutService.soundVolume()"
+                        (valueChange)="layoutService.setSoundVolume($event)" />
+                      <span class="text-[13px] font-medium text-main tabular-nums w-10 text-end">
+                        {{ layoutService.soundVolume() }}%
+                      </span>
+                    </div>
+                  }
+                </div>
+
+                <m3-divider />
+
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 text-main">
+                      <span class="material-symbols-rounded text-[20px] text-tertiary shrink-0" aria-hidden="true">notifications_active</span>
+                      <div class="flex flex-col">
+                        <span class="text-[14px] font-medium">Notificaciones de agenda y ciclos</span>
+                        @if (notificationPermission() === 'denied') {
+                          <span class="text-[13px] text-error">Bloqueadas en los permisos del navegador.</span>
+                        } @else if (notificationPermission() === 'unsupported') {
+                          <span class="text-[13px] text-muted">No disponible en este navegador.</span>
+                        } @else if (pushService.isPushSubscribed()) {
+                          <span class="text-[13px] text-tertiary font-medium">Web Push activo incluso con pantalla bloqueada</span>
+                        } @else {
+                          <span class="text-[13px] text-muted">Alerta puntual al llegar la hora de cada bloque o recordatorio</span>
+                        }
+                      </div>
+                    </div>
+                    <m3-switch
+                      [checked]="layoutService.desktopNotifications()"
+                      [disabled]="notificationPermission() === 'unsupported' || pushService.isBusy()"
+                      (changed)="onDesktopNotificationsToggle($event)"
+                      ariaLabel="Activar notificaciones de agenda y ciclos" />
+                  </div>
+
+                  @if (layoutService.desktopNotifications()) {
+                    <div class="flex flex-wrap items-center justify-between gap-2 ps-0 sm:ps-8">
+                      @if (pushService.statusMessage(); as msg) {
+                        <span class="text-[12px] text-muted flex-1 min-w-0 leading-snug">{{ msg }}</span>
+                      }
+                      <m3-button
+                        variant="tonal"
+                        size="xs"
+                        [morph]="true"
+                        icon="send"
+                        [loading]="pushService.isBusy()"
+                        (action)="onSendTestNotification()">
+                        Probar notificación
+                      </m3-button>
+                    </div>
+                  } @else {
+                    @if (pushService.statusMessage(); as msg) {
+                      <span class="text-[12px] text-muted ps-0 sm:ps-8 leading-snug">{{ msg }}</span>
                     }
-                  </ul>
-                </div>
-              }
-            </div>
+                  }
 
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-secondary" aria-hidden="true">tab</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Reloj en la pestaña</span>
-                  <span class="text-[13px] text-muted">Muestra el tiempo restante en el título del navegador</span>
+                  @if (pushService.devices().length > 0) {
+                    <div class="flex flex-col gap-1.5 ps-0 sm:ps-8 pt-1">
+                      <span class="text-[12px] font-medium text-muted">
+                        Dispositivos conectados ({{ pushService.devices().length }})
+                      </span>
+                      <ul class="flex flex-col gap-1.5" role="list">
+                        @for (device of pushService.devices(); track device.id) {
+                          <li class="ps-3 pe-1.5 py-1.5 rounded-m3-md bg-surface-high/60 flex items-center justify-between gap-2 min-w-0">
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="material-symbols-rounded text-[16px] text-secondary shrink-0" aria-hidden="true">devices</span>
+                              <span class="text-[12.5px] text-main truncate">{{ describePushDevice(device) }}</span>
+                            </div>
+                            <m3-button
+                              [iconOnly]="true"
+                              variant="text"
+                              size="xs"
+                              icon="link_off"
+                              customClass="hover:text-error shrink-0"
+                              [ariaLabel]="'Desvincular dispositivo ' + describePushDevice(device)"
+                              (action)="onRevokePushDevice(device.id)" />
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+
+                <m3-divider />
+
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-secondary shrink-0" aria-hidden="true">tab</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Reloj en la pestaña</span>
+                      <span class="text-[13px] text-muted">Muestra el tiempo restante en el título del navegador</span>
+                    </div>
+                  </div>
+                  <m3-switch
+                    [checked]="layoutService.showTimerInTitle()"
+                    (changed)="layoutService.setShowTimerInTitle($event)"
+                    ariaLabel="Mostrar reloj en la pestaña del navegador" />
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-3 text-main">
+                    <span class="material-symbols-rounded text-[20px] text-tertiary shrink-0" aria-hidden="true">schedule</span>
+                    <div class="flex flex-col">
+                      <span class="text-[14px] font-medium">Formato de hora</span>
+                      <span class="text-[13px] text-muted">Se aplica en Agenda, Calendario y recordatorios</span>
+                    </div>
+                  </div>
+                  <m3-button-group
+                    class="block w-full sm:inline-block sm:w-auto"
+                    variant="connected"
+                    size="sm"
+                    customClass="w-full sm:w-auto [&>.m3-btn]:flex-1 sm:[&>.m3-btn]:flex-initial [&>.m3-btn]:!px-3 [&>.m3-btn]:min-w-0"
+                    ariaLabel="Formato de hora"
+                    [options]="timeFormatOptions"
+                    [value]="[layoutService.timeFormat()]"
+                    (selectionChange)="onTimeFormatChange($event)" />
                 </div>
               </div>
-              <m3-switch
-                [checked]="layoutService.showTimerInTitle()"
-                (changed)="layoutService.setShowTimerInTitle($event)"
-                ariaLabel="Mostrar reloj en la pestaña del navegador" />
             </div>
+          }
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3 text-main">
-                <span class="material-symbols-rounded text-[20px] text-tertiary" aria-hidden="true">schedule</span>
-                <div class="flex flex-col">
-                  <span class="text-[14px] font-medium">Formato de hora</span>
-                  <span class="text-[13px] text-muted">Se aplica en Agenda, Calendario y alarmas</span>
-                </div>
-              </div>
-              <m3-button-group
-                variant="connected"
-                size="sm"
-                ariaLabel="Formato de hora"
-                [options]="timeFormatOptions"
-                [value]="[layoutService.timeFormat()]"
-                (selectionChange)="onTimeFormatChange($event)" />
+          <!-- 4. APARIENCIA -->
+          @case ('appearance') {
+            <div
+              class="flex flex-col gap-4 origin-center pb-1"
+              [class.m3-anim-fade-through]="sectionChanged()">
+              <ng-container *ngTemplateOutlet="sectionHeader" />
+              <app-sidebar-appearance-panel [showHeader]="false" />
             </div>
-            </div>
-          </div>
+          }
         }
-
-        <!-- 4. APARIENCIA (reutiliza el panel M3 Expressive sin duplicar código) -->
-        @case ('appearance') {
-          <div
-            class="flex flex-col gap-4 origin-center"
-            [class.m3-anim-fade-through]="sectionChanged()">
-            <ng-container *ngTemplateOutlet="sectionHeader" />
-            <app-sidebar-appearance-panel [showHeader]="false" />
-          </div>
-        }
-      }
+      </div>
     </section>
   </div>
 
   <ng-template #sectionHeader>
-    <div class="flex flex-col gap-0.5">
-      <h3 class="font-serif text-[22px] leading-snug text-main tracking-tight">
-        {{ activeSectionMeta().label }}
-      </h3>
-      <p class="text-[13px] text-muted">
-        {{ activeSectionMeta().subtitle }}
-      </p>
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <h3 class="font-serif text-[22px] leading-snug text-main tracking-tight">
+          {{ activeSectionMeta().label }}
+        </h3>
+        <p class="text-[13px] text-muted">
+          {{ activeSectionMeta().subtitle }}
+        </p>
+      </div>
+
+      @if (isInstantSaveSection()) {
+        <span class="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted shrink-0 pt-1 select-none">
+          <span class="material-symbols-rounded text-[15px] text-tertiary" aria-hidden="true">cloud_done</span>
+          <span class="hidden sm:inline">Guardado automático</span>
+        </span>
+      } @else if (hasProfileChanges()) {
+        <span class="text-[11.5px] font-medium text-tertiary shrink-0 pt-1">
+          Cambios sin guardar
+        </span>
+      }
     </div>
   </ng-template>
-
-  <div dialog-actions>
-    <m3-button
-      variant="tonal"
-      [morph]="true"
-      (action)="closeDialog()">
-      Cerrar
-    </m3-button>
-  </div>
 </m3-dialog>

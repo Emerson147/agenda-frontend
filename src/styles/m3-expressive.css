@@ -297,35 +297,71 @@ html.theme-transitioning .m3-aurora-orb {
   display: none;
 }
 
-/* M3 Expressive OKLCH Color Swatch (liquid spring morph: hover scales round, click/selected morphs to squircle) */
+/* M3 Expressive 3-Phase Shape Morph Swatch (compatible with .touch-target-48 overflow:visible):
+   Phase 1 (Rest): clean OKLCH gradient circle (22px, zero border / zero dark halo).
+   Phase 2 (Hover & Press): lifts & inflates on hover, compresses into mid-morph (16px) on press.
+   Phase 3 (Selected): springs smoothly into rounded square (12px) with subtle elevation and no outer border. */
 .m3-color-swatch {
+  border: 0;
   border-radius: 22px;
-  border: 1px solid oklch(0% 0 0 / 0.08);
-  transform: scale(1);
+  background-clip: padding-box;
+  box-shadow: none;
+  transform: translateY(0) scale(1) translateZ(0);
   will-change: transform, border-radius;
   transition:
-    border-radius var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
-    transform var(--md-sys-motion-spring-fast-spatial-duration, 350ms) var(--md-sys-motion-spring-fast-spatial-linear, var(--md-sys-motion-spring-fast-spatial-curve, cubic-bezier(0.42, 1.67, 0.21, 0.90))),
-    box-shadow var(--md-sys-motion-spring-fast-effects-duration, 150ms) var(--md-sys-motion-spring-fast-effects-curve, cubic-bezier(0.31, 0.94, 0.34, 1));
-}
-
-:root.dark .m3-color-swatch,
-.dark .m3-color-swatch,
-[data-theme="dark"] .m3-color-swatch {
-  border-color: oklch(100% 0 0 / 0.12);
+    border-radius 460ms var(--md-sys-motion-spring-expressive-fast-spatial-linear, var(--md-sys-motion-spring-expressive-default-spatial-curve, cubic-bezier(0.38, 1.21, 0.22, 1))),
+    transform 460ms var(--md-sys-motion-spring-expressive-fast-spatial-linear, var(--md-sys-motion-spring-expressive-default-spatial-curve, cubic-bezier(0.38, 1.21, 0.22, 1))),
+    box-shadow 260ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
 .m3-color-swatch:hover:not(.is-selected) {
-  transform: scale(1.1);
-}
-
-.m3-color-swatch:active {
-  border-radius: 12px;
-  transform: scale(0.96);
+  border-radius: 22px;
+  transform: translateY(-2px) scale(1.1) translateZ(0);
+  box-shadow: 0 6px 14px -4px oklch(0% 0 0 / 0.16);
 }
 
 .m3-color-swatch.is-selected {
   border-radius: 12px;
-  transform: scale(1.04);
-  box-shadow: var(--md-sys-elevation-level2);
+  transform: translateY(0) scale(1.05) translateZ(0);
+  box-shadow: 0 4px 12px -3px oklch(0% 0 0 / 0.18);
+}
+
+.m3-color-swatch.is-selected:hover {
+  transform: translateY(-1px) scale(1.09) translateZ(0);
+}
+
+.m3-color-swatch:active,
+.m3-color-swatch.is-selected:active {
+  border-radius: 16px;
+  transform: translateY(0) scale(0.92) translateZ(0);
+  transition:
+    border-radius 120ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform 120ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow 120ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.m3-color-swatch-check {
+  opacity: 0;
+  transform: scale(0.35) rotate(-18deg);
+  transition:
+    opacity 190ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform 440ms var(--md-sys-motion-spring-expressive-fast-spatial-linear, var(--md-sys-motion-spring-expressive-default-spatial-curve, cubic-bezier(0.38, 1.21, 0.22, 1)));
+}
+
+.m3-color-swatch.is-selected .m3-color-swatch-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+:root[data-motion-scheme="standard"] .m3-color-swatch {
+  transition:
+    border-radius 240ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform 240ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow 220ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root[data-motion-scheme="standard"] .m3-color-swatch-check {
+  transition:
+    opacity 180ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+    transform 220ms var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
 }

@@ -1,40 +1,58 @@
-<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 max-w-[1600px] mx-auto flex flex-col gap-6">
+<div class="flex-1 w-full text-main font-sans px-4 sm:px-6 lg:px-8 xl:px-10 pt-6 sm:pt-8 pb-24 lg:pb-8 max-w-[1600px] mx-auto flex flex-col gap-6">
 
-  <!-- Cabecera editorial compacta (se atenúa suavemente durante la inmersión) -->
+  <!-- Cabecera editorial Hobonichi + botón discreto de Modo inmersión -->
   <header
-    class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 transition-opacity duration-300"
-    [class.opacity-60]="tareaService.isPomodoroActivo()"
+    class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-outline-sub/45 transition-opacity duration-300"
+    [class.opacity-60]="tareaService.isPomodoroActivo() && !zenMode()"
     [class.hover:opacity-100]="tareaService.isPomodoroActivo()">
-    <div class="flex flex-col gap-1">
-      <h1 class="font-serif text-display-sm sm:text-display-md font-normal tracking-tight text-main leading-[1.08]">
+    <div class="flex flex-col gap-1 min-w-0">
+      <h1 class="font-serif text-[30px] sm:text-[38px] font-normal tracking-tight text-main leading-[1.06]">
         Santuario de enfoque<span class="text-tertiary">.</span>
       </h1>
-      <p class="inline-flex flex-wrap items-center gap-2 text-[14px] text-muted font-medium">
+      <p class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px] sm:text-[14px] text-muted font-medium">
         <span class="text-main">{{ formattedDate() }}</span>
         <span aria-hidden="true">·</span>
         <span>{{ circadianPhase() }}</span>
-        <span aria-hidden="true">·</span>
-        <span class="tabular-nums">{{ profileService.zonaHoraria() }}</span>
       </p>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 self-start sm:self-end">
+      <m3-button
+        [variant]="zenMode() ? 'filled' : 'tonal'"
+        size="sm"
+        [morph]="true"
+        [icon]="zenMode() ? 'close_fullscreen' : 'open_in_full'"
+        (action)="toggleZenMode()">
+        {{ zenMode() ? 'Salir de inmersión' : 'Modo inmersión' }}
+      </m3-button>
     </div>
   </header>
 
-  <!-- Cockpit Zen 2 columnas: Escenario protagonista (7 cols) + Panel de foco e ideas (5 cols) -->
+  <!-- Cockpit Zen 2 columnas (colapsa a 1 columna centrada en Modo inmersión) -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-stretch flex-1">
 
     <!-- Columna izquierda: Escenario del temporizador M3 -->
-    <div class="lg:col-span-7 flex flex-col">
+    <div
+      class="flex flex-col"
+      [class.lg:col-span-7]="!zenMode()"
+      [class.lg:col-span-12]="zenMode()"
+      [class.max-w-2xl]="zenMode()"
+      [class.mx-auto]="zenMode()"
+      [class.w-full]="zenMode()">
       <m3-card
         variant="filled"
         surface="low"
-        padding="xl"
+        padding="lg"
         shape="xl"
-        customClass="flex-1 flex flex-col items-center justify-center gap-8">
-        <div class="max-w-full overflow-x-auto scrollbar-none">
+        customClass="vt-sanctuary-stage flex-1 flex flex-col items-center justify-center gap-7 sm:gap-8 sm:p-8">
+        <div class="w-full max-w-md">
           <m3-button-group
+            class="block w-full"
             variant="connected"
             size="sm"
+            customClass="w-full [&>.m3-btn]:flex-auto [&>.m3-btn]:!px-2 sm:[&>.m3-btn]:!px-3.5 [&>.m3-btn]:min-w-0"
             ariaLabel="Modo del ciclo Pomodoro"
+            [showSelectedIcon]="false"
             [options]="cycleModeOptions()"
             [value]="[activeMode()]"
             [disabled]="tareaService.isPomodoroActivo()"
@@ -46,6 +64,7 @@
           [maxTimeSeconds]="maxTime()"
           [modeCaption]="modeCaption()"
           [phaseLabel]="phaseLabel()"
+          [estimatedEndLabel]="estimatedEndLabel()"
           [focusTitle]="tituloTarea()"
           [startLabel]="startActionLabel()"
           [completedCycles]="completedCycles()"
@@ -59,8 +78,10 @@
       </m3-card>
     </div>
 
-    <!-- Columna derecha: Intenciones + Pensamientos fugaces -->
-    <div class="lg:col-span-5 flex flex-col gap-6">
+    <!-- Columna derecha: Foco activo + Pensamientos fugaces (oculta en Modo inmersión) -->
+    <div
+      class="vt-sanctuary-rail lg:col-span-5 flex flex-col gap-6"
+      [class.hidden]="zenMode()">
       <div
         class="transition-opacity duration-300"
         [class.opacity-70]="tareaService.isPomodoroActivo()"
@@ -74,6 +95,7 @@
           [activeTask]="tareaService.tareaActiva()"
           [pendingTasks]="tareaService.tareasPendientes()"
           [isRunning]="tareaService.isPomodoroActivo()"
+          [canCancelNew]="canCancelNew()"
           [errorText]="focusValidationError() || tareaService.error() || null"
           (titleChange)="onFocusTitleChange($event)"
           (estimatedCyclesChange)="estimatedCycles.set($event)"
@@ -82,7 +104,8 @@
           (selectTask)="onSelectTask($event)"
           (completeTask)="onCompleteTask($event)"
           (deleteTask)="onDeleteTask($event)"
-          (newTaskRequested)="onNewTask()" />
+          (newTaskRequested)="onNewTask()"
+          (cancelNewRequested)="onCancelNewTask()" />
       </div>
 
       <app-focus-ideas-card

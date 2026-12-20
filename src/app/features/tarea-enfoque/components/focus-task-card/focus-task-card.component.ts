@@ -29,6 +29,7 @@ export class FocusTaskCardComponent {
   readonly activeTask = input<TareaEnfoque | null>(null);
   readonly pendingTasks = input<readonly TareaEnfoque[]>([]);
   readonly isRunning = input<boolean>(false);
+  readonly canCancelNew = input<boolean>(false);
   readonly errorText = input<string | null>(null);
 
   readonly titleChange = output<string>();
@@ -39,6 +40,7 @@ export class FocusTaskCardComponent {
   readonly completeTask = output<string>();
   readonly deleteTask = output<string>();
   readonly newTaskRequested = output<void>();
+  readonly cancelNewRequested = output<void>();
 
   readonly editing = signal<boolean>(false);
 
@@ -53,18 +55,32 @@ export class FocusTaskCardComponent {
     return this.pendingTasks().filter((item) => item.id !== activeId);
   });
 
+  readonly estimatedDurationLabel = computed(() => {
+    const mins = Math.max(1, this.estimatedCycles() * this.focusMinutes());
+    const h = Math.floor(mins / 60);
+    const rem = mins % 60;
+    if (h === 0) return `${mins}m`;
+    return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+  });
+
   startEdit(): void {
     if (this.isRunning()) return;
     this.editing.set(true);
   }
 
   cancelEdit(): void {
-    const task = this.activeTask();
-    if (task) {
-      this.titleChange.emit(task.titulo);
-      this.estimatedCyclesChange.emit(Math.max(1, task.pomodorosEstimados));
+    if (this.editing()) {
+      const task = this.activeTask();
+      if (task) {
+        this.titleChange.emit(task.titulo);
+        this.estimatedCyclesChange.emit(Math.max(1, task.pomodorosEstimados));
+      }
+      this.editing.set(false);
+      return;
     }
-    this.editing.set(false);
+    if (this.canCancelNew()) {
+      this.cancelNewRequested.emit();
+    }
   }
 
   confirmSave(): void {
